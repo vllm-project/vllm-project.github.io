@@ -217,7 +217,7 @@ Point to another object and say, “Actually, I meant this one.” In the MiniCP
 
 ## What’s next
 
-[Multi-frontend routing](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/serving/realtime_duplex_api.md#multiple-frontends) currently accepts non-resumable plugins. Extending it to reconnect clients to existing sessions is the next step for shared frontend deployments.
+Next, we’re extending context compression to native duplex models, preserving tool results during compression, and improving conversation history after interruptions. We’re also adding AURA v2 duplex support and optimizing inference through speculative decoding and GPU/CPU prefix caching. Long-context and multi-speaker benchmarks will track what models remember, when they respond, and how performance holds up as more sessions run concurrently.
 
 ## References
 
