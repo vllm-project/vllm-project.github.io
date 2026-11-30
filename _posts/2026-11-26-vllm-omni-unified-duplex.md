@@ -12,7 +12,9 @@ tags:
   - realtime
 ---
 
-During a duplex conversation, a client can keep sending input while the assistant's audio plays. [vLLM-Omni v0.34.0](https://github.com/vllm-project/vllm-omni/tree/06a28821a7f72bdb436c3df656b10f67fded0846) coordinates incoming audio and video, generation, playback, and interruptions through a shared session runtime.
+In a half-duplex voice interaction, the user and assistant take turns: the system listens, then speaks. Full duplex allows listening and speaking to overlap. The user can add information or interrupt while the assistant is talking, and the system can respond to that new input.
+
+[vLLM-Omni v0.34.0](https://github.com/vllm-project/vllm-omni/tree/06a28821a7f72bdb436c3df656b10f67fded0846) supports these live conversations through a shared session runtime that coordinates incoming audio and video, generation, playback, and interruptions.
 
 ## TL;DR
 
@@ -24,39 +26,25 @@ During a duplex conversation, a client can keep sending input while the assistan
 
 ## From streaming replies to continuous interaction
 
-Chat interfaces made request–response interaction familiar: submit an input and receive an answer. Voice interfaces added streaming audio, but many still followed the same pattern—finish speaking, submit the utterance, then play the response.
+Within that live session, vLLM-Omni supports two ways to run the model: native duplex and turn-based execution.
 
-Native full duplex lets the model process incoming audio while producing its own output. MiniCPM-o 4.5 also processes video in this path. New input can affect subsequent speech, including whether to keep speaking or yield the floor.
+**Native duplex** incorporates new input into ongoing model computation. MiniCPM-o 4.5 processes audio and video while producing its reply; Haru-4B does this with audio. Continuing input can shape the next part of the reply or prompt the model to yield the floor.
+
+**Turn-based execution** starts a separate inference request for each committed turn. In a Qwen3-Omni session, microphone audio continues arriving during playback. With Server VAD interruption enabled, speech onset cancels the current response; once the new turn is committed, the model can start the next reply. Both execution modes use the same duplex session interface.
 
 <iframe class="vllm-embed" src="/assets/interactive_pages/vllm-omni-duplex/interfaces.html" title="Interfaces, interaction modes and model execution: request-response and duplex session paths" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 1000px; border: 0; overflow: hidden;"></iframe>
 
 *Figure 1. Interfaces, interaction modes, and model execution are separate layers. Select a branch to highlight its model profiles. [Open the interactive diagram](/assets/interactive_pages/vllm-omni-duplex/interfaces.html).*
 
-<details markdown="1">
-<summary>View static diagram</summary>
-
-![Interfaces, interaction modes, and model execution](/assets/figures/2026-10-12-vllm-omni-unified-duplex/interfaces-interaction-execution.svg)
-
-</details>
-
-Qwen3-Omni with Server VAD can receive microphone audio during playback, cancel a response on speech onset, and start another after the new turn is committed. Its inference remains turn-based.
-
 The duplex protocol builds on OpenAI Realtime event names and adds video input, session recovery, and playback reporting. Each model advertises its available operations in `session.capabilities`. See the [Realtime and Duplex API guide](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/serving/realtime_duplex_api.md).
 
 ## Session runtime architecture
 
-With MiniCPM, a new camera frame and “Actually, I meant this one” can arrive while the assistant is speaking. The API forwards that input, the runtime orders it alongside stage outputs, and the model processes it with retained context. The next output can adjust the explanation or yield the floor.
+Take MiniCPM-o 4.5 as an example. A user asks about an object in the camera view. While the assistant is explaining it, the user points to another object and says, “Actually, I meant this one.” The new camera frame and speech pass through the API Server to the session runtime, which orders them alongside model outputs. MiniCPM processes the input with its retained context and can adjust its explanation or yield the floor.
 
 <iframe class="vllm-embed" src="/assets/interactive_pages/vllm-omni-duplex/architecture.html" title="Inside a live duplex session: communication, session coordination, and model execution" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 960px; border: 0; overflow: hidden;"></iframe>
 
 *Figure 2. Step through the input and output paths, or click a component to explore its role. [Open the interactive diagram](/assets/interactive_pages/vllm-omni-duplex/architecture.html).*
-
-<details markdown="1">
-<summary>View static diagram</summary>
-
-![Unified duplex architecture and component responsibilities](/assets/figures/2026-10-12-vllm-omni-unified-duplex/unified-duplex-architecture.svg)
-
-</details>
 
 | Component | Responsibility |
 |---|---|
@@ -69,34 +57,17 @@ With MiniCPM, a new camera frame and “Actually, I meant this one” can arrive
 
 The **model plugin** declares capabilities, prepares inputs and generation settings, and interprets outputs. For MiniCPM, it handles `LISTEN` as a decision to continue listening.
 
-v0.34 uses **Model Runner V2** by default for AR and generation stages. Any stage that resolves to V1 is rejected. The [runner compatibility guide](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/configuration/stage_configs.md#stage-level-runner-selection) lists the supported platform profiles.
-
 The API side and the orchestrator share a frontend process, with the orchestrator on its own thread and event loop. Stage engines and GPU workers run in separate processes, and stage replicas can run on other hosts. With `least_sessions`, the manager reserves a replica group when a session opens. Sessions stay on their group; they are not migrated if a replica fails. See [duplex replica placement](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/configuration/stage_configs.md#duplex-replica-placement).
 
 A session emits events into its own bounded output buffer; the handle consumes them and the API sends them to the client. If a slow consumer exceeds the output limit, the runtime fails the response and closes that session. The client must open a new session to continue. See the [framework design](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/design/fullduplex.md) for the lifecycle and ordering rules.
 
 ## Model-specific execution and retained state
 
-The diagram compares the MiniCPM-o 4.5, AURA, and Qwen3-Omni pipelines with the earlier PersonaPlex speech path. PersonaPlex depends on a V1 Talker and cannot run on v0.34.
+MiniCPM-o 4.5, Haru-4B, AURA, and Qwen3-Omni arrange their encoders, language models, and audio generation differently. Figure 3 shows the modules in each serving stage and the state carried into the next input.
 
-<iframe class="vllm-embed" src="/assets/interactive_pages/vllm-omni-duplex/models.html" title="Speech execution and state: compare PersonaPlex, MiniCPM-o 4.5, AURA, and Qwen3-Omni" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 1000px; border: 0; overflow: hidden;"></iframe>
+<iframe class="vllm-embed" src="/assets/interactive_pages/vllm-omni-duplex/models.html" title="Speech execution and state: compare MiniCPM-o 4.5, Haru-4B, AURA, and Qwen3-Omni" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 1000px; border: 0; overflow: hidden;"></iframe>
 
 *Figure 3. Switch models and step through their encoders, autoregressive modules, waveform decoders, and retained state. Brackets group neural modules into serving stages. [Open the interactive diagram](/assets/interactive_pages/vllm-omni-duplex/models.html).*
-
-<details markdown="1">
-<summary>View static diagram</summary>
-
-![Serving stages and retained state for four model paths](/assets/figures/2026-10-12-vllm-omni-unified-duplex/model-stages-and-state.svg)
-
-</details>
-
-### PersonaPlex: an earlier frame-by-frame speech path
-
-Before the V2-only transition, PersonaPlex processed 24 kHz PCM audio in **80 ms model frames**. Input buffering assembles client packets into complete model frames.
-
-Stage 0 combines Mimi audio encoding with a Temporal Transformer and a Depformer. The Temporal Transformer advances across frames. The Depformer predicts the audio codebooks within a frame. Both are autoregressive, but they operate along different dimensions and are tightly coupled, so they belong to the same Talker stage. Stage 1 uses Mimi to decode the generated tokens into PCM.
-
-Temporal context and streaming codec state carry forward across frames. The Depformer [starts with empty per-frame KV state](https://github.com/vllm-project/vllm-omni/blob/c792d3aef476876f3d7af93f3f95d37b469d11ad/vllm_omni/model_executor/models/personaplex/personaplex_depformer.py#L233), then reuses it across codebook predictions within that frame. The model keeps listening as it produces speech and controls its own turn boundaries. **80 ms describes the input processing cadence, not an end-to-end latency guarantee.** See the [PersonaPlex serving guide](https://github.com/vllm-project/vllm-omni/blob/c792d3aef476876f3d7af93f3f95d37b469d11ad/examples/online_serving/personaplex/README.md).
 
 ### MiniCPM-o 4.5: audio and video with model-driven speech decisions
 
@@ -128,9 +99,9 @@ Summaries track their source messages and versions, so editing or deleting a mes
 
 Qwen offers two experimental, opt-in policies beyond `full_history` and the legacy `recent` window. `bounded_recent` selects complete recent turns within a context and media budget. `incremental` combines published summaries with uncompressed turns, using text memory for older text and audio and visual summaries for images. Both currently reject tool calls. Prompt budgets and retention limits for source records and summary dependencies are configured separately. See the [Qwen history-policy design](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/design/fullduplex.md#experimental-qwen-history-policy).
 
-## Model decisions, playback stop, and server cancellation
+## When the user speaks during a reply
 
-Three mechanisms can stop or change speech:
+In the camera conversation, the user might add “the one on the left” while the assistant is still explaining. MiniCPM can use that clarification to continue its reply or yield the floor. If the user presses Stop, or a configured VAD policy triggers an interruption, the application needs to stop the current response and handle the audio waiting to play. These actions involve the model, the client player, and the serving runtime:
 
 | Mechanism | What changes | Example |
 |---|---|---|
@@ -146,7 +117,7 @@ In the MiniCPM web client, [`response.listen` updates the listening state withou
 
 `create_response` controls whether a detector-triggered commit also starts a response. In the unified duplex runtime, Semantic VAD is supported for turn-based sessions and requires `interrupt_response=true`; native auto-responding sessions reject `semantic_vad`.
 
-Session resume differs by model. MiniCPM-o 4.5, AURA, and Qwen3-Omni can reattach a client while the original session is alive and its events remain available for replay. Haru requires a new session after disconnect. The historical PersonaPlex path also required a new session and reset context on explicit cancellation. Resume reattaches a connection; it is not recovery from a destroyed engine or restarted frontend. See the [session capabilities](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/serving/realtime_duplex_api.md).
+Session resume differs by model. MiniCPM-o 4.5, AURA, and Qwen3-Omni can reattach a client while the original session is alive and its events remain available for replay. Haru requires a new session after disconnect. Resume reattaches a connection; it is not recovery from a destroyed engine or restarted frontend. See the [session capabilities](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/serving/realtime_duplex_api.md).
 
 ### Shared tool-call lifecycle
 
@@ -162,7 +133,7 @@ MiniCPM-o 4.5 batches work from active sessions through its Thinker, Talker, and
 - **Multi-frame Talker.** The CUDA settings in `minicpmo_4_5.yaml` enable several codec frames per step. K-step batches replay a CUDA graph for compatible sampling settings; mixed prefill/decode uses the single-frame path. The `minicpmo_4_5_2gpu.yaml` quickstart below uses the single-frame Talker.
 - **Streaming between stages.** Async chunks let downstream stages begin work as upstream results arrive. Chunk length controls delivery cadence; left context supplies the decoder's history at each boundary.
 
-The earlier PersonaPlex implementation retained Mimi convolution and attention state across audio frames. See [Engineering TTS Inference in vLLM-Omni](https://vllm-project.github.io/2026/06/23/vllm-omni-tts.html) for chunking and decoder-context trade-offs in TTS serving.
+See [Engineering TTS Inference in vLLM-Omni](https://vllm-project.github.io/2026/06/23/vllm-omni-tts.html) for chunking and decoder-context trade-offs in TTS serving.
 
 ## Measure first audio, continuity, and interaction quality
 
@@ -174,7 +145,7 @@ The earlier PersonaPlex implementation retained Mimi convolution and attention s
 
 For generation measurements, **RTF = generation time / generated audio duration**; a value below one means generation is faster than playback over that interval.
 
-A paced benchmark can include input-streaming time in its elapsed time, so report that interval separately from generation RTF; the historical [PersonaPlex load-test guide](https://github.com/vllm-project/vllm-omni/blob/c792d3aef476876f3d7af93f3f95d37b469d11ad/docs/design/fullduplex-personaplex.md) defines its delivery metrics.
+A paced benchmark can include input-streaming time in its elapsed time, so report that interval separately from generation RTF.
 
 [**OmniInteract**](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/vllm_omni/benchmarks/omniinteract.py) and **Omni-DuplexEval** evaluate understanding and conversational behavior with streamed inputs. The [Omni-DuplexEval CI guide](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/tests/e2e/accuracy/omni_duplex_eval/README.md) provides a MiniCPM-o 4.5 evaluation path.
 
@@ -222,7 +193,7 @@ duplex_session:
     history_policy: recent
 ```
 
-This CUDA profile uses Model Runner V2. Talker and Code2Wav share GPU 1, so the profile recommends [NVIDIA MPS](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/configuration/stage_configs.md#experimental-mps-deployment) for colocated execution.
+Talker and Code2Wav share GPU 1, so the profile recommends [NVIDIA MPS](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/configuration/stage_configs.md#experimental-mps-deployment) for colocated execution.
 
 The example selects `recent` to trim older turns as the conversation grows. The v0.34 default, `full_history`, preserves original inputs and reports `input_capacity_exceeded` when they exceed the request limits. This profile allows four audio inputs and eight images per request, so full history can exhaust the audio allowance on the fifth spoken turn, or the image allowance earlier with Camera enabled. `recent` keeps a limited conversation window; it does not summarize discarded context.
 
@@ -245,8 +216,7 @@ Open `http://localhost:7863`. Speak and pause to let Server VAD commit a turn, t
 
 ## Next steps for the framework
 
-- **PersonaPlex on Model Runner V2.** Port the Talker to V2 so the full pipeline can run on v0.34. Its current runner dependency is described in the [compatibility guide](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/configuration/stage_configs.md#stage-level-runner-selection).
-- **Session resume across frontends.** Extend multi-frontend routing to reconnect clients to their existing sessions. The current implementation accepts non-resumable plugins; see the [frontend constraints](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/serving/realtime_duplex_api.md#multiple-frontends).
+Multi-frontend routing currently accepts non-resumable plugins. Extending it to reconnect clients to existing sessions is the next step for shared frontend deployments. See the [frontend constraints](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/serving/realtime_duplex_api.md#multiple-frontends).
 
 ## References
 
@@ -255,7 +225,7 @@ Open `http://localhost:7863`. Speak and pause to let Server VAD commit a turn, t
 - [Full-duplex framework design](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/design/fullduplex.md): session ownership, command ordering, cancellation, and stage coordination in the implementation discussed here.
 - [Realtime and Duplex API guide](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/serving/realtime_duplex_api.md): endpoints, messages, model capabilities, playback feedback, and session recovery.
 
-- [PersonaPlex serving guide](https://github.com/vllm-project/vllm-omni/blob/c792d3aef476876f3d7af93f3f95d37b469d11ad/examples/online_serving/personaplex/README.md) and [native-duplex design and load testing](https://github.com/vllm-project/vllm-omni/blob/c792d3aef476876f3d7af93f3f95d37b469d11ad/docs/design/fullduplex-personaplex.md): streaming execution, state lifetime, deployment, and measurement.
+- [Haru pipeline](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/vllm_omni/model_executor/models/haru/pipeline.py) and [serving recipe](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/recipes/higurashi-ai/Haru-4B-H200.md): single-stage audio generation, frame buffering, and per-conversation state.
 - [MiniCPM-o 4.5 pipeline](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/vllm_omni/model_executor/models/minicpmo_4_5/pipeline.py) and [execution and performance design](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/design/minicpm_o45_mrv2_performance.md): model stages, retained state, and implementation-specific optimization.
 - [AURA integration — PR #7633](https://github.com/vllm-project/vllm-omni/pull/7633) and [AURA pipeline](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/vllm_omni/model_executor/models/aura_omni/pipeline.py): the ASR–Thinker–Talker–Code2Wav path and its duplex integration.
 - [Qwen3-Omni duplex adapter](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/vllm_omni/model_executor/models/qwen3_omni/duplex/plugin.py): turn-based execution and input/history preparation within a duplex session.
