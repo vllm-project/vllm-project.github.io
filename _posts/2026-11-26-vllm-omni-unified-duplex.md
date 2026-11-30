@@ -12,9 +12,9 @@ tags:
   - realtime
 ---
 
-In a half-duplex voice interaction, the user and assistant take turns: the system listens, then speaks. Full duplex allows listening and speaking to overlap. The user can add information or interrupt while the assistant is talking, and the system can respond to that new input.
+Imagine asking a voice assistant to explain what it sees through your camera. Halfway through its answer, you point to a different object and say, “Actually, I meant this one.” To follow that correction, the system needs to keep receiving your voice and camera frames, preserve the conversation state, and let the new information shape its reply.
 
-[vLLM-Omni v0.34.0](https://github.com/vllm-project/vllm-omni/tree/06a28821a7f72bdb436c3df656b10f67fded0846) supports these live conversations through a shared session runtime that coordinates incoming audio and video, generation, playback, and interruptions.
+In a half-duplex interaction, listening and speaking happen in turns. Full duplex allows them to overlap: you can clarify a question while the assistant is speaking, and it can use that input to adjust its reply or yield the floor.
 
 ## TL;DR
 
@@ -26,7 +26,7 @@ In a half-duplex voice interaction, the user and assistant take turns: the syste
 
 ## From streaming replies to continuous interaction
 
-Within that live session, vLLM-Omni supports two ways to run the model: native duplex and turn-based execution.
+vLLM-Omni serves these conversations through a live session, with two ways to run the model: native duplex and turn-based execution.
 
 **Native duplex** incorporates new input into ongoing model computation. MiniCPM-o 4.5 processes audio and video while producing its reply; Haru-4B does this with audio. Continuing input can shape the next part of the reply or prompt the model to yield the floor. [Nemotron VoiceChat](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/vllm_omni/model_executor/models/nemotron_voicechat/duplex/capabilities.py) also uses native duplex execution, processing 80 ms audio frames with tool-call and session-resume support.
 
@@ -40,7 +40,7 @@ The duplex protocol builds on OpenAI Realtime event names and adds video input, 
 
 ## Session runtime architecture
 
-Take MiniCPM-o 4.5 as an example. A user asks about an object in the camera view. While the assistant is explaining it, the user points to another object and says, “Actually, I meant this one.” The new camera frame and speech pass through the API Server to the session runtime, which orders them alongside model outputs. MiniCPM processes the input with its retained context and can adjust its explanation or yield the floor.
+Consider how MiniCPM-o 4.5 handles the camera conversation above. When the user points to another object and corrects the question, the new camera frame and speech pass through the API Server to the session runtime, which orders them alongside model outputs. MiniCPM processes the input with its retained context and can adjust its explanation or yield the floor.
 
 <iframe class="vllm-embed" src="/assets/interactive_pages/vllm-omni-duplex/architecture.html" title="Inside a live duplex session: communication, session coordination, and model execution" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 960px; border: 0; overflow: hidden;"></iframe>
 
@@ -151,7 +151,7 @@ A paced benchmark can include input-streaming time in its elapsed time, so repor
 
 ## Try MiniCPM-o 4.5 and Qwen3-Omni
 
-These examples use the same realtime web client to explore two execution modes. Use a v0.34.0 checkout and matching installation, following the [installation guide](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/getting_started/installation/README.md). Run the commands from that checkout. The deploy profiles below use two GPUs: the Thinker runs on GPU 0, while Talker and Code2Wav share GPU 1. Run one backend at a time and select a deployment profile that fits your GPU memory.
+These examples use the same realtime web client to explore two execution modes. Use a [v0.34.0 checkout](https://github.com/vllm-project/vllm-omni/tree/06a28821a7f72bdb436c3df656b10f67fded0846) and matching installation, following the [installation guide](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/getting_started/installation/README.md). Run the commands from that checkout. The deploy profiles below use two GPUs: the Thinker runs on GPU 0, while Talker and Code2Wav share GPU 1. Run one backend at a time and select a deployment profile that fits your GPU memory.
 
 ### MiniCPM-o 4.5: native audio-video interaction
 
