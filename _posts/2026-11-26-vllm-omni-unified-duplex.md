@@ -64,7 +64,7 @@ Each session also has a bounded output buffer. A slow consumer that exceeds its 
 
 ## When the user speaks during a reply
 
-In the camera conversation, the user might add “the one on the left” while the assistant is still explaining. MiniCPM can use that clarification to adjust the explanation or stop speaking. If the user presses Stop, or a configured VAD policy triggers an interruption, the application needs to stop the current response and handle the audio waiting to play. These actions involve the model, the client player, and the serving runtime:
+In the camera conversation, the user might add “the one on the left” while the assistant is still explaining. MiniCPM can use that clarification to adjust the explanation or stop speaking. If the application cancels the response, explicitly or through a configured VAD policy, it must also handle the audio waiting to play. These actions involve the model, the client player, and the serving runtime:
 
 | Mechanism | What changes | Example |
 |---|---|---|
@@ -100,7 +100,7 @@ MiniCPM-o 4.5, Haru-4B, AURA, and Qwen3-Omni arrange their encoders, language mo
 
 MiniCPM makes its own `LISTEN` / `SPEAK` decisions as audio and video arrive. Its Thinker combines input encoding with language-model computation at a one-second input cadence (`chunk_period_ms=1000`). `LISTEN` keeps the session listening. `SPEAK` passes text and model features to the Talker for speech generation.
 
-The [three-stage pipeline](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/vllm_omni/model_executor/models/minicpmo_4_5/pipeline.py) reuses language-model and audio-processing state across input chunks. The Thinker’s context follows the per-session [`extra_body.sliding_window_mode`](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/serving/realtime_duplex_api.md#L648-L659) setting, which defaults to `basic`.
+The [three-stage pipeline](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/vllm_omni/model_executor/models/minicpmo_4_5/pipeline.py) reuses language-model and audio-processing state across input chunks. The Thinker’s context follows the per-session [`extra_body.sliding_window_mode`](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/serving/realtime_duplex_api.md?plain=1#L648-L659) setting, which defaults to `basic`.
 
 ### Haru-4B: audio generation inside one stage
 
@@ -150,7 +150,7 @@ These examples use the same realtime web client to explore two execution modes. 
 
 ### MiniCPM-o 4.5: native audio-video interaction
 
-The Code2Wav path uses `step-audio2==1.0.0`, which is included in the repository's [development dependencies](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/pyproject.toml#L93-L95). If your serving environment does not already include it, install it first:
+The Code2Wav path uses `step-audio2==1.0.0`, which is included in the repository's [development dependencies](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/pyproject.toml#L93-L95). Do not co-install `stepaudio2-minicpmo`; the packages conflict. If `step-audio2` is missing from your serving environment, install it first:
 
 ```bash
 pip install step-audio2==1.0.0
@@ -180,7 +180,7 @@ The backend uses the model-bundled reference voice by default; add `--ref-audio 
 
 This example keeps a live session while each committed utterance starts a new Thinker → Talker → Code2Wav request. v0.34 requires [Model Runner V2](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/configuration/stage_configs.md#stage-level-runner-selection) for stage execution, so use `qwen3_omni_duplex_mrv2.yaml` as the base profile below.
 
-Install ONNX Runtime and obtain the pinned Silero v6.2 ONNX artifact from `istupakov/silero-vad-onnx`, as described in the [Server VAD prerequisites](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/examples/online_serving/realtime_web/README.md#L138-L146). Create `qwen3_vad.yaml`, replacing both paths with absolute paths on the backend host:
+Install ONNX Runtime and obtain the pinned Silero v6.2 ONNX artifact from `istupakov/silero-vad-onnx`, as described in the [Server VAD prerequisites](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/examples/online_serving/realtime_web/README.md?plain=1#L138-L146). Create `qwen3_vad.yaml`, replacing both paths with absolute paths on the backend host:
 
 ```yaml
 base_config: /path/to/vllm-omni/vllm_omni/deploy/qwen3_omni_duplex_mrv2.yaml
@@ -190,7 +190,7 @@ duplex_session:
     history_policy: recent
 ```
 
-Talker and Code2Wav share GPU 1, so the profile recommends [NVIDIA MPS](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/configuration/stage_configs.md#experimental-mps-deployment) for colocated execution.
+Talker and Code2Wav share GPU 1, so the profile recommends [NVIDIA MPS](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/configuration/stage_configs.md#experimental-mps-deployment) for colocated execution. MPS is optional and disabled by default.
 
 The overlay selects `recent` to trim older turns without summarizing the discarded context. The default `full_history` policy retains them and can reach this profile’s four-audio-input limit on the fifth spoken turn, returning `input_capacity_exceeded`.
 
