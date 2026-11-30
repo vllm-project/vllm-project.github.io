@@ -2,7 +2,7 @@
 layout: post
 title: "Full-Duplex Conversations with vLLM-Omni"
 author: "natureofnature, Sy0307, amy-why-3459, chickeyton, linyueqian"
-summary: "How vLLM-Omni serves live voice and video conversations with a unified duplex session runtime, model-specific execution, streaming audio optimizations, and interaction-aware evaluation."
+summary: "How vLLM-Omni serves live voice and video conversations: session architecture, model-specific execution, audio-path optimizations, and evaluation methods."
 image: /assets/figures/2026-10-12-vllm-omni-unified-duplex/unified-duplex-architecture.png
 social_image: /assets/figures/2026-10-12-vllm-omni-unified-duplex/unified-duplex-architecture.png
 read_time_minutes: 12
@@ -58,7 +58,7 @@ MiniCPM, AURA, and Qwen3-Omni divide generation into serving stages. The **Think
 
 The [framework’s separation of responsibilities](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/design/fullduplex.md#architecture) lets each model supply its input preparation and speech decisions while the session runtime handles command ordering and playback progress. In the camera example, MiniCPM’s plugin interprets its listening decision; the runtime tracks which response is active and how much audio has played.
 
-The API and orchestrator share a frontend process, with the orchestrator on its own thread and event loop. Stage engines and GPU workers run in separate processes. [Replica placement](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/configuration/stage_configs.md#duplex-replica-placement) can assign a session to stages on other hosts. The `least_sessions` policy reserves a replica group when the session opens, and that assignment lasts for the session’s lifetime. Replica failure requires a new session.
+The API and orchestrator share a frontend process, with the orchestrator on its own thread and event loop. Stage engines and GPU workers run in separate processes. [Replica placement](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/configuration/stage_configs.md#duplex-replica-placement) can assign a session to stages on other hosts. With `replica_policy: least_sessions`, the manager reserves a replica group when the session opens. That assignment lasts for the session’s lifetime. Replica failure requires a new session.
 
 Each session also has a bounded output buffer. A slow consumer that exceeds its limit causes that response to fail and that session to close. The client then opens a new session.
 
@@ -118,7 +118,7 @@ AURA and Qwen3-Omni build each response from the current committed input and ret
 
 ### JoyAI: memory of what the model has seen
 
-JoyAI carries visual memory into later observations. Background requests to its vision-language model summarize older frame chunks and consolidate them into longer-term memory. Conversation text can also be summarized during idle time. Each request combines the current observation, recent conversation, and available memory, within the limits set by the [JoyAI memory policy](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/serving/realtime_duplex_api.md#joyai-visual-and-conversation-memory).
+JoyAI uses turn-based execution and carries visual memory into later observations. Background requests to its vision-language model summarize older frame chunks and consolidate them into longer-term memory. Conversation text can also be summarized during idle time. Each request combines the current observation, recent conversation, and available memory, within the limits set by the [JoyAI memory policy](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/serving/realtime_duplex_api.md#joyai-visual-and-conversation-memory).
 
 JoyAI accepts text and video, with an ASR stage in its audio-enabled pipeline. The [duplex profile](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/vllm_omni/deploy/joyai_vl_interaction_duplex.yaml) streams output between the vision-language model, speech-token generation, and waveform decoding. Its `delegate` function lets an application handle a question outside the model and return the result with a later observation.
 
@@ -146,11 +146,13 @@ For a live conversation, measure time to first audio, gaps during playback, and 
 
 ## Try MiniCPM-o 4.5 and Qwen3-Omni
 
-These examples use the same realtime web client to explore two execution modes. Use a [v0.34.0 checkout](https://github.com/vllm-project/vllm-omni/tree/06a28821a7f72bdb436c3df656b10f67fded0846) and matching installation, following the [installation guide](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/getting_started/installation/README.md). Run the commands from that checkout. The deploy profiles below use two GPUs: the Thinker runs on GPU 0, while Talker and Code2Wav share GPU 1. Run one backend at a time and select a deployment profile that fits your GPU memory.
+Install vLLM-Omni from the [v0.34.0 checkout](https://github.com/vllm-project/vllm-omni/tree/06a28821a7f72bdb436c3df656b10f67fded0846) using the [installation guide](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/getting_started/installation/README.md), then run the commands below from that checkout. Both profiles use two GPUs: Thinker on GPU 0, Talker and Code2Wav on GPU 1. For Qwen3-Omni, plan for two 80 GB GPUs, such as H100s. Run one backend at a time.
+
+Both demos use the [realtime web client](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/examples/online_serving/realtime_web/README.md). Browser microphone and camera access require localhost or HTTPS.
 
 ### MiniCPM-o 4.5: native audio-video interaction
 
-The Code2Wav path uses `step-audio2==1.0.0`, which is included in the repository's [development dependencies](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/pyproject.toml#L93-L95). Do not co-install `stepaudio2-minicpmo`; the packages conflict. If `step-audio2` is missing from your serving environment, install it first:
+Install `step-audio2==1.0.0` if it is missing from your serving environment. Do not co-install `stepaudio2-minicpmo`; the packages conflict.
 
 ```bash
 pip install step-audio2==1.0.0
@@ -172,15 +174,11 @@ python -m examples.online_serving.realtime_web --profile minicpm-native \
   --backend ws://127.0.0.1:8099 --port 7862
 ```
 
-Open `http://localhost:7862`, start a session, and enable **Camera**. Ask about an object, then add information while the assistant is speaking. The client keeps sending microphone audio and camera frames; the model controls `LISTEN` / `SPEAK` without client commits or Server VAD. The event log exposes those decisions alongside streaming output. Previously buffered audio may continue playing when the model yields, as discussed above.
-
-The backend uses the model-bundled reference voice by default; add `--ref-audio /path/to/reference.wav` to the client command to choose another. See the [MiniCPM serving guide](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/examples/online_serving/minicpmo/README.md) for other GPU layouts and the [shared UI guide](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/examples/online_serving/realtime_web/README.md) for remote access. Browser microphone and camera capture require localhost or HTTPS.
+Open `http://localhost:7862`, start a session, and enable **Camera**. Ask about an object, then point to another while the assistant is speaking. Audio and video keep arriving, and the model decides whether to continue speaking or listen. Other GPU layouts and reference-voice options are in the [MiniCPM serving guide](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/examples/online_serving/minicpmo/README.md).
 
 ### Qwen3-Omni: automatic turns with Server VAD
 
-This example keeps a live session while each committed utterance starts a new Thinker → Talker → Code2Wav request. v0.34 requires [Model Runner V2](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/configuration/stage_configs.md#stage-level-runner-selection) for stage execution, so use `qwen3_omni_duplex_mrv2.yaml` as the base profile below.
-
-Install ONNX Runtime and obtain the pinned Silero v6.2 ONNX artifact from `istupakov/silero-vad-onnx`, as described in the [Server VAD prerequisites](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/examples/online_serving/realtime_web/README.md?plain=1#L138-L146). Create `qwen3_vad.yaml`, replacing both paths with absolute paths on the backend host:
+Install ONNX Runtime and download the Silero v6.2 ONNX model using the [Server VAD prerequisites](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/examples/online_serving/realtime_web/README.md?plain=1#L138-L146). Use the overlay below for v0.34’s Model Runner V2; the linked README’s example selects V1. Save it as `qwen3_vad.yaml`, replacing both paths with absolute paths on the backend host:
 
 ```yaml
 base_config: /path/to/vllm-omni/vllm_omni/deploy/qwen3_omni_duplex_mrv2.yaml
@@ -190,9 +188,7 @@ duplex_session:
     history_policy: recent
 ```
 
-Talker and Code2Wav share GPU 1, so the profile recommends [NVIDIA MPS](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/configuration/stage_configs.md#experimental-mps-deployment) for colocated execution. MPS is optional and disabled by default.
-
-The overlay selects `recent` to trim older turns without summarizing the discarded context. The default `full_history` policy retains them and can reach this profile’s four-audio-input limit on the fifth spoken turn, returning `input_capacity_exceeded`.
+`recent` trims older turns without summarizing them. The default `full_history` can exceed this profile’s four-audio-input limit on the fifth spoken turn. [NVIDIA MPS](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/configuration/stage_configs.md#experimental-mps-deployment) is optional and off by default.
 
 Start the backend:
 

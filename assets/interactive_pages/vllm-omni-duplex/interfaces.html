@@ -16,10 +16,10 @@
     <title id="diagram-title">Interfaces, interaction modes and model execution</title>
     <desc id="diagram-desc">Chat Completions uses request-response interaction. Realtime Duplex provides a live duplex session with either native duplex execution or turn-based execution. Model examples appear beneath each path. Select a path to see how the layers differ.</desc>
     <defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="context-stroke"/></marker></defs>
-    <text x="18" y="60" class="meta">INTERFACE</text>
-    <text x="18" y="169" class="meta">INTERACTION</text>
-    <text x="18" y="300" class="meta">EXECUTION</text>
-    <text x="18" y="461" class="meta">EXAMPLES</text>
+    <text x="18" y="60" class="meta row-label">Interface</text>
+    <text x="18" y="169" class="meta row-label">Interaction</text>
+    <text x="18" y="300" class="meta row-label">Execution</text>
+    <text x="18" y="461" class="meta row-label">Examples</text>
     <g id="chat-api" class="node" data-path="chat" role="button" tabindex="0" aria-label="Chat Completions interface">
       <rect x="142" y="20" width="224" height="84" rx="4"/><text x="254" y="53" class="label" text-anchor="middle">Chat Completions</text><text x="254" y="81" text-anchor="middle">/v1/chat/completions</text>
     </g>
@@ -47,8 +47,8 @@
     <g id="native-models" class="node" data-path="native" role="button" tabindex="0" aria-label="Native duplex examples: Haru-4B, MiniCPM-o 4.5, and Nemotron VoiceChat">
       <rect x="396" y="415" width="270" height="117" rx="4"/><text x="531" y="446" class="label" text-anchor="middle">Haru-4B</text><text x="531" y="475" class="label" text-anchor="middle">MiniCPM-o 4.5</text><text x="531" y="504" class="label" text-anchor="middle">Nemotron VoiceChat</text>
     </g>
-    <g id="turn-models" class="node" data-path="turn" role="button" tabindex="0" aria-label="Turn-based duplex examples: Qwen3-Omni with Server VAD and AURA">
-      <rect x="706" y="415" width="270" height="117" rx="4"/><text x="841" y="446" class="label" text-anchor="middle">Qwen3-Omni</text><text x="841" y="472" class="small" text-anchor="middle">+ Server VAD</text><text x="841" y="504" class="label" text-anchor="middle">AURA</text>
+    <g id="turn-models" class="node" data-path="turn" role="button" tabindex="0" aria-label="Turn-based duplex examples: Qwen3-Omni with Server VAD, AURA, and JoyAI">
+      <rect x="706" y="415" width="270" height="117" rx="4"/><text x="841" y="440" class="label" text-anchor="middle">Qwen3-Omni</text><text x="841" y="463" class="small" text-anchor="middle">+ Server VAD</text><text x="841" y="488" class="label" text-anchor="middle">AURA</text><text x="841" y="514" class="label" text-anchor="middle">JoyAI</text>
     </g>
     <g marker-end="url(#arrow)">
       <path id="chat-a" class="edge" d="M254 104V135"/><path id="chat-b" class="edge" d="M254 195V255"/><path id="chat-c" class="edge" d="M254 375V413"/>
@@ -82,7 +82,7 @@ const routes = {
   chat: {nodes: ["chat-api", "request", "request-execution", "chat-models"], edges: ["chat-a", "chat-b", "chat-c"], title: "Chat Completions · a request and its response", text: "The application submits an input snapshot. The response can stream back as text or audio, but output streaming alone does not provide an ongoing duplex session. The same model may have another serving profile on a different interface."},
   duplex: {...shared, title: "Duplex session · shared interaction, different execution", text: "The connection remains open for input, output, and session control. Both execution branches share this session interface. Model capabilities determine which inputs, playback operations, and recovery features are available."},
   native: {nodes: ["native", "native-models", ...shared.nodes], edges: [...shared.edges, "native-a", "native-b"], title: "Native duplex · new input participates in ongoing inference", text: "Haru-4B, MiniCPM-o 4.5, and Nemotron VoiceChat use native duplex execution. Continuing input can affect subsequent model output during an ongoing interaction. Input granularity, speech decisions, and retained state remain model-specific."},
-  turn: {nodes: ["turn", "turn-models", ...shared.nodes], edges: [...shared.edges, "turn-a", "turn-b"], title: "Turn-based execution · a new request for each response", text: "Qwen3-Omni and AURA collect input in a live session and generate from committed turns. Server VAD can automate turn control for Qwen3-Omni."}
+  turn: {nodes: ["turn", "turn-models", ...shared.nodes], edges: [...shared.edges, "turn-a", "turn-b"], title: "Turn-based execution · a new request for each response", text: "Qwen3-Omni, AURA, and JoyAI collect input in a live session and generate from committed turns. Server VAD can automate turn control for Qwen3-Omni."}
 };
 function selectPath(key) {
   const route = routes[key];

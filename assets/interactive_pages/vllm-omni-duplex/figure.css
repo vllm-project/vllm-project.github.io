@@ -62,7 +62,6 @@ svg .tag { fill: var(--bg); }
 .note a { margin-right: 12px; }
 .legend { margin-top: 9px; font-size: 12px; color: var(--muted); }
 .legend span { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--gold); background: var(--gold-bg); vertical-align: -1px; margin-right: 5px; }
-noscript img { max-width: 100%; }
 @media (max-width: 780px) { .head { flex-wrap: wrap; gap: 6px; } }
 @media (max-width: 725px) { .hint { display: block; } }
 @media (max-width: 480px) { body { padding: 8px; } h1 { font-size: 21px; } .count { width: 100%; margin: 4px 0 0; } .explain { min-height: 160px; } }

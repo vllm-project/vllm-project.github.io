@@ -147,17 +147,18 @@ function selectModel(key) {
   const input = element("g", {class: "node", id: "input", "data-step": 0, "aria-label": model.input});
   element("rect", {x: 18, y: 14, width: 764, height: 42, rx: 3}, input);
   text(31, 40, model.input, "", input);
-  const gap = 22, width = (764 - gap * (model.modules.length - 1)) / model.modules.length;
-  const x = index => 18 + index * (width + gap);
+  const gap = 22, speechGap = key === "minicpm" ? 46 : 0;
+  const width = (764 - gap * (model.modules.length - 1) - speechGap) / model.modules.length;
+  const x = index => 18 + index * (width + gap) + (index >= 2 ? speechGap : 0);
   element("path", {d: `M${x(0) + width / 2} 56V113`, class: "edge", id: "input-edge", "marker-end": "url(#arrow)"});
   if (key === "aura") {
     element("path", {d: `M680 56V90H${x(1) + width / 2}V113`, class: "edge", id: "video-edge", "marker-end": "url(#arrow)"});
     text(448, 81, "Video bypasses ASR", "meta");
   }
   if (key === "minicpm") {
-    element("path", {d: `M${x(1) + width / 2} 114V81H32V57`, class: "edge", id: "listen-edge", "stroke-dasharray": "4 3", "marker-end": "url(#arrow)"});
-    text(112, 73, "LISTEN → keep listening", "meta");
-    text(x(2), 98, "SPEAK →", "meta");
+    element("path", {d: `M${x(1) + width / 2} 114V57`, class: "edge", id: "listen-edge", "stroke-dasharray": "4 3", "marker-end": "url(#arrow)"});
+    text(x(1) + width / 2 + 12, 88, "LISTEN · keep listening", "meta");
+    text((x(1) + width + x(2)) / 2, 198, "SPEAK", "meta", svg, "middle").id = "speak-label";
   }
   if (key === "haru") {
     element("path", {d: `M${x(2) + width / 2} 114V90H${x(1) + width / 2}V113`, class: "edge", id: "feedback-edge", "stroke-dasharray": "4 3", "marker-end": "url(#arrow)"});
@@ -171,7 +172,7 @@ function selectModel(key) {
     let nextLine = 194;
     module.type.forEach(line => { nextLine = wrappedText(center, nextLine, line, width - 20, 20, "small", group); });
     wrappedText(center, 268, module.output, width - 20, 20, "small", group);
-    if (index > 0) element("path", {d: `M${x(index) - gap} 209H${x(index) - 2}`, class: "edge", id: "edge-" + index, "marker-end": "url(#arrow)"});
+    if (index > 0) element("path", {d: `M${x(index - 1) + width} 209H${x(index) - 2}`, class: "edge", id: "edge-" + index, "marker-end": "url(#arrow)"});
   });
   model.stages.forEach(stage => {
     const left = x(stage.first), right = x(stage.last) + width, center = (left + right) / 2;
