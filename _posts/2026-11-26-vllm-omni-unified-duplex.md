@@ -74,7 +74,7 @@ In the camera conversation, the user might add “the one on the left” while t
 
 In the MiniCPM web client, [`response.listen` updates the listening state without clearing the playback queue](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/examples/online_serving/realtime_web/app/static/app.js#L746-L750), so previously buffered audio can continue playing. Stopping that audio requires a separate client playback action.
 
-**Server VAD** uses Silero to detect speech activity and applies a configurable silence policy to determine when to commit a turn.
+**Server VAD** uses Silero to detect speech activity and applies a configurable silence policy to determine when to commit a turn, reusing the existing session buffering and commit/response flow. Silero provides acoustic cues; deciding whether the user has finished their thought or intends to interrupt also requires conversational context.
 
 **Semantic VAD** builds on that Silero-based detection path, adding [Smart Turn v3.2](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/examples/online_serving/realtime_web/README.md#semantic-vad-silero--smart-turn) to predict turn completion at candidate pauses. If the prediction is incomplete, the session continues buffering the same turn. A completion prediction or the silence timeout commits the turn through the existing session and response-handling flow.
 
