@@ -35,8 +35,8 @@ const models = {
     summary: "Audio and video update ongoing model computation. LISTEN stays in the listening path; SPEAK continues to speech generation.",
     input: "PCM audio + video frames → accumulated into model input chunks",
     inputDetail: "The model declares a one-second input cadence. The runtime groups PCM audio with associated video frames and updates the active Stage 0 request.",
-    overview: "Stage 0 combines perception and LLM execution. Only SPEAK results continue to the Talker. Stage 2 combines a flow-matching model and a vocoder: generating a mel spectrogram and reconstructing PCM are separate computations within the same serving stage.",
-    stages: [{name: "Stage 0 · LLM", first: 0, last: 1}, {name: "Stage 1 · Talker", first: 2, last: 2}, {name: "Stage 2 · Code2Wav", first: 3, last: 4}],
+    overview: "Stage 0, the Thinker, combines perception and LLM execution. Only SPEAK results continue to the Talker. Stage 2 combines a flow-matching model and a vocoder: generating a mel spectrogram and reconstructing PCM are separate computations within the same serving stage.",
+    stages: [{name: "Stage 0 · Thinker", first: 0, last: 1}, {name: "Stage 1 · Talker", first: 2, last: 2}, {name: "Stage 2 · Code2Wav", first: 3, last: 4}],
     modules: [
       {name: "Audio / vision", type: ["Whisper Transformer", "SigLIP ViT"], output: "Audio / visual features", detail: "Whisper-based audio encoding and a SigLIP vision encoder turn the current audio and video chunks into model features. They run as part of Stage 0, together with the language model."},
       {name: "LLM", type: ["AR Transformer", "LISTEN / SPEAK"], output: "Text + hidden features", detail: "The LLM uses retained context and new input to produce a LISTEN or SPEAK decision. LISTEN keeps the session listening. SPEAK passes text and hidden features to the Talker."},
@@ -90,7 +90,7 @@ const models = {
     overview: "Audio and vision encoders supply features to the Thinker within Stage 0. The Talker and Code2Wav execute in Stages 1 and 2.",
     stages: [{name: "Stage 0 · Thinker", first: 0, last: 1}, {name: "Stage 1 · Talker", first: 2, last: 2}, {name: "Stage 2 · Code2Wav", first: 3, last: 3}],
     modules: [
-      {name: "AuT / vision", type: ["Conv2D + Transformer", "Vision: ViT"], output: "Audio / visual features", detail: "The AuT encoder transforms audio into features using convolutional downsampling and Transformer processing. A vision encoder handles images or frames. Both encoders feed their features into the Thinker."},
+      {name: "Audio / vision", type: ["Conv2D + Transformer", "Vision: ViT"], output: "Audio / visual features", detail: "The audio encoder transforms audio into features using convolutional downsampling and Transformer processing. A vision encoder handles images or frames. Both encoders feed their features into the Thinker."},
       {name: "Thinker", type: ["AR MoE Transformer"], output: "Text + hidden features", detail: "The multimodal Thinker processes current content together with retained conversation history. Its autoregressive execution produces response text and features used by speech generation. A response uses a newly prepared request, with prefill and decode as required."},
       {name: "Talker", type: ["AR MoE Transformer", "+ code predictor"], output: "Speech codec tokens", detail: "The Talker uses the Thinker's outputs to produce audio codec tokens. Its autoregressive model and code predictor are grouped in Stage 1, independently of the Stage 0 input encoders."},
       {name: "Code2Wav", type: ["Transformer + ConvNet"], output: "Codec tokens → PCM", detail: "Stage 2 decodes the generated speech codec tokens into PCM waveform samples. Streaming delivery overlaps waveform decoding with upstream generation."}
