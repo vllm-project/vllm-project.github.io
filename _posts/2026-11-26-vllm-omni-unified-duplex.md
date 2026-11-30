@@ -20,7 +20,7 @@ In a half-duplex interaction, listening and speaking happen in turns. Full duple
 
 - With MiniCPM-o 4.5, you can keep talking and pointing the camera while the assistant answers. The model decides whether to continue speaking or listen.
 - Native duplex models incorporate new input into ongoing computation. Turn-based models build each response from committed input and history. With Server VAD, Qwen3-Omni cancels its current response when the user starts speaking.
-- Try both execution modes on two GPUs with the [MiniCPM-o 4.5 and Qwen3-Omni quickstarts](#try-minicpm-o-45-and-qwen3-omni), using the same web client.
+- Try both execution modes with the [MiniCPM-o 4.5 and Qwen3-Omni quickstarts](#try-minicpm-o-45-and-qwen3-omni), using the same web client.
 
 **In this post:** [Interaction modes](#from-streaming-replies-to-continuous-interaction) · [Architecture](#session-runtime-architecture) · [Interruptions](#when-the-user-speaks-during-a-reply) · [Model paths](#model-specific-execution-and-retained-state) · [Optimization and metrics](#optimizing-the-live-audio-path) · [Quickstart](#try-minicpm-o-45-and-qwen3-omni) · [What’s next](#whats-next)
 
@@ -133,7 +133,7 @@ JoyAI and Qwen’s `incremental` policy use `SessionMemoryRuntime` to run and ca
 MiniCPM-o 4.5 batches work from active sessions through its Thinker, Talker, and Code2Wav stages, with separate state for each conversation. Its [execution profiles](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/design/minicpm_o45_mrv2_performance.md) apply several optimizations along this path:
 
 - **Code2Wav graphs and fusion.** Conditional flow matching (CFM) and the HiFT vocoder use CUDA Graphs. The flow-matching model’s Diffusion Transformer (DiT) has a fused implementation. Codec chunks include left context to preserve audio continuity. A graph cache reuses captured execution shapes across compatible chunks.
-- **Multi-frame Talker.** The CUDA settings in `minicpmo_4_5.yaml` enable several codec frames per step. These multi-frame (K-step) batches replay a CUDA graph for compatible sampling settings. Mixed prefill/decode uses the single-frame path. The `minicpmo_4_5_2gpu.yaml` quickstart below uses the single-frame Talker.
+- **Multi-frame Talker.** The CUDA settings in `minicpmo_4_5.yaml` enable several codec frames per step. These multi-frame (K-step) batches replay a CUDA graph for compatible sampling settings. Mixed prefill/decode uses the single-frame path.
 - **Streaming between stages.** Async chunks let downstream stages begin work as upstream results arrive. Chunk length controls delivery cadence, and left context supplies the decoder’s history at each boundary.
 
 [Engineering TTS Inference in vLLM-Omni](https://vllm-project.github.io/2026/06/23/vllm-omni-tts.html) explains the chunking and decoder-context trade-offs behind this audio path.
@@ -146,11 +146,13 @@ For a live conversation, measure time to first audio, gaps during playback, and 
 
 ## Try MiniCPM-o 4.5 and Qwen3-Omni
 
-Install vLLM-Omni from the [v0.34.0 checkout](https://github.com/vllm-project/vllm-omni/tree/06a28821a7f72bdb436c3df656b10f67fded0846) using the [installation guide](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/getting_started/installation/README.md), then run the commands below from that checkout. Both profiles use two GPUs: Thinker on GPU 0, Talker and Code2Wav on GPU 1. For Qwen3-Omni, plan for two 80 GB GPUs, such as H100s. Run one backend at a time.
+Install vLLM-Omni from the [v0.34.0 checkout](https://github.com/vllm-project/vllm-omni/tree/06a28821a7f72bdb436c3df656b10f67fded0846) using the [installation guide](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/getting_started/installation/README.md), then run the commands below from that checkout. Run one backend at a time.
 
 Both demos use the [realtime web client](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/examples/online_serving/realtime_web/README.md). Browser microphone and camera access require localhost or HTTPS.
 
 ### MiniCPM-o 4.5: native audio-video interaction
+
+The single-GPU profile below runs all three stages on GPU 0. It was tested on an NVIDIA H100 80 GB in release CI.
 
 Install `step-audio2==1.0.0` if it is missing from your serving environment. Do not co-install `stepaudio2-minicpmo`; the packages conflict.
 
@@ -162,7 +164,7 @@ Start the backend:
 
 ```bash
 vllm serve openbmb/MiniCPM-o-4_5 --omni --trust-remote-code \
-  --deploy-config vllm_omni/deploy/minicpmo_4_5_2gpu.yaml \
+  --deploy-config vllm_omni/deploy/minicpmo_4_5.yaml \
   --port 8099
 ```
 
@@ -177,6 +179,8 @@ python -m examples.online_serving.realtime_web --profile minicpm-native \
 Open `http://localhost:7862`, start a session, and enable **Camera**. Ask about an object, then point to another while the assistant is speaking. Audio and video keep arriving, and the model decides whether to continue speaking or listen. Other GPU layouts and reference-voice options are in the [MiniCPM serving guide](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/examples/online_serving/minicpmo/README.md).
 
 ### Qwen3-Omni: automatic turns with Server VAD
+
+This profile uses two GPUs: Thinker on GPU 0, Talker and Code2Wav on GPU 1. Plan for two 80 GB GPUs, such as H100s.
 
 Install ONNX Runtime and download the Silero v6.2 ONNX model using the [Server VAD prerequisites](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/examples/online_serving/realtime_web/README.md?plain=1#L138-L146). Use the overlay below for v0.34’s Model Runner V2; the linked README’s example selects V1. Save it as `qwen3_vad.yaml`, replacing both paths with absolute paths on the backend host:
 
