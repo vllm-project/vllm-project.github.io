@@ -18,11 +18,11 @@ In a half-duplex interaction, listening and speaking happen in turns. Full duple
 
 ## TL;DR
 
-- MiniCPM-o 4.5 and Haru-4B use native duplex execution. AURA and Qwen3-Omni use turn-based execution. JoyAI adds visual interaction and background memory to the same session runtime.
+- MiniCPM-o 4.5, Haru-4B, and Nemotron VoiceChat use native duplex execution. AURA and Qwen3-Omni use turn-based execution. JoyAI adds visual interaction and background memory to the same session runtime.
 - Clients connect through `/v1/realtime?duplex=1` or its `/v1/duplex` alias.
-- The [MiniCPM-o 4.5 and Qwen3-Omni quickstarts](#try-minicpm-o-45-and-qwen3-omni) use Model Runner V2, two GPUs, and the same realtime web client.
+- The [MiniCPM-o 4.5 and Qwen3-Omni quickstarts](#try-minicpm-o-45-and-qwen3-omni) use two GPUs and the same realtime web client.
 
-**In this post:** [Interaction modes](#from-streaming-replies-to-continuous-interaction) · [Architecture](#session-runtime-architecture) · [Model paths](#model-specific-execution-and-retained-state) · [Optimization and metrics](#optimizing-the-live-audio-path) · [Quickstart](#try-minicpm-o-45-and-qwen3-omni) · [Next steps](#next-steps-for-the-framework)
+**In this post:** [Interaction modes](#from-streaming-replies-to-continuous-interaction) · [Architecture](#session-runtime-architecture) · [Model paths](#model-specific-execution-and-retained-state) · [Optimization and metrics](#optimizing-the-live-audio-path) · [Quickstart](#try-minicpm-o-45-and-qwen3-omni) · [What’s next](#whats-next)
 
 ## From streaming replies to continuous interaction
 
@@ -147,7 +147,7 @@ For generation measurements, **RTF = generation time / generated audio duration*
 
 A paced benchmark can include input-streaming time in its elapsed time, so report that interval separately from generation RTF.
 
-[**OmniInteract**](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/vllm_omni/benchmarks/omniinteract.py) and [**Omni-DuplexEval**](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/tests/e2e/accuracy/omni_duplex_eval/README.md) evaluate understanding and conversational behavior with streamed inputs. The [Omni-DuplexEval CI guide](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/tests/e2e/accuracy/omni_duplex_eval/README.md) provides a MiniCPM-o 4.5 evaluation path.
+[**OmniInteract**](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/vllm_omni/benchmarks/omniinteract.py) and [**Omni-DuplexEval**](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/tests/e2e/accuracy/omni_duplex_eval/README.md) evaluate understanding and conversational behavior with streamed inputs. The Omni-DuplexEval guide includes a MiniCPM-o 4.5 evaluation path.
 
 ## Try MiniCPM-o 4.5 and Qwen3-Omni
 
@@ -183,7 +183,9 @@ The backend uses the model-bundled reference voice by default; add `--ref-audio 
 
 ### Qwen3-Omni: automatic turns with Server VAD
 
-This example keeps a live session while each committed utterance starts a new Thinker → Talker → Code2Wav request. Install ONNX Runtime and obtain the pinned Silero v6.2 ONNX artifact from `istupakov/silero-vad-onnx`, as described in the [Server VAD prerequisites](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/examples/online_serving/realtime_web/README.md#L138-L146). Create `qwen3_vad.yaml`, replacing both paths with absolute paths on the backend host:
+This example keeps a live session while each committed utterance starts a new Thinker → Talker → Code2Wav request. v0.34 requires [Model Runner V2](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/configuration/stage_configs.md#stage-level-runner-selection) for stage execution, so use `qwen3_omni_duplex_mrv2.yaml` as the base profile below.
+
+Install ONNX Runtime and obtain the pinned Silero v6.2 ONNX artifact from `istupakov/silero-vad-onnx`, as described in the [Server VAD prerequisites](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/examples/online_serving/realtime_web/README.md#L138-L146). Create `qwen3_vad.yaml`, replacing both paths with absolute paths on the backend host:
 
 ```yaml
 base_config: /path/to/vllm-omni/vllm_omni/deploy/qwen3_omni_duplex_mrv2.yaml
@@ -214,7 +216,7 @@ python -m examples.online_serving.realtime_web --profile qwen3-turn \
 
 Open `http://localhost:7863`. Speak and pause to let Server VAD commit a turn, then speak during the answer to exercise cancellation and the next response. Enable **Camera** to include sampled frames with spoken turns.
 
-## Next steps for the framework
+## What’s next
 
 Multi-frontend routing currently accepts non-resumable plugins. Extending it to reconnect clients to existing sessions is the next step for shared frontend deployments. See the [frontend constraints](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/serving/realtime_duplex_api.md#multiple-frontends).
 
