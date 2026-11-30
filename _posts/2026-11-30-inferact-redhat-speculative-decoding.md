@@ -2,7 +2,7 @@
 layout: post
 title: "Inferact and Red Hat AI bring speculative decoding to Kimi K3.1 Pro and Muse Spark Open"
 image: /assets/figures/inferact-redhat-speculative-decoding/kimi-kv-cache-groups.png
-author: "Inferact and Red Hat AI"
+author: "Helen Zhao and Zixi Qi"
 summary: "Inferact and Red Hat AI release DSpark and DFlash2 draft models for Kimi K3.1 Pro and Muse Spark Open, with evaluation results and vLLM KV cache improvements that enable independent draft attention architectures."
 ---
 
