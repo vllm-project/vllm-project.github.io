@@ -28,7 +28,7 @@ In a half-duplex voice interaction, the user and assistant take turns: the syste
 
 Within that live session, vLLM-Omni supports two ways to run the model: native duplex and turn-based execution.
 
-**Native duplex** incorporates new input into ongoing model computation. MiniCPM-o 4.5 processes audio and video while producing its reply; Haru-4B does this with audio. Continuing input can shape the next part of the reply or prompt the model to yield the floor.
+**Native duplex** incorporates new input into ongoing model computation. MiniCPM-o 4.5 processes audio and video while producing its reply; Haru-4B does this with audio. Continuing input can shape the next part of the reply or prompt the model to yield the floor. [Nemotron VoiceChat](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/vllm_omni/model_executor/models/nemotron_voicechat/duplex/capabilities.py) also uses native duplex execution, processing 80 ms audio frames with tool-call and session-resume support.
 
 **Turn-based execution** starts a separate inference request for each committed turn. In a Qwen3-Omni session, microphone audio continues arriving during playback. With Server VAD interruption enabled, speech onset cancels the current response; once the new turn is committed, the model can start the next reply. Both execution modes use the same duplex session interface.
 
@@ -95,9 +95,9 @@ JoyAI also streams VLM, speech-token generation, and waveform decoding through a
 
 ### Context selection and background summaries
 
-Summaries track their source messages and versions, so editing or deleting a message invalidates the affected summaries. The model plugin chooses the context policy, and `SessionMemoryRuntime` executes, cancels, and cleans up background summary requests.
+Qwen offers two experimental, opt-in policies beyond `full_history` and the `recent` window. `bounded_recent` selects complete recent turns within a context and media budget. `incremental` combines published summaries with uncompressed turns, folding older text and audio into a bounded text memory and summarizing images into visual memory. Both currently reject tool calls. Prompt budgets and retention limits for source records and summary dependencies are configured separately. See the [Qwen history-policy design](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/design/fullduplex.md#experimental-qwen-history-policy).
 
-Qwen offers two experimental, opt-in policies beyond `full_history` and the legacy `recent` window. `bounded_recent` selects complete recent turns within a context and media budget. `incremental` combines published summaries with uncompressed turns, using text memory for older text and audio and visual summaries for images. Both currently reject tool calls. Prompt budgets and retention limits for source records and summary dependencies are configured separately. See the [Qwen history-policy design](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/design/fullduplex.md#experimental-qwen-history-policy).
+JoyAI and Qwen’s `incremental` policy use the shared memory runtime for background summaries. Each summary records its source messages and versions; editing or deleting a source invalidates the summaries derived from it. The model plugin chooses what to summarize, and `SessionMemoryRuntime` executes, cancels, and cleans up the summary requests.
 
 ## When the user speaks during a reply
 
@@ -117,7 +117,7 @@ In the MiniCPM web client, [`response.listen` updates the listening state withou
 
 `create_response` controls whether a detector-triggered commit also starts a response. In the unified duplex runtime, Semantic VAD is supported for turn-based sessions and requires `interrupt_response=true`; native auto-responding sessions reject `semantic_vad`.
 
-Session resume differs by model. MiniCPM-o 4.5, AURA, and Qwen3-Omni can reattach a client while the original session is alive and its events remain available for replay. Haru requires a new session after disconnect. Resume reattaches a connection; it is not recovery from a destroyed engine or restarted frontend. See the [session capabilities](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/serving/realtime_duplex_api.md).
+Session resume differs by model. MiniCPM-o 4.5, AURA, Qwen3-Omni, JoyAI, and Nemotron VoiceChat can reattach a client while the original session is alive and its events remain available for replay. Haru requires a new session after disconnect. Resume reattaches a connection; it is not recovery from a destroyed engine or restarted frontend. See the [session capabilities](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/serving/realtime_duplex_api.md).
 
 ### Shared tool-call lifecycle
 
@@ -147,7 +147,7 @@ For generation measurements, **RTF = generation time / generated audio duration*
 
 A paced benchmark can include input-streaming time in its elapsed time, so report that interval separately from generation RTF.
 
-[**OmniInteract**](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/vllm_omni/benchmarks/omniinteract.py) and **Omni-DuplexEval** evaluate understanding and conversational behavior with streamed inputs. The [Omni-DuplexEval CI guide](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/tests/e2e/accuracy/omni_duplex_eval/README.md) provides a MiniCPM-o 4.5 evaluation path.
+[**OmniInteract**](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/vllm_omni/benchmarks/omniinteract.py) and [**Omni-DuplexEval**](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/tests/e2e/accuracy/omni_duplex_eval/README.md) evaluate understanding and conversational behavior with streamed inputs. The [Omni-DuplexEval CI guide](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/tests/e2e/accuracy/omni_duplex_eval/README.md) provides a MiniCPM-o 4.5 evaluation path.
 
 ## Try MiniCPM-o 4.5 and Qwen3-Omni
 
@@ -183,7 +183,7 @@ The backend uses the model-bundled reference voice by default; add `--ref-audio 
 
 ### Qwen3-Omni: automatic turns with Server VAD
 
-This example keeps a live session while each committed utterance starts a new Thinker → Talker → Code2Wav request. Install ONNX Runtime and obtain the pinned Silero v6.2 ONNX artifact from `istupakov/silero-vad-onnx`, as described in the [Server VAD prerequisites](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/examples/online_serving/realtime_web/README.md#L138-L144). Create `qwen3_vad.yaml`, replacing both paths with absolute paths on the backend host:
+This example keeps a live session while each committed utterance starts a new Thinker → Talker → Code2Wav request. Install ONNX Runtime and obtain the pinned Silero v6.2 ONNX artifact from `istupakov/silero-vad-onnx`, as described in the [Server VAD prerequisites](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/examples/online_serving/realtime_web/README.md#L138-L146). Create `qwen3_vad.yaml`, replacing both paths with absolute paths on the backend host:
 
 ```yaml
 base_config: /path/to/vllm-omni/vllm_omni/deploy/qwen3_omni_duplex_mrv2.yaml
@@ -224,16 +224,13 @@ Multi-frontend routing currently accepts non-resumable plugins. Extending it to 
 - [Design of Unified Full-duplex Framework — RFC #7181](https://github.com/vllm-project/vllm-omni/issues/7181): the motivation for separating communication, session coordination, and model execution.
 - [Full-duplex framework design](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/design/fullduplex.md): session ownership, command ordering, cancellation, and stage coordination in the implementation discussed here.
 - [Realtime and Duplex API guide](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/serving/realtime_duplex_api.md): endpoints, messages, model capabilities, playback feedback, and session recovery.
-
 - [Haru pipeline](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/vllm_omni/model_executor/models/haru/pipeline.py) and [serving recipe](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/recipes/higurashi-ai/Haru-4B-H200.md): single-stage audio generation, frame buffering, and per-conversation state.
 - [MiniCPM-o 4.5 pipeline](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/vllm_omni/model_executor/models/minicpmo_4_5/pipeline.py) and [execution and performance design](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/design/minicpm_o45_mrv2_performance.md): model stages, retained state, and implementation-specific optimization.
 - [AURA integration — PR #7633](https://github.com/vllm-project/vllm-omni/pull/7633) and [AURA pipeline](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/vllm_omni/model_executor/models/aura_omni/pipeline.py): the ASR–Thinker–Talker–Code2Wav path and its duplex integration.
 - [Qwen3-Omni duplex adapter](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/vllm_omni/model_executor/models/qwen3_omni/duplex/plugin.py): turn-based execution and input/history preparation within a duplex session.
 - [OmniInteract implementation](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/vllm_omni/benchmarks/omniinteract.py) and [Omni-DuplexEval integration guide](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/tests/e2e/accuracy/omni_duplex_eval/README.md): evaluation of streamed multimodal inputs and conversational behavior.
-
 - [Silero VAD](https://github.com/snakers4/silero-vad): acoustic speech-activity detection.
 - [Pipecat Smart Turn](https://github.com/pipecat-ai/smart-turn) and [LiveKit turn detection](https://docs.livekit.io/agents/logic/turns/turn-detector/): turn-completion detection and its combination with acoustic VAD.
-
 - [vLLM Office Hours #57 — vLLM-Omni Project Update & Demos](https://docs.google.com/presentation/d/1L84FWrGAI-fns6TaR0Q8R6I9CvbrWQvbVbGl_KtXhy8/edit): the September 2026 presentation, including the v0.28 duplex update on slide 19.
 - [Streaming Requests & Realtime API in vLLM](https://vllm-project.github.io/2026/01/31/streaming-realtime.html): incremental input processing and the Realtime transport foundation.
 - [Engineering TTS Inference in vLLM-Omni](https://vllm-project.github.io/2026/06/23/vllm-omni-tts.html): staged speech generation, batching, CUDA Graphs, and model-specific kernels.
