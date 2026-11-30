@@ -30,7 +30,7 @@ vLLM-Omni serves these conversations through a live session, with two ways to ru
 
 **Native duplex** incorporates new input into ongoing model computation. MiniCPM-o 4.5 processes audio and video while producing its reply; Haru-4B does this with audio. Continuing input can shape the next part of the reply or prompt the model to yield the floor. [Nemotron VoiceChat](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/vllm_omni/model_executor/models/nemotron_voicechat/duplex/capabilities.py) also uses native duplex execution, processing 80 ms audio frames with tool-call and session-resume support.
 
-**Turn-based execution** starts a separate inference request for each committed turn. In a Qwen3-Omni session, microphone audio continues arriving during playback. With Server VAD interruption enabled, speech onset cancels the current response; once the new turn is committed, the model can start the next reply. Both execution modes use the same duplex session interface.
+**Turn-based execution** starts a separate inference request for each committed turn. In a Qwen3-Omni session, microphone audio continues arriving during playback. With Server VAD, speech onset cancels the current response; once the new turn is committed, the model can start the next reply. Both execution modes use the same duplex session interface.
 
 <iframe class="vllm-embed" src="/assets/interactive_pages/vllm-omni-duplex/interfaces.html" title="Interfaces, interaction modes and model execution: request-response and duplex session paths" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 1000px; border: 0; overflow: hidden;"></iframe>
 
@@ -107,15 +107,15 @@ In the camera conversation, the user might add “the one on the left” while t
 |---|---|---|
 | **Model-driven speech** | The model responds to continuing input and determines its subsequent speech or silence. | MiniCPM-o `LISTEN` / `SPEAK`; Haru speech output. |
 | **Local playback stop** | The client stops playing queued audio. Inference can continue unless separately cancelled. | Holding the talk button in the AURA demo. |
-| **Server cancellation** | The serving runtime cancels the active generation. The client must also stop playback and clear queued audio for that response. | Qwen3-Omni with Server VAD and `interrupt_response` enabled. |
+| **Server cancellation** | The serving runtime cancels the active generation. The client must also stop playback and clear queued audio for that response. | Qwen3-Omni with Server VAD. |
 
 In the MiniCPM web client, [`response.listen` updates the listening state without clearing the playback queue](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/examples/online_serving/realtime_web/app/static/app.js#L746-L750), so previously buffered audio can continue playing. Stopping that audio requires a separate client playback action.
 
-**Server VAD** uses Silero to detect speech activity and applies a configurable silence policy to determine when to commit a turn. When `interrupt_response` is enabled, detected speech onset can separately cancel the active response.
+**Server VAD** uses Silero to detect speech activity and applies a configurable silence policy to determine when to commit a turn. In Qwen3-Omni duplex sessions, detected speech onset cancels an active response.
 
 **Semantic VAD** builds on that Silero-based detection path, adding [Smart Turn v3.2](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/examples/online_serving/realtime_web/README.md#semantic-vad-silero--smart-turn) to predict turn completion at candidate pauses. If the prediction is incomplete, the session continues buffering the same turn. A completion prediction or the silence timeout commits the turn through the existing session and response-handling flow.
 
-`create_response` controls whether a detector-triggered commit also starts a response. In the unified duplex runtime, Semantic VAD is supported for turn-based sessions and requires `interrupt_response=true`; native auto-responding sessions reject `semantic_vad`.
+In the duplex runtime, both Server VAD and Semantic VAD require `interrupt_response=true`. `create_response` controls whether a detector-triggered commit also starts a response. Semantic VAD is available for turn-based sessions; native auto-responding sessions reject `semantic_vad`.
 
 Session resume differs by model. MiniCPM-o 4.5, AURA, Qwen3-Omni, JoyAI, and Nemotron VoiceChat can reattach a client while the original session is alive and its events remain available for replay. Haru requires a new session after disconnect. Resume reattaches a connection; it is not recovery from a destroyed engine or restarted frontend. See the [session capabilities](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/serving/realtime_duplex_api.md).
 
@@ -197,7 +197,7 @@ duplex_session:
 
 Talker and Code2Wav share GPU 1, so the profile recommends [NVIDIA MPS](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/configuration/stage_configs.md#experimental-mps-deployment) for colocated execution.
 
-The example selects `recent` to trim older turns as the conversation grows. The v0.34 default, `full_history`, preserves original inputs and reports `input_capacity_exceeded` when they exceed the request limits. This profile allows four audio inputs and eight images per request, so full history can exhaust the audio allowance on the fifth spoken turn, or the image allowance earlier with Camera enabled. `recent` keeps a limited conversation window; it does not summarize discarded context.
+The example selects `recent` to trim older turns as the conversation grows. The v0.34 default, `full_history`, preserves original inputs and reports `input_capacity_exceeded` when they exceed the request limits. This profile allows four audio inputs and eight images per request, so full history can exhaust the audio allowance on the fifth spoken turn. The web client’s [Camera track](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/examples/online_serving/realtime_web/app/static/profiles/qwen3_turn.js#L53-L70) keeps up to eight images, deleting the oldest before adding another. `recent` keeps a limited conversation window; it does not summarize discarded context.
 
 Start the backend:
 

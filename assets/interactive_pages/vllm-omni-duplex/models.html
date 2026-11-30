@@ -86,7 +86,7 @@ const models = {
     name: "Qwen3-Omni", mode: "Turn-based execution inside a duplex session",
     summary: "Audio features enter the Thinker directly. New responses are prepared from retained multimodal history.",
     input: "PCM audio + images / video frames → Thinker-side encoders",
-    inputDetail: "The session receives microphone input during playback. Server VAD can commit a turn and cancel an active response when interrupt_response is enabled.",
+    inputDetail: "The session receives microphone input during playback. Server VAD cancels an active response at speech onset and commits the new turn after a pause. The duplex runtime requires interrupt_response=true.",
     overview: "Audio and vision encoders supply features to the Thinker within Stage 0. The Talker and Code2Wav execute in Stages 1 and 2.",
     stages: [{name: "Stage 0 · Thinker", first: 0, last: 1}, {name: "Stage 1 · Talker", first: 2, last: 2}, {name: "Stage 2 · Code2Wav", first: 3, last: 3}],
     modules: [
