@@ -217,7 +217,7 @@ Point to another object and say, “Actually, I meant this one.” In the MiniCP
 
 ## What’s next
 
-Next, we’re extending context compression to native duplex models, preserving tool results during compression, and improving conversation history after interruptions. We’re also adding AURA v2 duplex support and optimizing inference through speculative decoding and GPU/CPU prefix caching. Long-context and multi-speaker benchmarks will track what models remember, when they respond, and how performance holds up as more sessions run concurrently.
+Next, we’re extending context compression to native duplex models, preserving tool results during compression, and improving conversation history after interruptions. We’re also adding AURA v2 duplex support, extending speculative decoding across duplex models, and improving prefix-cache reuse across GPU and host memory. Long-context and multi-speaker benchmarks will track what models remember, when they respond, and how performance holds up as more sessions run concurrently.
 
 ## References
 
