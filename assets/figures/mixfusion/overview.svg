@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1100" viewBox="0 0 1600 1100" role="img" aria-labelledby="title desc">
+<title id="title">MixFusion mixed-resolution batching</title>
+<desc id="desc">Three samples with 4096, 3072, and 3072 image tokens are divided into four, three, and three chunks of 1024 tokens. Token-wise image operations share a packed layout of 10 by 1024 by D. Joint attention separately combines each sample text with all its image chunks. Image outputs return to the packed layout. Different samples remain isolated.</desc>
+<rect x="0" y="0" width="1600" height="1100" rx="0" fill="#ffffff"/>
+<text x="800" y="38" font-family="Arial, Helvetica, sans-serif" font-size="39" font-weight="700" fill="#111827" text-anchor="middle" dominant-baseline="text-before-edge">MixFusion: Mixed-Resolution Step Batching</text>
+<text x="800" y="90" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="400" fill="#6b7280" text-anchor="middle" dominant-baseline="text-before-edge">Shared token-wise computation with complete, isolated attention per image</text>
+<rect x="50" y="140" width="1500" height="188" rx="16" fill="#ffffff"/>
+<rect x="50" y="140" width="1500" height="188" rx="16" fill="none" stroke="#dbe5f1" stroke-width="1.8" stroke-dasharray="8 6"/>
+<text x="74" y="158" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#2563eb" text-anchor="start" dominant-baseline="text-before-edge">MIXED-RESOLUTION INPUTS</text>
+<rect x="90" y="195" width="420" height="109" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="300" y="209" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" fill="#111827" text-anchor="middle" dominant-baseline="text-before-edge">Sample A · 1024 × 1024</text>
+<text x="300" y="247" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#6b7280" text-anchor="middle" dominant-baseline="text-before-edge">64 × 64 grid · 4096 image tokens</text>
+<text x="300" y="276" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#2563eb" text-anchor="middle" dominant-baseline="text-before-edge">4 chunks × 1024 tokens</text>
+<rect x="590" y="195" width="420" height="109" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+<text x="800" y="209" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" fill="#111827" text-anchor="middle" dominant-baseline="text-before-edge">Sample B · 1024 × 768</text>
+<text x="800" y="247" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#6b7280" text-anchor="middle" dominant-baseline="text-before-edge">64 × 48 grid · 3072 image tokens</text>
+<text x="800" y="276" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#ea580c" text-anchor="middle" dominant-baseline="text-before-edge">3 chunks × 1024 tokens</text>
+<rect x="1090" y="195" width="420" height="109" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+<text x="1300" y="209" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" fill="#111827" text-anchor="middle" dominant-baseline="text-before-edge">Sample C · 768 × 1024</text>
+<text x="1300" y="247" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#6b7280" text-anchor="middle" dominant-baseline="text-before-edge">48 × 64 grid · 3072 image tokens</text>
+<text x="1300" y="276" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#16a34a" text-anchor="middle" dominant-baseline="text-before-edge">3 chunks × 1024 tokens</text>
+<polyline points="800,330 800,357" fill="none" stroke="#6b7280" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="800.00,357.00 795.21,348.22 804.79,348.22" fill="#6b7280"/>
+<rect x="50" y="362" width="1500" height="277" rx="16" fill="#ffffff"/>
+<rect x="50" y="362" width="1500" height="277" rx="16" fill="none" stroke="#dbe5f1" stroke-width="1.8" stroke-dasharray="8 6"/>
+<text x="74" y="380" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#2563eb" text-anchor="start" dominant-baseline="text-before-edge">CHUNKED IMAGE COMPUTATION</text>
+<text x="1524" y="382" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#6b7280" text-anchor="end" dominant-baseline="text-before-edge">Chunk size = gcd(4096, 3072, 3072) = 1024</text>
+<rect x="90" y="429" width="133" height="49" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="156.5" y="440" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#111827" text-anchor="middle" dominant-baseline="text-before-edge">A0</text>
+<rect x="233" y="429" width="133" height="49" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="299.5" y="440" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#111827" text-anchor="middle" dominant-baseline="text-before-edge">A1</text>
+<rect x="376" y="429" width="133" height="49" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="442.5" y="440" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#111827" text-anchor="middle" dominant-baseline="text-before-edge">A2</text>
+<rect x="519" y="429" width="133" height="49" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="585.5" y="440" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#111827" text-anchor="middle" dominant-baseline="text-before-edge">A3</text>
+<rect x="662" y="429" width="133" height="49" rx="6" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+<text x="728.5" y="440" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#111827" text-anchor="middle" dominant-baseline="text-before-edge">B0</text>
+<rect x="805" y="429" width="133" height="49" rx="6" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+<text x="871.5" y="440" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#111827" text-anchor="middle" dominant-baseline="text-before-edge">B1</text>
+<rect x="948" y="429" width="133" height="49" rx="6" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+<text x="1014.5" y="440" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#111827" text-anchor="middle" dominant-baseline="text-before-edge">B2</text>
+<rect x="1091" y="429" width="133" height="49" rx="6" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+<text x="1157.5" y="440" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#111827" text-anchor="middle" dominant-baseline="text-before-edge">C0</text>
+<rect x="1234" y="429" width="133" height="49" rx="6" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+<text x="1300.5" y="440" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#111827" text-anchor="middle" dominant-baseline="text-before-edge">C1</text>
+<rect x="1377" y="429" width="133" height="49" rx="6" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+<text x="1443.5" y="440" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#111827" text-anchor="middle" dominant-baseline="text-before-edge">C2</text>
+<polyline points="800,480 800,518" fill="none" stroke="#6b7280" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="800.00,518.00 795.21,509.22 804.79,509.22" fill="#6b7280"/>
+<rect x="330" y="524" width="940" height="89" rx="10" fill="#f8fafc" stroke="#6b7280" stroke-width="2"/>
+<text x="800" y="538" font-family="Arial, Helvetica, sans-serif" font-size="27" font-weight="700" fill="#111827" text-anchor="middle" dominant-baseline="text-before-edge">Shared image-side token-wise compute</text>
+<text x="800" y="580" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#6b7280" text-anchor="middle" dominant-baseline="text-before-edge">Image layout: [10, 1024, D] · sample conditions follow each chunk</text>
+<polyline points="800,641 800,672" fill="none" stroke="#6b7280" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="800.00,672.00 795.21,663.22 804.79,663.22" fill="#6b7280"/>
+<rect x="50" y="677" width="1500" height="267" rx="16" fill="#ffffff"/>
+<rect x="50" y="677" width="1500" height="267" rx="16" fill="none" stroke="#dbe5f1" stroke-width="1.8" stroke-dasharray="8 6"/>
+<text x="74" y="695" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#2563eb" text-anchor="start" dominant-baseline="text-before-edge">JOINT ATTENTION BY SAMPLE</text>
+<text x="1524" y="697" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#6b7280" text-anchor="end" dominant-baseline="text-before-edge">Each text sequence joins only its own image chunks</text>
+<rect x="90" y="744" width="420" height="176" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="300" y="757" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" fill="#111827" text-anchor="middle" dominant-baseline="text-before-edge">Sample A</text>
+<rect x="108" y="801" width="99" height="43" rx="6" fill="#ffffff" stroke="#2563eb" stroke-width="1"/>
+<text x="157.5" y="811" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" fill="#111827" text-anchor="middle" dominant-baseline="text-before-edge">Text A</text>
+<text x="222" y="808" font-family="Arial, Helvetica, sans-serif" font-size="23" font-weight="700" fill="#6b7280" text-anchor="middle" dominant-baseline="text-before-edge">+</text>
+<rect x="244" y="801" width="56" height="43" rx="6" fill="#ffffff" stroke="#2563eb" stroke-width="1"/>
+<text x="272.0" y="811" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" fill="#111827" text-anchor="middle" dominant-baseline="text-before-edge">A0</text>
+<rect x="306" y="801" width="56" height="43" rx="6" fill="#ffffff" stroke="#2563eb" stroke-width="1"/>
+<text x="334.0" y="811" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" fill="#111827" text-anchor="middle" dominant-baseline="text-before-edge">A1</text>
+<rect x="368" y="801" width="56" height="43" rx="6" fill="#ffffff" stroke="#2563eb" stroke-width="1"/>
+<text x="396.0" y="811" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" fill="#111827" text-anchor="middle" dominant-baseline="text-before-edge">A2</text>
+<rect x="430" y="801" width="56" height="43" rx="6" fill="#ffffff" stroke="#2563eb" stroke-width="1"/>
+<text x="458.0" y="811" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" fill="#111827" text-anchor="middle" dominant-baseline="text-before-edge">A3</text>
+<polyline points="114,851 114,864 485,864 485,851" fill="none" stroke="#2563eb" stroke-width="2" stroke-linejoin="round"/>
+<text x="300" y="883" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#6b7280" text-anchor="middle" dominant-baseline="text-before-edge">Full joint attention within this sample</text>
+<rect x="590" y="744" width="420" height="176" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+<text x="800" y="757" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" fill="#111827" text-anchor="middle" dominant-baseline="text-before-edge">Sample B</text>
+<rect x="608" y="801" width="99" height="43" rx="6" fill="#ffffff" stroke="#ea580c" stroke-width="1"/>
+<text x="657.5" y="811" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" fill="#111827" text-anchor="middle" dominant-baseline="text-before-edge">Text B</text>
+<text x="722" y="808" font-family="Arial, Helvetica, sans-serif" font-size="23" font-weight="700" fill="#6b7280" text-anchor="middle" dominant-baseline="text-before-edge">+</text>
+<rect x="744" y="801" width="76" height="43" rx="6" fill="#ffffff" stroke="#ea580c" stroke-width="1"/>
+<text x="782.0" y="811" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" fill="#111827" text-anchor="middle" dominant-baseline="text-before-edge">B0</text>
+<rect x="826" y="801" width="76" height="43" rx="6" fill="#ffffff" stroke="#ea580c" stroke-width="1"/>
+<text x="864.0" y="811" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" fill="#111827" text-anchor="middle" dominant-baseline="text-before-edge">B1</text>
+<rect x="908" y="801" width="76" height="43" rx="6" fill="#ffffff" stroke="#ea580c" stroke-width="1"/>
+<text x="946.0" y="811" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" fill="#111827" text-anchor="middle" dominant-baseline="text-before-edge">B2</text>
+<polyline points="614,851 614,864 985,864 985,851" fill="none" stroke="#ea580c" stroke-width="2" stroke-linejoin="round"/>
+<text x="800" y="883" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#6b7280" text-anchor="middle" dominant-baseline="text-before-edge">Full joint attention within this sample</text>
+<rect x="1090" y="744" width="420" height="176" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+<text x="1300" y="757" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" fill="#111827" text-anchor="middle" dominant-baseline="text-before-edge">Sample C</text>
+<rect x="1108" y="801" width="99" height="43" rx="6" fill="#ffffff" stroke="#16a34a" stroke-width="1"/>
+<text x="1157.5" y="811" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" fill="#111827" text-anchor="middle" dominant-baseline="text-before-edge">Text C</text>
+<text x="1222" y="808" font-family="Arial, Helvetica, sans-serif" font-size="23" font-weight="700" fill="#6b7280" text-anchor="middle" dominant-baseline="text-before-edge">+</text>
+<rect x="1244" y="801" width="76" height="43" rx="6" fill="#ffffff" stroke="#16a34a" stroke-width="1"/>
+<text x="1282.0" y="811" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" fill="#111827" text-anchor="middle" dominant-baseline="text-before-edge">C0</text>
+<rect x="1326" y="801" width="76" height="43" rx="6" fill="#ffffff" stroke="#16a34a" stroke-width="1"/>
+<text x="1364.0" y="811" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" fill="#111827" text-anchor="middle" dominant-baseline="text-before-edge">C1</text>
+<rect x="1408" y="801" width="76" height="43" rx="6" fill="#ffffff" stroke="#16a34a" stroke-width="1"/>
+<text x="1446.0" y="811" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" fill="#111827" text-anchor="middle" dominant-baseline="text-before-edge">C2</text>
+<polyline points="1114,851 1114,864 1485,864 1485,851" fill="none" stroke="#16a34a" stroke-width="2" stroke-linejoin="round"/>
+<text x="1300" y="883" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#6b7280" text-anchor="middle" dominant-baseline="text-before-edge">Full joint attention within this sample</text>
+<polyline points="800,946 800,977" fill="none" stroke="#6b7280" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="800.00,977.00 795.21,968.22 804.79,968.22" fill="#6b7280"/>
+<rect x="330" y="982" width="940" height="57" rx="10" fill="#f8fafc" stroke="#6b7280" stroke-width="2"/>
+<text x="800" y="999" font-family="Arial, Helvetica, sans-serif" font-size="23" font-weight="700" fill="#111827" text-anchor="middle" dominant-baseline="text-before-edge">Return image outputs to [10, 1024, D] and continue the block</text>
+<text x="74" y="1065" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#94a3b8" text-anchor="start" dominant-baseline="text-before-edge">Chunk boundaries organize execution; they do not create local attention windows.</text>
+</svg>
