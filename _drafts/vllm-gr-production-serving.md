@@ -10,51 +10,51 @@ tags:
 
 *Draft outline*
 
-## 1. The production workload and its latency budget
+## 1. The Production Serving Architecture
 
-- Start with a semantic ID (SID) retrieval request. A long user history feeds a short, wide, catalog-constrained search. Repeated requests from the same user often share a prefix, but fresh interactions can change the suffix.
-- Set the service objective in successful requests per second and end-to-end P99. Explain how repeated prefill, queueing and CPU request handling can consume the latency budget before or around the GPU work.
-- Pick up where the [vLLM-GR announcement](https://vllm.ai/blog/2026-11-24-vllm-gr-announcement) leaves off. The public engine provides a beam session, device-side beam selection, native prefix caching and gRPC. This post follows an online service built around that engine.
+- Introduce product recommendations across TikTok's commerce surfaces, including the shop tab, short videos, and livestreams. Focus on semantic ID (SID) candidate retrieval. Long user histories, short SID outputs, and repeated requests from the same user make locality, prefill reuse, and tail latency important.
+- Trace a request in one architecture diagram: `Client → Proxy → C++ Batcher → vLLM-GR workers`. Show the Batcher's cached-result response path, each worker's GPU KV cache, and the host KV pool shared by workers on the same machine.
+- Mark which components come from public vLLM-GR and which belong to the production integration. Show model and catalog updates on a separate path and explain them in Section 6.
 
-## 2. Follow a request through the serving stack
+## 2. Caching Across the Serving Stack
 
-- Figure 1 traces the path from the upstream retrieval client through the Proxy and shared C++ Batcher to the per-GPU vLLM-GR workers. The Batcher calls the workers directly over `GenerateBatch`. Show the result-cache fast path and the shared host KV pool separately.
-- Mark the public vLLM-GR runtime and the production integration clearly. The deployment layer owns the Proxy, C++ Batcher, request and response adaptation, process supervision and host-cache packaging. Link engine-side behavior to public source at the reviewed revision where possible.
-- Show resource readiness on a separate path. The service prepares the model and catalog, starts the host-cache manager when enabled, and opens the Batcher after the workers are ready.
+- Follow the lookup order. A Batcher result-cache hit returns the complete candidate list. On a miss, the worker first checks its local GPU prefix cache and then looks for additional matching prefix blocks in the shared host KV cache.
+- Explain what each hit saves. A result-cache hit bypasses GPU inference. A KV hit skips prefill for the matching prefix. A host hit restores KV to the GPU before the worker computes the remaining prompt tokens and runs beam search.
+- Illustrate why host sharing matters. A worker can reuse a user's prefix even when an earlier request ran on a different GPU on the same host.
 
-## 3. Two-stage routing and load balancing
+## 3. Consistent Hashing with Bounded Spillover
 
-- At the Proxy, hash a stable user key to preserve affinity at the Batcher. Explain why this matters for repeated user histories and result reuse.
-- When the primary is overloaded, use bounded spillover. Explain the in-flight load signal, the limited alternate candidates and the overflow budget. Discuss the trade-off between hot-key skew and locality.
-- Within a replica, available worker senders take ready batches from a shared queue. Explain the distinction between choosing a Batcher and choosing an available GPU worker. Shared Host RAM lets a worker recover reusable KV even when an earlier request landed on a different GPU.
-- Figure 2 compares the primary path and the overload path. For routing claims, use a comparison that enters through the Proxy and report worker skew, overflow rate, cache reuse, successful QPS and P99.
+- Explain the locality and load trade-off. Routing the same user's requests to the same Batcher improves opportunities for result and prefix KV reuse. A fixed placement can still concentrate traffic on a few replicas.
+- Describe the Proxy's two steps. Consistent hashing picks a primary replica. When that replica is overloaded, the Proxy can spill requests to a bounded set of alternatives within a traffic budget. Explain the load signal, candidate selection, and budget.
+- Distinguish Proxy routing from worker dispatch. The Proxy selects a Batcher. Available GPU worker senders take ready batches from the Batcher's shared queue. This is why sharing host KV across GPUs still helps when requests preserve Batcher affinity.
 
-## 4. Deadline-aware batching and the result fast path
+## 4. A Low-Overhead Serving Path
 
-- On a valid result-cache hit, return the candidate list without involving a GPU worker. On a miss, form a microbatch and dispatch it to an available worker. Describe the batch size and time triggers and discuss token or compute budgets where the deployment uses them.
-- Explain how queue limits, deadlines and worker readiness bound waiting. Separate queue-full and queue-expiry errors from transport errors in the measurements.
-- Show how mixed requested result counts are handled within one worker RPC and how outputs are demultiplexed. Measure the trade-off between time spent waiting and the efficiency gained by batching.
+- Follow the request and response through the online path. Briefly introduce the original JSON over HTTP path, then show how the protocol and data layout changes reduce encoding, decoding, Python object creation, and memory copies.
+- Explain the packed binary payloads, NumPy buffer views, and how candidate IDs and scores make it back to the caller.
+- Use a data-path diagram to label where the implementation reads an existing buffer directly and where serialization or copying still occurs.
 
-## 5. Tiered caching and result freshness
+## 5. Efficient Batching and Overload Protection
 
-- Figure 3 follows the outcomes: a Batcher result-cache hit returns a complete response, a GPU HBM hit reuses native prefix KV, and a shared Host RAM hit restores prefix KV to the GPU. The remaining prompt tokens still require prefill, followed by beam search.
-- Explain the difference in sharing scope: complete results are owned by the Batcher, GPU prefix blocks are local to a worker, and host KV can be reused across workers on the same host. Keep request-level result hit rate distinct from token-level GPU and Host hit rates.
-- Explain the restore budget and how failed or late restores fall back to recomputation. Cover what makes cache entries reusable across model and catalog updates. Include process readiness, pause and drain, and what rolling updates can mean for result-cache freshness.
+- Start when a request misses the result cache and enters the Batcher queue. Explain what triggers a batch, how an available worker takes it, and how batched results are split back into individual responses.
+- Show the trade-off between collecting a larger batch and spending the request's latency budget in the queue. Explain how queue capacity, queue-wait budgets, and overload responses bound that wait.
+- Clarify how the two overload controls work together. Proxy spillover redirects traffic away from overloaded replicas. Batcher admission and queue limits bound how much work each replica accepts.
 
-## 6. Reducing CPU work on the online gRPC path
+## 6. Live Model and Catalog Updates
 
-- Figure 4 traces the payload across the C++ Batcher, gRPC frontend and engine. Show where the production adapter reads packed input, where it writes protobuf-owned buffers and where the frontend can construct a NumPy view over binary input without materializing Python lists.
-- Follow packed candidate IDs and scores back to the client. Label the boundaries that still serialize or copy bytes. Attribute the binary gRPC contract and NumPy-view behavior to [the public vLLM-GR frontend](https://github.com/vllm-project/vllm-gr/blob/af5e913dee82d0d624d7826f2c298d68a6f6f0e1/vllm_gr/entrypoints/grpc/serving.py) where applicable, and explain what the production adapter adds.
-- Pair an isolated frontend comparison with a service-level breakdown of queue wait, batch construction, worker RPC and response handling. Use the same engine and request shape when isolating serialization costs.
+- Walk through model weight updates and catalog updates separately. Explain which operations require the worker to stop admitting work and drain, and which can run while the service continues to accept traffic.
+- Explain how checkpoint and catalog Trie versions govern result-cache reuse, and which changes invalidate prefix KV.
+- Use a rolling update to illustrate readiness, removal from routing, update, and resumption. Describe what can happen to result freshness while old and new versions coexist.
 
-## 7. Evaluation on production-shaped traffic
+## 7. Performance Impact
 
-- Distinguish replay of production traces from live traffic measurements. Describe the model and catalog revision, GPU count, history-length distribution, same-user request gaps, beam geometry, warmup, and arrival schedule.
-- Start with matched open-loop load tests. Compare GPU-only KV with GPU plus shared Host RAM while keeping the result-cache policy fixed. Report offered and successful QPS, successful QPS excluding result-cache hits, per-tier hit rates, end-to-end and server-side P99 as available, and overload counts.
-- Use an independent Proxy-entry comparison for routing effects and a matched frontend comparison for binary I/O effects. Mark Batcher-only replays explicitly.
-- Include the step-up transient and steady window. Show how queue P99 and overload counts change after a load step. Keep warmup policy and measurement windows visible so the reader can compare runs.
+Start with a production-traffic replay showing offered QPS, successful QPS, P99 latency, and the overload rate. Label the traffic entry point for every experiment. Use matched comparisons to explain the effect of each design.
 
-## 8. What transfers to other deployments
+| Design | What to measure |
+| --- | --- |
+| Consistent hashing with bounded spillover | Compare routing policies at the Proxy entry point. Measure replica load skew, spillover rate, cache reuse, and tail latency. |
+| Low-overhead serving path | Hold the engine and request shape fixed. Compare encode and decode cost, object creation and copies, then measure end-to-end latency. |
+| Shared host KV cache | Compare HBM-only with HBM plus shared Host RAM while keeping the Batcher and result-cache policy fixed. Report total successful QPS, successful QPS excluding result-cache hits, and server-side P99. |
+| Efficient batching and overload protection | Report observed batch sizes, queue-wait P99, and overload responses. Separate the transition after a load increase from steady-state behavior. |
 
-- Summarize the conditions under which affinity, result reuse, shared Host KV and packed I/O are useful. State the limits of the measured workload.
-- Link the relevant public vLLM-GR interfaces and changes. Describe which pieces are specific to the production integration. A public-model smoke example or synthetic replay can illustrate the mechanics if available.
+Lead with the existing Host RAM comparison. Use the 600 QPS ramp as a second example to show how queueing and overload change after a load step. Attribute gains to individual designs where there is a matched comparison.
