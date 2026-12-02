@@ -1,11 +1,11 @@
 ---
 layout: post
-title: "Serving Generative Recommendation in Production with vLLM-GR"
-summary: "How a production SID retrieval service uses consistent-hash routing, deadline-aware batching, a binary gRPC path, and tiered caching around vLLM-GR."
+title: "Bringing vLLM-GR to Product Recommendations on TikTok"
+summary: "How a production SID retrieval service uses vLLM-GR with consistent hashing and bounded spillover, a low-overhead serving path, GPU and shared host KV caching, and live model and catalog updates."
 tags:
   - generative-recommendation
-  - large-scale-serving
-  - performance
+  - consistent hashing
+  - GPU and shared host KV caching
 ---
 
 *Draft outline*
