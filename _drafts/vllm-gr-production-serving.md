@@ -1,7 +1,8 @@
 ---
 layout: post
 title: "Bringing vLLM-GR to Product Recommendations on TikTok"
-summary: "How a production SID retrieval service uses vLLM-GR with consistent hashing and bounded spillover, a low-overhead serving path, GPU and shared host KV caching, and live model and catalog updates."
+summary: "  How a production SID retrieval service uses vLLM-GR with consistent hashing and bounded spillover, efficient batching with overload protection, a low-
+  overhead serving path, GPU and shared host KV caching, and live model and catalog updates."
 tags:
   - generative-recommendation
   - consistent hashing
