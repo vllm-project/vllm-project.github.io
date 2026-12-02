@@ -10,43 +10,48 @@ tags:
 
 *Draft outline*
 
-## 1. The Production Serving Architecture
+## 1. The Recommendation Workload and Model
 
-- Introduce product recommendations across TikTok's commerce surfaces, including the shop tab, short videos, and livestreams. Focus on semantic ID (SID) candidate retrieval. Long user histories, short SID outputs, and repeated requests from the same user make locality, prefill reuse, and tail latency important.
+- Introduce product recommendations across TikTok's commerce surfaces, including the shop tab, short videos, and livestreams. Explain where candidate retrieval fits in the recommendation flow and what it passes to downstream ranking.
+- Introduce the generative retrieval model through one request. The model takes a user's interaction history and request context, then uses catalog-constrained beam search to return scored product candidates represented as semantic IDs (SIDs).
+- Summarize the serving shape: long user histories, short SID sequences, wide beam search, and repeated requests from the same user. Use those properties to explain the latency budget and motivate the architecture in Section 2. Include the model and serving dimensions that can be published.
+
+## 2. The Production Serving Architecture
+
 - Trace a request in one architecture diagram: `Client → Proxy → C++ Batcher → vLLM-GR workers`. Show the Batcher's cached-result response path, each worker's GPU KV cache, and the host KV pool shared by workers on the same machine.
-- Mark which components come from public vLLM-GR and which belong to the production integration. Show model and catalog updates on a separate path and explain them in Section 6.
+- Mark which components come from public vLLM-GR and which belong to the production integration. Show model and catalog updates on a separate path and explain them in Section 7.
 
-## 2. Caching Across the Serving Stack
+## 3. Caching Across the Serving Stack
 
 - Follow the lookup order. A Batcher result-cache hit returns the complete candidate list. On a miss, the worker first checks its local GPU prefix cache and then looks for additional matching prefix blocks in the shared host KV cache.
 - Explain what each hit saves. A result-cache hit bypasses GPU inference. A KV hit skips prefill for the matching prefix. A host hit restores KV to the GPU before the worker computes the remaining prompt tokens and runs beam search.
 - Illustrate why host sharing matters. A worker can reuse a user's prefix even when an earlier request ran on a different GPU on the same host.
 
-## 3. Consistent Hashing with Bounded Spillover
+## 4. Consistent Hashing with Bounded Spillover
 
 - Explain the locality and load trade-off. Routing the same user's requests to the same Batcher improves opportunities for result and prefix KV reuse. A fixed placement can still concentrate traffic on a few replicas.
 - Describe the Proxy's two steps. Consistent hashing picks a primary replica. When that replica is overloaded, the Proxy can spill requests to a bounded set of alternatives within a traffic budget. Explain the load signal, candidate selection, and budget.
 - Distinguish Proxy routing from worker dispatch. The Proxy selects a Batcher. Available GPU worker senders take ready batches from the Batcher's shared queue. This is why sharing host KV across GPUs still helps when requests preserve Batcher affinity.
 
-## 4. A Low-Overhead Serving Path
+## 5. A Low-Overhead Serving Path
 
 - Follow the request and response through the online path. Briefly introduce the original JSON over HTTP path, then show how the protocol and data layout changes reduce encoding, decoding, Python object creation, and memory copies.
 - Explain the packed binary payloads, NumPy buffer views, and how candidate IDs and scores make it back to the caller.
 - Use a data-path diagram to label where the implementation reads an existing buffer directly and where serialization or copying still occurs.
 
-## 5. Efficient Batching and Overload Protection
+## 6. Efficient Batching and Overload Protection
 
 - Start when a request misses the result cache and enters the Batcher queue. Explain what triggers a batch, how an available worker takes it, and how batched results are split back into individual responses.
 - Show the trade-off between collecting a larger batch and spending the request's latency budget in the queue. Explain how queue capacity, queue-wait budgets, and overload responses bound that wait.
 - Clarify how the two overload controls work together. Proxy spillover redirects traffic away from overloaded replicas. Batcher admission and queue limits bound how much work each replica accepts.
 
-## 6. Live Model and Catalog Updates
+## 7. Live Model and Catalog Updates
 
 - Walk through model weight updates and catalog updates separately. Explain which operations require the worker to stop admitting work and drain, and which can run while the service continues to accept traffic.
 - Explain how checkpoint and catalog Trie versions govern result-cache reuse, and which changes invalidate prefix KV.
 - Use a rolling update to illustrate readiness, removal from routing, update, and resumption. Describe what can happen to result freshness while old and new versions coexist.
 
-## 7. Performance Impact
+## 8. Performance Impact
 
 Start with a production-traffic replay showing offered QPS, successful QPS, P99 latency, and the overload rate. Label the traffic entry point for every experiment. Use matched comparisons to explain the effect of each design.
 
