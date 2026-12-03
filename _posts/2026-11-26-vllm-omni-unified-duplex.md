@@ -5,7 +5,7 @@ author: "natureofnature, Sy0307, amy-why-3459, chickeyton, linyueqian, psv666, N
 summary: "How vLLM-Omni serves live voice and video conversations: session architecture, model-specific execution, Thinker and speech-generation performance, and native duplex benchmarks."
 image: /assets/figures/2026-10-12-vllm-omni-unified-duplex/unified-duplex-architecture.png
 social_image: /assets/figures/2026-10-12-vllm-omni-unified-duplex/unified-duplex-architecture.png
-read_time_minutes: 12
+read_time_minutes: 18
 tags:
   - vllm-omni
   - multimodal
@@ -23,7 +23,7 @@ In a half-duplex voice interaction, the two sides take turns speaking. A full-du
 ## TL;DR
 
 - With MiniCPM-o 4.5, you can keep talking and pointing the camera while the assistant answers. The model decides whether to continue speaking or listen.
-- Native duplex models incorporate new input into ongoing computation. Turn-based models build each response from committed input and history. In the Qwen3-Omni demo, you can interrupt playback by speaking again.
+- Native duplex models incorporate new input into ongoing computation. Turn-based models build each response from committed input and history. In the Qwen3-Omni quickstart, the web client stops playback when Server VAD detects that you’re speaking again.
 - Try both execution modes with the [MiniCPM-o 4.5 and Qwen3-Omni quickstarts](#try-minicpm-o-45-and-qwen3-omni), using the same web client.
 
 **In this post:** [Interaction modes](#from-streaming-replies-to-continuous-interaction) · [Architecture](#session-runtime-architecture) · [Interruptions](#when-the-user-speaks-during-a-reply) · [Model paths](#model-specific-execution-and-retained-state) · [Pipeline performance](#optimizing-the-live-audio-path) · [Quickstart](#try-minicpm-o-45-and-qwen3-omni) · [What’s next](#whats-next)
@@ -163,7 +163,7 @@ In a live MiniCPM-o 4.5 conversation, the user sets the pace and the model decid
 
 On one H100, mean audio real-time factor (RTF) fell **from 0.341 to 0.065 with one request at a time** and **from 1.540 to 0.150 with eight concurrent requests** between September 1 and November 20. RTF divides the time from request submission to the last audio packet by the duration of the generated speech. At eight concurrent requests, the first packet arrived in **324 ms** on average, down from **4.14 seconds**. Starting November 12, the benchmark skips empty audio packets when it records the first packet for latency and the last packet for RTF. [Benchmark timing change](https://github.com/vllm-project/vllm-omni/pull/10001)
 
-To see how quickly the first reply audio arrives when the camera and microphone keep streaming, we return to the [native duplex replay](#listening-and-responding-in-a-live-session).
+A [native duplex replay](#listening-and-responding-in-a-live-session) measures how long the first audio packet takes to reach the client while recorded speech and video stream into the session.
 
 <picture>
   <source media="(max-width: 580px)" srcset="/assets/figures/2026-10-12-vllm-omni-unified-duplex/minicpm-seed-tts-h100-mobile.png">
@@ -202,7 +202,7 @@ The Talker can generate several codec frames before handing control back to the 
   <img src="/assets/figures/2026-10-12-vllm-omni-unified-duplex/minicpm-talker-ab.png" width="100%" alt="With eight codec frames per Talker step, mean RTF relative to single-frame decode changes by minus 29.6%, minus 12.8%, plus 1.5%, plus 6.0%, and plus 2.5% at 1, 4, 8, 16, and 32 concurrent requests.">
 </picture>
 
-*Figure 7. Change in mean audio RTF relative to single-frame decode. Below zero favors eight frames per step. Both runs used the same L20X with CUDA MPS and the same turn-based serving configuration (`d5ac14675`). [Paired Talker benchmark](https://github.com/vllm-project/vllm-omni/pull/10288)*
+*Figure 7. Change in mean audio RTF relative to single-frame decode. Below zero favors eight frames per step. Both runs used Model Runner V2 and CUDA MPS on the same L20X with the same turn-based serving profile (`d5ac14675`). [Paired Talker benchmark](https://github.com/vllm-project/vllm-omni/pull/10288)*
 
 ### Code2Wav decodes speech in chunks
 
@@ -300,7 +300,7 @@ hf download istupakov/silero-vad-onnx silero_vad.onnx \
   --local-dir ./silero
 ```
 
-Save this as `qwen3_vad.yaml`, using absolute paths to the Model Runner V2 profile and the `./silero/silero_vad.onnx` file you just downloaded. The example in the [upstream setup guide](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/examples/online_serving/realtime_web/README.md?plain=1#L138-L153) selects V1.
+Save the overlay below as `qwen3_vad.yaml`, using absolute paths for both files. v0.34.0 rejects the V1 profile in the [upstream setup guide](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/examples/online_serving/realtime_web/README.md?plain=1#L138-L153), so use `qwen3_omni_duplex_mrv2.yaml` as the base.
 
 ```yaml
 base_config: /path/to/vllm-omni/vllm_omni/deploy/qwen3_omni_duplex_mrv2.yaml
@@ -331,7 +331,7 @@ Open `http://localhost:7863`. Enable **Camera** if you want to include video. As
 
 ## Back to the camera conversation
 
-Try the same correction with MiniCPM and Qwen3-Omni. When you say “the bird on the left,” MiniCPM hears you as it speaks and can change its explanation or pause to listen. In the Qwen demo, the answer about the plane stops playing as you speak. After you pause, Qwen receives your clarification and the latest camera frame together in its next request.
+Try the same correction with MiniCPM and Qwen3-Omni. When you say “the bird on the left,” MiniCPM hears you as it speaks and can change its explanation or pause to listen. With Qwen3-Omni and Server VAD, your voice cuts off playback. After you pause, Qwen receives your clarification and the latest camera frame together in its next request.
 
 ## What’s next
 
