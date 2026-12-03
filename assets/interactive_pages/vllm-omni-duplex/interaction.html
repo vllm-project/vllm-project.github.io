@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From Chat Completions to duplex conversations | vLLM-Omni</title>
+<link rel="stylesheet" href="figure.css">
+<style>
+body { padding:12px 0; }
+main { max-width:740px; }
+.head { align-items:center; margin-bottom:16px; }
+.head h1 { font-size:23px; }
+.photo-definitions { position:absolute; width:0; min-width:0; height:0; }
+.scene { display:flex; align-items:center; gap:18px; margin:0 0 16px; }
+.scene > svg { width:clamp(154px,39%,286px); min-width:0; flex:none; height:auto; border-radius:6px; }
+.scene ol { margin:0; padding:0; list-style:none; }
+.scene li { display:grid; grid-template-columns:1.4em 1fr; align-items:baseline; gap:8px; font-size:15px; }
+.scene li + li { margin-top:10px; }
+.scene .number { display:inline-grid; place-items:center; width:1.4em; height:1.4em; border-radius:50%; font:650 13px/1 sans-serif; background:var(--ink); color:var(--bg); }
+.scene .callouts { fill:#242321; stroke:#242321; stroke-width:3; }
+.scene .callouts text { fill:#fff; stroke:none; font:650 36px sans-serif; text-anchor:middle; }
+.thumb-shade { fill:#17232e; fill-opacity:.44; fill-rule:evenodd; }
+.thumb-focus { fill:none; stroke:#fff; stroke-width:.85; stroke-linecap:round; vector-effect:non-scaling-stroke; }
+@media (max-width:450px) {
+  .scene { gap:10px; }
+  .scene { flex-wrap:wrap; }
+  .scene > svg { width:min(100%,286px); }
+  .scene li { font-size:13px; gap:5px; }
+}
+.modes { display:grid; grid-template-columns:minmax(0,1.24fr) repeat(2,minmax(0,1fr)); gap:8px; }
+.group { padding:0 0 8px; border-bottom:2px solid var(--blue); }
+.group h2 { margin:0; font-size:18px; line-height:1.3; }
+.group p { margin:4px 0 0; font-size:14px; line-height:1.4; }
+.duplex-group { grid-column:2 / 4; grid-row:1; }
+.panel { min-width:0; background:#162d45; color:#f6f8fb; border-radius:10px; padding:12px 9px; }
+.panel header { min-height:57px; }
+.panel h3 { margin:0; font-size:16px; line-height:1.2; }
+.panel header p { margin:3px 0 0; color:#b3cadf; font-size:13px; }
+.tracks {
+  display:grid; grid-template-columns:max-content minmax(0,1fr); align-items:center;
+  column-gap:6px; row-gap:4px; margin:0;
+}
+.tracks dt { grid-column:1; color:#b3cadf; font-size:12px; }
+.tracks dt:last-of-type { color:#a4e0db; }
+.tracks dd { grid-column:2; position:relative; margin:0; }
+.tracks .sends { height:20px; }
+.sends span {
+  position:absolute; transform:translateX(-50%); color:#ffca74; font-size:12px; white-space:nowrap;
+}
+.sends span::after {
+  content:""; position:absolute; z-index:1; left:50%; top:20px; height:99px;
+  border-left:1px dashed #edbb62; pointer-events:none;
+}
+.camera-frames { height:42px; }
+.camera-frames svg { width:100%; min-width:0; height:35px; }
+.chat .camera-frames svg {
+  position:absolute; top:4px; width:clamp(32px,14%,46px); transform:translateX(-50%);
+}
+.filmstrip { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:3px; align-items:center; }
+.wave { display:block; width:100%; min-width:0; height:28px; }
+.track { fill:none; stroke:#35516b; stroke-width:1.5; }
+.sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.explanation { margin:10px 0 0; font-size:13px; line-height:1.45; color:#d1e0ee; }
+.note { margin:10px 0 0; font-size:12px; }
+@media (min-width:690px) {
+  .chat { grid-column:1; grid-row:2; }
+  .turn, .native { grid-row:2; }
+  .turn .tracks, .native .tracks { grid-template-columns:minmax(0,1fr); }
+  .turn dd, .native dd { grid-column:1; }
+  .turn dt, .native dt { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+}
+@media (max-width:689px) {
+  .modes { grid-template-columns:minmax(0,1fr); gap:10px; }
+  .duplex-group { grid-column:auto; grid-row:auto; margin-top:6px; }
+  .panel { padding:12px 14px; }
+  .panel header { min-height:0; margin-bottom:8px; }
+  .tracks { column-gap:9px; }
+  .filmstrip svg { max-width:52px; }
+}
+</style>
+</head><body><main>
+<header class="head"><h1>When does the model get your correction?</h1><a href="interaction.html" target="_blank" rel="noopener">Open separately ↗</a></header>
+  <svg class="photo-definitions" width="0" height="0" aria-hidden="true">
+    <defs>
+      <image id="sky-scene" href="correction-sky.jpg" width="960" height="540"/>
+      <symbol id="plane-frame" viewBox="66 45 866 470">
+        <use href="#sky-scene"/>
+        <path class="thumb-shade" d="M0 0h960v540H0z M495 248h409v158H495z"/>
+        <path class="thumb-focus" d="M495 284v-36h46 M858 248h46v36 M904 370v36h-46 M541 406h-46v-36"/>
+      </symbol>
+      <symbol id="bird-frame" viewBox="66 45 866 470">
+        <use href="#sky-scene"/>
+        <path class="thumb-shade" d="M0 0h960v540H0z M129 128h215v175H129z"/>
+        <path class="thumb-focus" d="M129 159v-31h38 M305 128h39v31 M344 269v34h-39 M167 303h-38v-34"/>
+      </symbol>
+    </defs>
+  </svg>
+<figure class="scene">
+  <svg viewBox="66 45 866 470" role="img" aria-label="1 points to the plane on the right, which the assistant describes first. 2 points to the hawk on the left, which the user meant.">
+    <use href="#sky-scene"/>
+    <g class="callouts" aria-hidden="true">
+      <path d="M773 211l-38 67 M335 116l-44 72" fill="none" stroke-linecap="round"/>
+      <circle cx="778" cy="202" r="26"/><text x="778" y="215">1</text>
+      <circle cx="341" cy="106" r="26"/><text x="341" y="119">2</text>
+    </g>
+  </svg>
+  <figcaption><ol>
+    <li><span aria-hidden="true" class="number">1</span><span>“What’s that up there?” The assistant starts describing the plane.</span></li>
+    <li><span aria-hidden="true" class="number">2</span><span>You break in. “I meant the bird on the left. Is that a hawk?”</span></li>
+  </ol></figcaption>
+</figure>
+<div class="modes">
+  <div class="group"><h2>Chat Completions</h2><p>Each request fixes the input for its reply. A new frame goes in a new request.</p></div>
+  <section class="panel chat" aria-labelledby="chat-title">
+    <header><h3 id="chat-title">Successive requests</h3><p>Streaming audio replies</p></header>
+  <dl class="tracks" aria-label="Example of two successive chat turns">
+    <dt class="sr-only">Requests</dt>
+    <dd class="sends">
+      <span style="left:24%">Send request 1</span><span style="left:74%">Send request 2</span>
+    </dd>
+    <dt>Camera</dt>
+    <dd class="camera-frames">
+      <svg style="left:12%" viewBox="0 0 64 49" role="img" aria-label="Sky scene with the plane marked"><use href="#plane-frame" width="64" height="49"/></svg>
+      <svg style="left:58%" viewBox="0 0 64 49" role="img" aria-label="The same sky scene with the bird marked for request 2"><use href="#bird-frame" width="64" height="49"/></svg>
+    </dd>
+    <dt>User</dt>
+    <dd>
+      <svg class="wave" viewBox="0 0 600 30" preserveAspectRatio="none" role="img" aria-label="The user asks what is flying overhead. The client sends the follow-up question about the bird in request 2.">
+        <path class="track" d="M0 15H600"/>
+        <g stroke="#66aaff" stroke-width="2.5">
+          <path d="M8 10v10 M15 6v18 M22 9v12 M29 3v24 M36 8v14 M43 7v16 M50 11v8 M57 5v20 M64 7v16 M71 9v12 M78 5v20 M85 3v24 M92 7v16 M99 10v10 M106 6v18 M113 9v12 M120 7v16 M127 11v8"/>
+          <path d="M303 10v10 M310 6v18 M317 4v22 M324 7v16 M331 10v10 M338 6v18 M345 10v10
+                   M359 9v12 M366 6v18 M373 9v12 M380 4v22 M387 8v14 M394 10v10 M401 7v16
+                   M415 8v14 M422 6v18 M429 11v8"/>
+        </g>
+      </svg>
+    </dd>
+    <dt>Assistant</dt>
+    <dd>
+      <svg class="wave" viewBox="0 0 600 30" preserveAspectRatio="none" role="img" aria-label="After each request, a separate audio reply streams back.">
+        <path class="track" d="M0 15H600"/>
+        <g stroke="#56d4cc" stroke-width="2.5">
+          <path id="chat-reply" d="M159 10v10 M166 5v20 M173 8v14 M180 4v22 M187 10v10 M194 8v14 M201 5v20 M208 3v24 M215 7v16 M222 9v12 M229 5v20 M236 8v14 M243 6v18 M250 4v22 M257 8v14 M264 11v8 M271 9v12 M278 11v8"/>
+          <use href="#chat-reply" x="300"/>
+        </g>
+      </svg>
+    </dd>
+  </dl>
+    <p class="explanation">The first reply describes the plane. The app sends your question about the bird in request 2.</p>
+  </section>
+  <div class="group duplex-group"><h2>Duplex Session</h2><p>The client keeps sending frames and speech on the same connection while it receives the reply.</p></div>
+  <section class="panel turn" aria-labelledby="turn-title">
+    <header><h3 id="turn-title">Turn-based + Server VAD</h3><p>Qwen3-Omni</p></header>
+    <dl class="tracks" aria-label="Qwen3-Omni during a correction">
+      <dt class="sr-only">Event</dt>
+      <dd class="sends"><span style="left:41.76%">User interjects</span></dd>
+      <dt>Camera</dt>
+      <dd class="camera-frames filmstrip" aria-label="The bird and plane stay in view. The user clarifies that they mean the bird on the left.">
+        <svg viewBox="0 0 53 44" aria-hidden="true"><use href="#plane-frame" width="53" height="44"/></svg>
+        <svg viewBox="0 0 53 44" aria-hidden="true"><use href="#plane-frame" width="53" height="44"/></svg>
+        <svg viewBox="0 0 53 44" aria-hidden="true"><use href="#plane-frame" width="53" height="44"/></svg>
+        <svg viewBox="0 0 53 44" aria-hidden="true"><use href="#bird-frame" width="53" height="44"/></svg>
+        <svg viewBox="0 0 53 44" aria-hidden="true"><use href="#bird-frame" width="53" height="44"/></svg>
+        <svg viewBox="0 0 53 44" aria-hidden="true"><use href="#bird-frame" width="53" height="44"/></svg>
+      </dd>
+      <dt>User</dt>
+      <dd><svg class="wave" viewBox="108 99 364 44" preserveAspectRatio="none" role="img" aria-label="User audio">
+        <path class="track" d="M108 121H472"/>
+        <path fill="none" stroke="#66aaff" stroke-width="3" d="M114 106v30 M122 111v20 M130 102v38 M138 108v26 M146 113v16 M154 105v32 M162 109v24 M170 103v36 M178 112v18 M186 107v28 M260 106v30 M268 111v20 M276 102v38 M284 108v26 M292 113v16 M300 105v32 M308 109v24 M316 103v36 M324 112v18 M332 107v28 M340 110v22 M348 106v30 M356 111v20"/>
+      </svg></dd>
+      <dt>Assistant</dt>
+      <dd><svg class="wave" viewBox="108 169 364 44" preserveAspectRatio="none" role="img" aria-label="Assistant audio">
+        <path class="track" d="M108 191H472"/>
+        <path fill="none" stroke="#56d4cc" stroke-width="3" d="M206 176v30 M214 181v20 M222 172v38 M230 178v26 M238 183v16 M246 175v32 M254 179v24 M410 176v30 M418 181v20 M426 172v38 M434 178v26 M442 183v16 M450 175v32 M458 179v24 M466 173v36"/>
+      </svg></dd>
+    </dl>
+    <p class="explanation">When you speak, the browser stops playing the answer about the plane. The server cancels any generation still in progress. After you pause, Qwen receives the correction in a new request.</p>
+  </section>
+  <section class="panel native" aria-labelledby="native-title">
+    <header><h3 id="native-title">Native full-duplex</h3><p>MiniCPM-o 4.5</p></header>
+    <dl class="tracks" aria-label="MiniCPM-o 4.5 during a correction">
+      <dt class="sr-only">Event</dt>
+      <dd class="sends"><span style="left:41.76%">User interjects</span></dd>
+      <dt>Camera</dt>
+      <dd class="camera-frames filmstrip" aria-label="The bird and plane stay in view. The user clarifies that they mean the bird on the left.">
+        <svg viewBox="0 0 53 44" aria-hidden="true"><use href="#plane-frame" width="53" height="44"/></svg>
+        <svg viewBox="0 0 53 44" aria-hidden="true"><use href="#plane-frame" width="53" height="44"/></svg>
+        <svg viewBox="0 0 53 44" aria-hidden="true"><use href="#plane-frame" width="53" height="44"/></svg>
+        <svg viewBox="0 0 53 44" aria-hidden="true"><use href="#bird-frame" width="53" height="44"/></svg>
+        <svg viewBox="0 0 53 44" aria-hidden="true"><use href="#bird-frame" width="53" height="44"/></svg>
+        <svg viewBox="0 0 53 44" aria-hidden="true"><use href="#bird-frame" width="53" height="44"/></svg>
+      </dd>
+      <dt>User</dt>
+      <dd><svg class="wave" viewBox="108 99 364 44" preserveAspectRatio="none" role="img" aria-label="User audio">
+        <path class="track" d="M108 121H472"/>
+        <path fill="none" stroke="#66aaff" stroke-width="3" d="M114 106v30 M122 111v20 M130 102v38 M138 108v26 M146 113v16 M154 105v32 M162 109v24 M170 103v36 M178 112v18 M186 107v28 M260 106v30 M268 111v20 M276 102v38 M284 108v26 M292 113v16 M300 105v32 M308 109v24 M316 103v36 M324 112v18 M332 107v28 M340 110v22 M348 106v30 M356 111v20"/>
+      </svg></dd>
+      <dt>Assistant</dt>
+      <dd><svg class="wave" viewBox="108 169 364 44" preserveAspectRatio="none" role="img" aria-label="Assistant audio">
+        <path class="track" d="M108 191H472"/>
+        <path fill="none" stroke="#56d4cc" stroke-width="3" d="M206 176v30 M214 181v20 M222 172v38 M230 178v26 M238 183v16 M246 175v32 M254 179v24 M262 173v36 M270 182v18 M278 177v28 M286 180v22 M294 176v30 M302 181v20 M410 176v30 M418 181v20 M426 172v38 M434 178v26 M442 183v16 M450 175v32 M458 179v24 M466 173v36"/>
+      </svg></dd>
+    </dl>
+    <p class="explanation">MiniCPM hears the correction while it is describing the plane. It can switch to the bird or pause to listen.</p>
+  </section>
+</div>
+<p class="note">Generated sky illustration. Waveforms illustrate user speech and assistant audio. The client manages playback.</p>
+</main>
+<script>
+if (window.parent !== window) {
+  let lastHeight = 0;
+  new ResizeObserver(() => {
+    const height = Math.ceil(document.body.getBoundingClientRect().height);
+    if (height !== lastHeight) {
+      lastHeight = height;
+      window.parent.postMessage({ type: 'vllm-embed-resize', height }, window.location.origin);
+    }
+  }).observe(document.body);
+}
+</script></body></html>
