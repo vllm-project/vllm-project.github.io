@@ -80,9 +80,9 @@ In the camera conversation, the user might add “the one on the left” while t
 
 In the MiniCPM web client, [`response.listen` updates the listening state without clearing the playback queue](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/examples/online_serving/realtime_web/app/static/app.js#L746-L750), so previously buffered audio can continue playing. Stopping that audio requires a separate client playback action.
 
-**Server VAD** uses Silero to detect speech activity and applies a configurable silence policy to determine when to commit a turn, reusing the existing session buffering and commit/response flow. Silero provides acoustic cues; deciding whether the user has finished their thought or intends to interrupt also requires conversational context.
+**Server VAD** uses [Silero](https://github.com/snakers4/silero-vad) to detect speech activity and applies a configurable silence policy to determine when to commit a turn, reusing the existing session buffering and commit/response flow. Silero provides acoustic cues; deciding whether the user has finished their thought or intends to interrupt also requires conversational context.
 
-**Semantic VAD** builds on that Silero-based detection path, adding [Smart Turn v3.2](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/examples/online_serving/realtime_web/README.md#semantic-vad-silero--smart-turn) to predict turn completion at candidate pauses. If the prediction is incomplete, the session continues buffering the same turn. A completion prediction or the silence timeout commits the turn through the existing session and response-handling flow.
+**[Semantic VAD](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/examples/online_serving/realtime_web/README.md#semantic-vad-silero--smart-turn)** builds on that Silero-based detection path, adding [Smart Turn v3.2](https://github.com/pipecat-ai/smart-turn) to predict turn completion at candidate pauses. If the prediction is incomplete, the session continues buffering the same turn. A completion prediction or the silence timeout commits the turn through the existing session and response-handling flow.
 
 In the duplex runtime, both Server VAD and Semantic VAD require `interrupt_response=true`. `create_response` controls whether a detector-triggered commit also starts a response. Semantic VAD is available for turn-based sessions; native auto-responding sessions reject `semantic_vad`.
 
@@ -118,7 +118,7 @@ Haru processes 24 kHz audio in 3,200-sample frames, about 133 ms each, retaining
 
 AURA v2 and Qwen3-Omni build each response from the current committed input and retained conversation history. The session stays open across these inference requests.
 
-AURA v2 support [merged after v0.34.0](https://github.com/vllm-project/vllm-omni/pull/10552) and shares the four-stage pipeline used by AURA v1. Each camera turn includes video frames. If the user also speaks, Qwen3-ASR transcribes the audio. The Qwen3.5 Thinker reads the frames, any transcript, and the session history. Its first token selects `<|silent|>` to end the turn quietly or `<|respond|>` to generate a reply. For a spoken reply, the Qwen3-TTS Talker converts the completed text to codec tokens, and Code2Wav decodes them into 24 kHz audio. [AURA v2 execution path](https://github.com/vllm-project/vllm-omni/blob/4a11d2ad952be4e8fded10ae2449cb17b2bd524d/docs/design/aura_v2_duplex.md)
+AURA v2 support [merged after v0.34.0](https://github.com/vllm-project/vllm-omni/pull/10552) and shares the [four-stage pipeline](https://github.com/vllm-project/vllm-omni/blob/4a11d2ad952be4e8fded10ae2449cb17b2bd524d/docs/design/aura_v2_duplex.md) used by AURA v1. Each camera turn includes video frames. If the user also speaks, Qwen3-ASR transcribes the audio. The Qwen3.5 Thinker reads the frames, any transcript, and the session history. Its first token selects `<|silent|>` to end the turn quietly or `<|respond|>` to generate a reply. For a spoken reply, the Qwen3-TTS Talker converts the completed text to codec tokens, and Code2Wav decodes them into 24 kHz audio. [AURA v2 serving recipe for H200](https://github.com/vllm-project/vllm-omni/blob/4a11d2ad952be4e8fded10ae2449cb17b2bd524d/recipes/AURA/AURA_v2-H200.md)
 
 [Qwen3-Omni](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/vllm_omni/model_executor/models/qwen3_omni/duplex/plugin.py) feeds audio-encoder features and visual features directly into its Thinker. Its default `full_history` policy preserves the original messages and media in the current conversation history. A request that exceeds the deployed context or media limits returns `input_capacity_exceeded`; the adapter does not silently drop old turns.
 
@@ -249,7 +249,7 @@ Both runs of the turn-based English Seed-TTS benchmark used one L20X and 25-fram
 
 #### Listening and responding in a live session
 
-On November 20, Omni-DuplexEval replayed recorded video and audio through native duplex sessions, with up to eight sessions at once. MiniCPM ran on one H100 and the evaluation judge used a second GPU. All **66 sessions** completed, with **110 timed responses across 50 sessions**.
+On November 20, [Omni-DuplexEval](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/tests/e2e/accuracy/omni_duplex_eval/README.md) replayed recorded video and audio through native duplex sessions, with up to eight sessions at once. MiniCPM ran on one H100 and the evaluation judge used a second GPU. All **66 sessions** completed, with **110 timed responses across 50 sessions**.
 
 From the last audio append before `response.created`, the client received the first audio packet in **579 ms on average** and **896 ms at p99**. Mean response RTF was **0.929**. For **30 of the 110 responses**, the time from that same append to the final packet exceeded the duration of the audio received (RTF > 1). [Timing definitions](https://github.com/vllm-project/vllm-omni/blob/dee0da70d548420436ffea43ab53b65ee142b3e5/docs/cli/bench/serve.md)
 
@@ -339,22 +339,11 @@ Next, we’re extending context compression to native duplex models, preserving 
 
 ## References
 
-- [Full-Duplex Serving Roadmap and PR Status — RFC #6494](https://github.com/vllm-project/vllm-omni/issues/6494): the roadmap and development history behind the duplex serving work.
-- [Design of Unified Full-duplex Framework — RFC #7181](https://github.com/vllm-project/vllm-omni/issues/7181): the motivation for separating communication, session coordination, and model execution.
-- [Full-duplex framework design](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/design/fullduplex.md): session ownership, command ordering, cancellation, and stage coordination in the implementation discussed here.
-- [Realtime and Duplex API guide](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/serving/realtime_duplex_api.md): endpoints, messages, model capabilities, playback feedback, and session recovery.
-- [Haru pipeline](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/vllm_omni/model_executor/models/haru/pipeline.py) and [serving recipe](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/recipes/higurashi-ai/Haru-4B-H200.md): single-stage audio generation, frame buffering, and per-conversation state.
-- [MiniCPM-o 4.5 pipeline](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/vllm_omni/model_executor/models/minicpmo_4_5/pipeline.py) and [execution and performance design](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/design/minicpm_o45_mrv2_performance.md): model stages, retained state, and implementation-specific optimization.
-- [AURA v1 integration](https://github.com/vllm-project/vllm-omni/pull/7633), [AURA v2 integration](https://github.com/vllm-project/vllm-omni/pull/10552), and [AURA v2 serving recipe](https://github.com/vllm-project/vllm-omni/blob/4a11d2ad952be4e8fded10ae2449cb17b2bd524d/recipes/AURA/AURA_v2-H200.md).
-- [Qwen3-Omni duplex adapter](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/vllm_omni/model_executor/models/qwen3_omni/duplex/plugin.py): turn-based execution and input/history preparation within a duplex session.
-- [OmniInteract implementation](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/vllm_omni/benchmarks/omniinteract.py) and [Omni-DuplexEval integration guide](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/tests/e2e/accuracy/omni_duplex_eval/README.md): evaluation of streamed multimodal inputs and conversational behavior.
-- [Silero VAD](https://github.com/snakers4/silero-vad): acoustic speech-activity detection.
-- [Pipecat Smart Turn](https://github.com/pipecat-ai/smart-turn) and [LiveKit turn detection](https://docs.livekit.io/agents/logic/turns/turn-detector/): turn-completion detection and its combination with acoustic VAD.
-- [vLLM Office Hours #57 — vLLM-Omni Project Update & Demos](https://docs.google.com/presentation/d/1L84FWrGAI-fns6TaR0Q8R6I9CvbrWQvbVbGl_KtXhy8/edit): the September 2026 presentation, including the v0.28 duplex update on slide 19.
-- [Streaming Requests & Realtime API in vLLM](https://vllm-project.github.io/2026/01/31/streaming-realtime.html): incremental input processing and the Realtime transport foundation.
-- [Engineering TTS Inference in vLLM-Omni](https://vllm-project.github.io/2026/06/23/vllm-omni-tts.html): staged speech generation, batching, CUDA Graphs, and model-specific kernels.
-- [Experience and Lessons Learned from Serving Multi-Stage Qwen3-Omni in vLLM-Omni](https://vllm-project.github.io/2026/07/01/qwen3-omni-optimization.html): stage-level optimization methods and performance measurement.
-- [Announcing vLLM-Omni](https://vllm-project.github.io/2025/11/30/vllm-omni.html): the project's original multimodal and multi-stage serving architecture.
+- [Full-duplex serving roadmap (RFC #6494)](https://github.com/vllm-project/vllm-omni/issues/6494)
+- [Unified full-duplex framework proposal (RFC #7181)](https://github.com/vllm-project/vllm-omni/issues/7181)
+- [Duplex session runtime design](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/design/fullduplex.md)
+- [Realtime and Duplex API guide](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/serving/realtime_duplex_api.md)
+- [MiniCPM-o 4.5 execution and performance design](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/design/minicpm_o45_mrv2_performance.md)
 
 <script>
 (function () {
