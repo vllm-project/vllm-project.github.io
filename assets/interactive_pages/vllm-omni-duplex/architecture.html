@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Inside a unified duplex session | vLLM-Omni</title>
+<title>Inside a live duplex session | vLLM-Omni</title>
 <link rel="stylesheet" href="figure.css">
 <style>svg text { font-size: 18px; } svg .label { font-size: 20px; } svg .small, svg .meta, svg .edge-label { font-size: 17px; }</style>
 </head>
@@ -43,7 +43,7 @@
     <g class="node" id="plugin" data-step="3" aria-label="Model plugin: capabilities, inputs, state and output interpretation">
       <rect x="590" y="323" width="318" height="57" rx="3"/><text x="602" y="345" class="label">Model plugin</text><text x="602" y="368">Input and output rules</text>
     </g>
-    <g class="node" id="buffer" data-step="6" aria-label="Bounded per-session output buffer: session events to handle.events">
+    <g class="node" id="buffer" data-step="6" aria-label="Bounded per-session output buffer for events read by the session handle">
       <rect x="36" y="303" width="498" height="82" rx="4"/><text x="51" y="330" class="label">Per-session output buffer</text><text x="51" y="352">Manager → handle → API</text><text x="51" y="375" class="small">Bounded delivery of text and audio</text>
     </g>
     <g marker-end="url(#arrow)">
@@ -90,14 +90,14 @@ const steps = [
   {label: "Adapt", title: "4 · Apply the model's execution rules", nodes: ["runner", "plugin"], edges: [],
    text: "The model plugin declares capabilities, prepares model inputs and generation settings, supplies model-specific state, and interprets outputs. For MiniCPM, LISTEN keeps the session listening."},
   {label: "Execute", title: "5 · Schedule computation on model stages", nodes: ["runner", "stages"], edges: ["dispatch", "stage-01", "stage-1n"],
-   text: "The runtime submits work to the stage engines. Stage engines and workers encode inputs, run generation, and synthesize audio. Stage replicas may run on other hosts. A session stays on its selected replica group for its lifetime."},
+   text: "Stage engines and workers encode inputs, run generation, and synthesize audio. Stage replicas can run on other hosts. The default legacy policy routes individual requests. With replica_policy: least_sessions, the runtime reserves a replica group when the session opens and uses it for the session’s lifetime."},
   {label: "Interpret", title: "6 · Turn stage outputs into session events", nodes: ["stages", "runner", "plugin"], edges: ["stage-output"],
    text: "Stage outputs return to session coordination. Model-specific decisions and outputs are interpreted before the runtime advances response state, continues model work, or emits text and audio events."},
   {label: "Deliver", title: "7 · Deliver output through the session's own buffer", nodes: ["manager", "buffer", "engine", "api", "client"], edges: ["emit", "events", "wire-output", "playback"],
-   text: "Session events go into a bounded per-session buffer shared with handle._outbox. handle.events() consumes them and the API sends them to the client. Exceeding the output limit fails the affected response and closes that session. The client must open a new session to continue."}
+   text: "Session events enter a bounded per-session buffer. The session handle reads them, and the API Server forwards them to the client. If the buffer overflows, the runtime fails the affected response and closes that session. The client opens a new session to continue."}
 ];
 const player = createDuplexPlayer({steps,
-  overview: {title: "One session, clear responsibilities", text: "Communication belongs to the API Server; handles and routing to EngineClient; session coordination to the Duplex Orchestrator; model computation to the stages. In local serving, the API and orchestrator share a frontend process, with separate event loops.", nodes: [], edges: []},
+  overview: {title: "Input and output paths", text: "The API Server passes incoming audio and video through EngineClient to the session runtime, which dispatches work to the model stages. The runtime turns stage outputs into session events that the API Server sends back to the client.", nodes: [], edges: []},
   render(step) { highlightDiagram(document.querySelector("svg"), step); }
 });
 bindDiagramSteps(document.querySelector("svg"), player);

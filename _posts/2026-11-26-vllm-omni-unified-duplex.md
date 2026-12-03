@@ -52,7 +52,7 @@ MiniCPM, AURA, and Qwen3-Omni divide generation into serving stages. The **Think
 
 <iframe class="vllm-embed" src="/assets/interactive_pages/vllm-omni-duplex/architecture.html" title="Inside a live duplex session: communication, session coordination, and model execution" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 960px; border: 0; overflow: hidden;"></iframe>
 
-*Figure 3. Step through the input and output paths, or click a component to explore its role. [Open the interactive diagram](/assets/interactive_pages/vllm-omni-duplex/architecture.html).*
+*Figure 3. Follow the input and output paths, or select a component to see what it does. [Open the interactive diagram](/assets/interactive_pages/vllm-omni-duplex/architecture.html).*
 
 | Component | Responsibility |
 |---|---|
@@ -62,7 +62,7 @@ MiniCPM, AURA, and Qwen3-Omni divide generation into serving stages. The **Think
 | **Model plugin** | Prepare model inputs, declare capabilities, and interpret model outputs, such as MiniCPM’s `LISTEN` / `SPEAK` decisions. |
 | **Model stages** | Encode inputs, run generation, retain model computation state where supported, and produce text, codec tokens, or PCM audio. |
 
-The [framework](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/design/fullduplex.md#architecture) lets each model define how it prepares input and decides when to speak. MiniCPM’s plugin interprets the model’s `LISTEN` decision. The session runtime orders commands, tracks the active response, and receives playback updates from the client.
+MiniCPM’s plugin interprets the model’s `LISTEN` decision. The [session runtime](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/design/fullduplex.md#architecture) tracks the active response and receives playback updates from the client.
 
 The API and orchestrator share a frontend process, with the orchestrator on its own thread and event loop. Stage engines and GPU workers run in separate processes. [Replica placement](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/configuration/stage_configs.md#duplex-replica-placement) can assign a session to stages on other hosts. With `replica_policy: least_sessions`, the manager reserves a replica group when the session opens. That assignment lasts for the session’s lifetime. Replica failure requires a new session.
 
@@ -76,7 +76,7 @@ When you speak over the assistant, some of its reply may already be queued in th
 |---|---|---|
 | **Model-driven speech** | The model responds to continuing input and determines its subsequent speech or silence. | MiniCPM `LISTEN` / `SPEAK`; Haru speech output. |
 | **Local playback stop** | The client stops playing queued audio. Inference can continue unless separately cancelled. | Holding the talk button in the AURA demo. |
-| **Server cancellation** | The runtime cancels any generation still in progress. Audio already queued in the browser can outlast generation. | On speech onset, the Qwen3-Omni web client also clears queued playback. |
+| **Server cancellation** | The runtime cancels any generation still in progress. | With Qwen3-Omni and Server VAD, speech onset cancels active generation. The web client also clears queued audio. |
 
 In the MiniCPM web client, [`response.listen` updates the listening state without clearing the playback queue](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/examples/online_serving/realtime_web/app/static/app.js#L746-L750), so previously buffered audio can continue playing. Stopping that audio requires a separate client playback action.
 
@@ -159,18 +159,18 @@ JoyAI and Qwen’s `incremental` policy use `SessionMemoryRuntime` to run and ca
 ## Optimizing MiniCPM from live input to speech
 {: #optimizing-the-live-audio-path}
 
-In a live MiniCPM-o 4.5 conversation, the user sets the pace and the model decides when to speak. To measure how quickly MiniCPM can produce speech once the input is ready, we start with English Seed-TTS over Chat Completions. Each request supplies the text to speak and a reference recording up front. This gives us a repeatable way to time the same Thinker, Talker, and Code2Wav stages that produce speech in a duplex session.
+To measure how quickly MiniCPM-o 4.5 can produce speech without waiting for the next spoken turn, we use English Seed-TTS over Chat Completions. Each request supplies the text and a reference recording up front, so we can time the same Thinker, Talker, and Code2Wav stages that produce speech in a duplex session.
 
-On one H100, mean audio real-time factor (RTF) fell **from 0.341 to 0.065 with one request at a time** and **from 1.540 to 0.150 with eight concurrent requests** between September 1 and November 20. RTF divides the time from request submission to the last audio packet by the duration of the generated speech. At eight concurrent requests, the first packet arrived in **324 ms** on average, down from **4.14 seconds**. Starting November 12, the benchmark skips empty audio packets when it records the first packet for latency and the last packet for RTF. [Benchmark timing change](https://github.com/vllm-project/vllm-omni/pull/10001)
+On one H100, mean audio real-time factor (RTF) fell **from 0.341 to 0.065 with one request at a time** and **from 1.540 to 0.150 with eight concurrent requests** over the period shown in Figure 5. RTF divides the time from request submission to the last audio packet by the duration of the generated speech. At eight concurrent requests, mean time to first audio fell **from 4.14 seconds to 324 ms**. Partway through the series, the benchmark began recording first and last arrival times using only packets that carry audio. [Client timing code](https://github.com/vllm-project/vllm-omni/blob/e7c72b87a761ab7786bfb3a4f4af1531d604bf8e/vllm_omni/benchmarks/patch/patch.py#L2253-L2257)
 
 <picture>
   <source media="(max-width: 580px)" srcset="/assets/figures/2026-10-12-vllm-omni-unified-duplex/minicpm-seed-tts-h100-mobile.png">
   <img src="/assets/figures/2026-10-12-vllm-omni-unified-duplex/minicpm-seed-tts-h100.png" width="100%" alt="Mean Seed-TTS audio RTF on one H100 from September 1 to November 20, on a shared log scale. The eight-request curve falls from 1.540 to 0.150, with drops around decoder fusion, cross-voice batching and the five-step solver. The single-request curve falls from 0.341 to 0.065, with its sharpest drop on November 6, when the Talker used up to eight frames per step.">
 </picture>
 
-*Figure 5. Nightly H100 Seed-TTS measurements from September 1 to November 20, with 32 prompts at concurrency 1 and 128 at concurrency 8. The lines bridge two gaps in the measurements (September 16–17 and November 18–19). Labels mark optimizations in use on the dates shown. Vertical dashed lines pair the two concurrency measurements on October 21 and November 6. [Benchmark configuration](https://github.com/vllm-project/vllm-omni/blob/dee0da70d548420436ffea43ab53b65ee142b3e5/tests/dfx/perf/tests/test_minicpmo_4_5.json)*
+*Figure 5. Nightly H100 Seed-TTS measurements from September 1 to November 20, with 32 prompts at concurrency 1 and 128 at concurrency 8. Lines bridge gaps on September 16–17 and November 18–19. Labels mark optimizations in use that day. Vertical guides compare the two concurrency levels at the cross-voice batching and multi-frame Talker milestones. First- and last-packet timing began excluding empty audio packets on November 12. [Benchmark configuration](https://github.com/vllm-project/vllm-omni/blob/dee0da70d548420436ffea43ab53b65ee142b3e5/tests/dfx/perf/tests/test_minicpmo_4_5.json)*
 
-On October 21, with cross-voice batching in use, eight-request RTF was 21% lower than the day before. Single-request RTF stayed near 0.15. On November 6, single-request RTF fell from 0.144 to 0.090 while eight-request RTF rose from 0.237 to 0.248. The H100 configuration that day included an early CUDA implementation that let the Talker generate up to eight frames per step. Figure 7 tests that choice separately on L20X with Model Runner V2. [Early multi-frame Talker](https://github.com/vllm-project/vllm-omni/pull/9733)
+At the cross-voice batching milestone, eight-request RTF was 21% lower than in the preceding measurement, while single-request RTF stayed near 0.15. At the early multi-frame Talker milestone, the two curves moved in opposite directions. Single-request RTF fell from 0.144 to 0.090 while eight-request RTF rose from 0.237 to 0.248. The H100 configuration included a [CUDA Talker that could generate up to eight frames per step](https://github.com/vllm-project/vllm-omni/pull/9733). Figure 7 isolates the effect of eight-frame steps in a separate L20X experiment with Model Runner V2.
 
 Figure 6 shows how paged KV caching and CUDA Graph replay speed up the Thinker’s streaming audio encoder. Figures 7–10 examine four of Figure 5’s eight milestones along the speech output path, from multi-frame Talker decoding to waveform generation. The experiments span H100, H800, and L20X GPUs, with hardware and workload held fixed within each comparison.
 
@@ -204,9 +204,9 @@ The Talker can generate several codec frames before handing control back to the 
 
 ### Code2Wav decodes speech in chunks
 
-For each chunk of speech tokens from the Talker, Code2Wav generates a mel spectrogram. Its model is trained with conditional flow matching (CFM) to predict how the current estimate should change. During inference, an Euler solver applies those updates one step at a time. In the September 18 build, the decoder grouped chunks of similar mel lengths into buckets so the solver could reuse a CUDA Graph across chunks. [Decoder graph bucketing](https://github.com/vllm-project/vllm-omni/pull/7416)
+For each chunk of speech tokens from the Talker, Code2Wav generates a mel spectrogram. Its model is trained with conditional flow matching (CFM) to predict how the current estimate should change. During inference, an Euler solver applies those updates one step at a time. Grouping chunks with similar mel lengths lets the solver reuse a CUDA Graph across chunks. [Decoder graph bucketing](https://github.com/vllm-project/vllm-omni/pull/7416)
 
-The original solver launched a CUDA Graph for each Euler step. By September 29, one replay of the [whole-solver CUDA Graph](https://github.com/vllm-project/vllm-omni/pull/8007) ran all ten steps for the current chunk or batch. HiFT converts the resulting mel spectrogram into audio. By October 9, the decoder also pre-captured [batch-1 HiFT graphs](https://github.com/vllm-project/vllm-omni/pull/8515) for continuation and final chunks when a decoder batch contains a single stream.
+The original solver launched a CUDA Graph for each Euler step. The [whole-solver CUDA Graph](https://github.com/vllm-project/vllm-omni/pull/8007) ran all ten steps for the current chunk or batch in one replay. HiFT then converts the mel spectrogram into audio. When a decoder batch contains a single stream, the decoder can use [pre-captured batch-1 HiFT graphs](https://github.com/vllm-project/vllm-omni/pull/8515) for continuation and final chunks.
 
 Figure 8 measures how long Code2Wav spends decoding the next chunk for each stream in a batch. On one H100, a batch of eight 78-token chunks took **183 ms** with the optimizations switched off. Fusing operations inside the solver’s diffusion transformer (DiT) reduced the number of GPU kernel launches and brought the time to **169 ms**. The combined configuration added a slot pool that reuses GPU memory for attention across chunks and pre-captured CUDA Graphs for common chunk shapes. It took **157 ms**. The largest saving came from extending TensorFloat-32 (TF32), already used in fused attention, to the solver’s dense matrix multiplications. The same batch then took **73 ms**, about **60% less GPU time** than the baseline. [DiT fusion on CUDA](https://github.com/vllm-project/vllm-omni/pull/8557)
 
@@ -230,7 +230,7 @@ The CUDA decoder used to group continuation chunks by reference voice. Its whole
 
 #### Five solver steps per chunk
 
-Graph replay makes each solve cheaper. Reducing the number of iterations removes work from every chunk. The deployment changed the default from ten steps to five. At eight concurrent Seed-TTS requests on one L20X, mean audio RTF fell **from 0.2746 to 0.2008**. In a separate quality check on 1,088 utterances, word error rate was **2.32%** with ten steps and **2.22%** with five. Both settings generated 4.48 seconds of audio per request on average in that check.
+Whole-solver graph capture runs the Euler loop in one replay. The default profile also cuts the number of Euler steps per chunk from ten to five. At eight concurrent Seed-TTS requests on one L20X, mean audio RTF fell **from 0.2746 to 0.2008**. In a separate quality check on 1,088 utterances, word error rate was **2.32%** with ten steps and **2.22%** with five. Both settings generated 4.48 seconds of audio per request on average in that check.
 
 <picture>
   <source media="(max-width: 580px)" srcset="/assets/figures/2026-10-12-vllm-omni-unified-duplex/minicpm-solver-ab-mobile.png">
@@ -277,7 +277,7 @@ python -m examples.online_serving.realtime_web --profile minicpm-native \
   --backend ws://127.0.0.1:8099 --port 7862
 ```
 
-Open `http://localhost:7862`, start a session, and enable **Camera**. Ask about an object, then point to another while the assistant is speaking. Audio and video keep arriving, and the model decides whether to continue speaking or listen. The serving guide lists [alternative GPU layouts](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/examples/online_serving/minicpmo/README.md?plain=1#L36-L41) and explains how to [choose a reference voice](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/examples/online_serving/minicpmo/README.md#shared-realtime-ui-implementation).
+Open `http://localhost:7862`, start a session, and enable **Camera**. Ask about one object. While MiniCPM is answering, point to a second object and say which one you mean. Listen for a change in its description or a pause for you to continue. The serving guide lists [alternative GPU layouts](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/examples/online_serving/minicpmo/README.md?plain=1#L36-L41) and explains how to [choose a reference voice](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/examples/online_serving/minicpmo/README.md#shared-realtime-ui-implementation).
 
 ### Qwen3-Omni: automatic turns with Server VAD
 
@@ -323,7 +323,7 @@ Open `http://localhost:7863`. Enable **Camera** if you want to include video. As
 
 ## What’s next
 
-Next, we’re extending context compression to native duplex models, preserving tool results during compression, and improving conversation history after interruptions. We’re also extending speculative decoding across duplex models and improving prefix-cache reuse across GPU and host memory. Long-context and multi-speaker benchmarks will track what models remember, when they respond, and how performance holds up as more sessions run concurrently.
+We’re extending context compression to native duplex models, preserving tool results during compression, and improving conversation history after interruptions. We’re also extending speculative decoding across duplex models and improving prefix-cache reuse across GPU and host memory. Long-context tests will check whether a model recalls details from earlier turns after compression. Multi-speaker tests will measure response timing as speakers take turns and more sessions run concurrently.
 
 ## References
 

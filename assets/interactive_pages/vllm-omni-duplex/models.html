@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Speech execution and state across four models | vLLM-Omni</title>
+<title>From streaming input to PCM | vLLM-Omni</title>
 <link rel="stylesheet" href="figure.css">
 </head>
 <body>
@@ -21,7 +21,7 @@
   <div class="scroll" tabindex="0" role="region" aria-label="Model pipeline; scroll horizontally on narrow screens"><svg id="pipeline" viewBox="0 0 800 480" role="group" aria-labelledby="model-title model-desc"></svg></div>
   <p class="hint">Scroll the diagram horizontally on a narrow screen, or open it separately.</p>
   <div id="player" aria-label="Model execution walkthrough"></div>
-  <div class="legend"><span></span>Gold marks the current step. Brackets group neural modules into execution stages.</div>
+  <div class="legend"><span></span>Gold marks the current step. Brackets group neural modules into serving stages.</div>
   <p class="note">AR = autoregressive · ViT = Vision Transformer · DiT = Diffusion Transformer · iSTFT = inverse short-time Fourier transform.</p>
   <p class="note"><a id="source" target="_blank" rel="noopener">Model implementation ↗</a></p>
   <noscript><p>Enable JavaScript to switch models and step through their modules.</p></noscript>
@@ -62,7 +62,7 @@ const models = {
       {name: "VibeVoice decoder", type: ["Streaming codec"], output: "Audio latent → PCM", detail: "The decoder turns the generated latent into 24 kHz audio while retaining its streaming context. The runtime sends PCM output to the client."}
     ],
     state: ["Per session: model context + streaming codec state.", "Generated audio latent feeds the next frame."],
-    stateDetail: "Each conversation keeps its model context, codec stream, and last generated audio latent in one engine request. These are reused as new frames arrive. Reconnecting after a disconnect starts a new public session.",
+    stateDetail: "Each conversation keeps its model context, codec stream, and last generated audio latent in one engine request. These are reused as new frames arrive. After a disconnect, the client opens a new session.",
     source: "vllm_omni/model_executor/models/haru/pipeline.py"
   },
   aura: {
@@ -92,12 +92,12 @@ const models = {
     stages: [{name: "Stage 0 · Thinker", first: 0, last: 1}, {name: "Stage 1 · Talker", first: 2, last: 2}, {name: "Stage 2 · Code2Wav", first: 3, last: 3}],
     modules: [
       {name: "Audio / vision", type: ["Conv2D + Transformer", "Vision: ViT"], output: "Audio / visual features", detail: "The audio encoder transforms audio into features using convolutional downsampling and Transformer processing. A vision encoder handles images or frames. Both encoders feed their features into the Thinker."},
-      {name: "Thinker", type: ["AR MoE Transformer"], output: "Text + hidden features", detail: "The multimodal Thinker processes current content together with retained conversation history. Its autoregressive execution produces response text and features used by speech generation. A response uses a newly prepared request, with prefill and decode as required."},
-      {name: "Talker", type: ["AR MoE Transformer", "+ code predictor"], output: "Speech codec tokens", detail: "The Talker uses the Thinker's outputs to produce audio codec tokens. Its autoregressive model and code predictor are grouped in Stage 1, independently of the Stage 0 input encoders."},
+      {name: "Thinker", type: ["AR MoE Transformer"], output: "Text + hidden features", detail: "For each response, the Thinker processes the current input and retained conversation history. It produces response text and the hidden features used to generate speech."},
+      {name: "Talker", type: ["AR MoE Transformer", "+ code predictor"], output: "Speech codec tokens", detail: "The Talker uses the Thinker’s outputs to produce audio codec tokens. Its autoregressive model and code predictor run together in Stage 1."},
       {name: "Code2Wav", type: ["Transformer + ConvNet"], output: "Codec tokens → PCM", detail: "Stage 2 decodes the generated speech codec tokens into PCM waveform samples. Streaming delivery overlaps waveform decoding with upstream generation."}
     ],
     state: ["Retained history: user audio / images + conversation text.", "Next response: rebuild a multimodal request from that history."],
-    stateDetail: "The default full_history policy retains effective original messages and media for subsequent requests. Over-budget requests fail with input_capacity_exceeded. Optional bounded_recent and incremental policies select or summarize older context and currently reject tools.",
+    stateDetail: "With the default full_history policy, Qwen keeps the original messages and media. Requests that exceed the input budget fail with input_capacity_exceeded. The optional bounded_recent and incremental policies select or summarize older context and currently reject tools.",
     source: "vllm_omni/model_executor/models/qwen3_omni/duplex/plugin.py"
   }
 };
