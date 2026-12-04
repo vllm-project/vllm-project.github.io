@@ -1,6 +1,6 @@
 ---
 layout: post
-title: "Building and Deploying vLLM-GR for Product Recommendations on TikTok"
+title: "Building and Deploying vLLM-GR for Real-Time Product Recommendations on TikTok"
 summary: "How a production SID retrieval service uses vLLM-GR with consistent hashing and bounded spillover, efficient batching with overload protection, a low-overhead serving path, GPU and shared host KV caching, and live model and catalog updates."
 tags:
   - generative-recommendation
