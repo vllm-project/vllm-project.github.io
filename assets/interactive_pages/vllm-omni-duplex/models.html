@@ -68,12 +68,12 @@ const models = {
   aura: {
     name: "AURA v2", mode: "Turn-based duplex · Qwen3.5 Thinker",
     summary: "Each camera turn starts a new request. The Thinker can stay silent or generate a spoken reply.",
-    input: "Optional PCM → ASR  ·  Required video → Thinker",
-    inputDetail: "The client can commit camera frames alone or include microphone audio. Qwen3-ASR transcribes speech when present. The frames go directly to the Thinker.",
+    input: "Speech or placeholder → ASR  ·  Video frames → Thinker",
+    inputDetail: "Video frames go directly to the Thinker. For a camera-only turn marked as non-speech, the server supplies a nearly silent audio clip to Qwen3-ASR and discards the transcript.",
     overview: "The Qwen3.5 Thinker reads the committed frames, any transcript, and session history. A silent decision ends the turn. For a spoken reply, the Talker takes the completed text and Code2Wav decodes the resulting codec tokens.",
     stages: [{name: "Stage 0 · ASR", first: 0, last: 0}, {name: "Stage 1 · Thinker", first: 1, last: 1}, {name: "Stage 2 · Talker", first: 2, last: 2}, {name: "Stage 3 · Code2Wav", first: 3, last: 3}],
     modules: [
-      {name: "Qwen3-ASR", type: ["Audio Transformer", "+ AR LLM"], output: "PCM → transcript", detail: "Qwen3-ASR turns user audio into text. The Thinker's conversational history retains the transcript alongside video and assistant text."},
+      {name: "Qwen3-ASR", type: ["Audio Transformer", "+ AR LLM"], output: "PCM → transcript", detail: "Qwen3-ASR runs on both spoken and camera-only turns. Only speech transcripts enter the Thinker’s conversation history."},
       {name: "AURA v2 Thinker", type: ["Qwen3.5", "Hybrid language model"], output: "Silent or respond", detail: "The first token selects <|silent|> or <|respond|>. A silent turn ends here. For a spoken answer, the Thinker generates the reply text before the Talker starts."},
       {name: "Qwen3-TTS Talker", type: ["AR Transformer", "+ code predictor"], output: "Text → codec tokens", detail: "For a spoken reply, the Talker takes the completed text and generates speech codec tokens."},
       {name: "Code2Wav", type: ["12 Hz codec decoder", "Transformer + ConvNet"], output: "Codec tokens → PCM", detail: "The 12 Hz speech codec decoder reconstructs 24 kHz PCM audio from the Talker's tokens."}
@@ -81,6 +81,7 @@ const models = {
     state: ["Retained history: ASR transcripts + video clips + assistant text.", "Next response: construct a new request from current input and history."],
     stateDetail: "The Thinker retains transcripts, video clips, and assistant text. The next camera turn can start once the Thinker finishes, even while the previous reply is still being synthesized.",
     revision: "4a11d2ad952be4e8fded10ae2449cb17b2bd524d",
+    sourceLabel: "Deploy profile",
     source: "vllm_omni/deploy/aura_omni_v2.yaml"
   },
   qwen: {
@@ -137,7 +138,9 @@ function selectModel(key) {
   document.querySelector("#model-name").textContent = model.name;
   document.querySelector("#mode").textContent = model.mode;
   document.querySelector("#model-summary").textContent = model.summary;
-  document.querySelector("#source").href = "https://github.com/vllm-project/vllm-omni/blob/" + (model.revision || "06a28821a7f72bdb436c3df656b10f67fded0846") + "/" + model.source;
+  const source = document.querySelector("#source");
+  source.textContent = (model.sourceLabel || "Model implementation") + " ↗";
+  source.href = "https://github.com/vllm-project/vllm-omni/blob/" + (model.revision || "06a28821a7f72bdb436c3df656b10f67fded0846") + "/" + model.source;
   document.querySelector("#open-page").href = "models.html?model=" + key;
   svg.replaceChildren();
   element("title", {id: "model-title"}, svg, model.name + " execution and state");

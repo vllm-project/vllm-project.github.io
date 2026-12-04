@@ -84,7 +84,7 @@ const steps = [
   {label: "Input", title: "1 · Keep the connection open", nodes: ["client", "api"], edges: ["input"],
    text: "The API Server receives and validates streaming audio, video, and control messages. It translates model-facing operations into session commands while retaining responsibility for the WebSocket connection."},
   {label: "Handle", title: "2 · Connect the application to a session", nodes: ["api", "engine"], edges: ["handle"],
-   text: "EngineClient exposes a session handle, coordinates open, close, and resume operations, submits commands, and delivers events. It connects the application to the session runtime."},
+   text: "EngineClient exposes a session handle, coordinates open, close, and resume operations, submits commands, and delivers events."},
   {label: "Coordinate", title: "3 · Order work and advance session state", nodes: ["engine", "manager", "runner"], edges: ["command"],
    text: "DuplexSessionManager admits sessions and manages their resources. Each DuplexSessionRunner processes commands and stage outputs in order. DuplexEngineSession tracks the conversation, active responses, and playback progress."},
   {label: "Adapt", title: "4 · Apply the model's execution rules", nodes: ["runner", "plugin"], edges: [],
