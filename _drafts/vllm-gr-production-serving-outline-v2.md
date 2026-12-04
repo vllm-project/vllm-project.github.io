@@ -10,7 +10,7 @@ tags:
 
 *Draft outline*
 
-The vLLM-GR announcement introduced the engine’s core design. Here, we focus on the design choices behind deploying it for product candidate retrieval on TikTok, and what we learned from replaying production traffic. [vLLM-GR announcement](https://vllm.ai/blog/2026-11-24-vllm-gr-announcement)
+The vLLM-GR announcement introduced the engine’s core design. Here, we share how we deployed vLLM-GR in TikTok’s real-time product recommendation pipeline, where candidate retrieval runs under a tight latency budget. We cover the serving decisions that went into the deployment and what we learned from replaying production traffic. [vLLM-GR announcement](https://vllm.ai/blog/2026-11-24-vllm-gr-announcement)
 
 ## 1. The Recommendation Workload on TikTok
 
