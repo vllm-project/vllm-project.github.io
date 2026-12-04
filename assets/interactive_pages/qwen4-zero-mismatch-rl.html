@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qwen4-35B-A3B zero-mismatch RL parity and throughput</title>
+<style>
+/* figkit.css — shared look for vLLM blog figures. */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap");
+
+:root {
+  color-scheme: light;
+  --font: Inter, -apple-system, system-ui, "Segoe UI", Helvetica, Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --hair: 1.2px;
+
+  --bg: #ffffff;
+  --card: #f7f5f2;
+  --ink: #23201e;
+  --muted: #605b56;
+  --faint: #8e8881;
+  --rule: #e6e1da;
+  --line: #8f8a84;
+
+  --blue-line: #4d7ba6;
+  --gold-line: #b5873a;
+  --green-line: #6a8a5e;
+  --stone-line: #9a958f;
+  --blue-text: #3e6890;
+  --gold-text: #8a6420;
+  --green-text: #4f6b45;
+
+  --series-blue: #5a87b3;
+  --series-gold: #c99a45;
+
+  --blue-t: color-mix(in srgb, var(--blue-line) 13%, var(--bg));
+  --blue-ts: color-mix(in srgb, var(--blue-line) 50%, var(--bg));
+  --blue-m: color-mix(in srgb, var(--blue-line) 30%, var(--bg));
+  --blue-ms: var(--blue-line);
+  --gold-t: color-mix(in srgb, var(--gold-line) 14%, var(--bg));
+  --gold-ts: color-mix(in srgb, var(--gold-line) 50%, var(--bg));
+  --gold-m: color-mix(in srgb, var(--gold-line) 34%, var(--bg));
+  --gold-ms: var(--gold-line);
+  --green-t: color-mix(in srgb, var(--green-line) 15%, var(--bg));
+  --green-ts: color-mix(in srgb, var(--green-line) 55%, var(--bg));
+  --green-m: color-mix(in srgb, var(--green-line) 32%, var(--bg));
+  --green-ms: var(--green-line);
+  --slate-t: color-mix(in srgb, var(--stone-line) 11%, var(--bg));
+  --slate: color-mix(in srgb, var(--stone-line) 60%, var(--bg));
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --bg: #18181a; --card: #201f1e;
+    --ink: #f1eeea; --muted: #b3ada6; --faint: #8a847d; --rule: #34312e; --line: #7d7872;
+    --blue-line: #8fb2d3; --gold-line: #d6b06a; --green-line: #9cb48f; --stone-line: #7f7a74;
+    --blue-text: #a3c1dd; --gold-text: #e0c084; --green-text: #a9c09d;
+    --series-blue: #6b93bb; --series-gold: #b08a45;
+    --blue-t: color-mix(in srgb, var(--blue-line) 16%, var(--bg));
+    --gold-t: color-mix(in srgb, var(--gold-line) 16%, var(--bg));
+    --gold-m: color-mix(in srgb, var(--gold-line) 36%, var(--bg));
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #18181a; --card: #201f1e;
+  --ink: #f1eeea; --muted: #b3ada6; --faint: #8a847d; --rule: #34312e; --line: #7d7872;
+  --blue-line: #8fb2d3; --gold-line: #d6b06a; --green-line: #9cb48f; --stone-line: #7f7a74;
+  --blue-text: #a3c1dd; --gold-text: #e0c084; --green-text: #a9c09d;
+  --series-blue: #6b93bb; --series-gold: #b08a45;
+  --blue-t: color-mix(in srgb, var(--blue-line) 16%, var(--bg));
+  --gold-t: color-mix(in srgb, var(--gold-line) 16%, var(--bg));
+  --gold-m: color-mix(in srgb, var(--gold-line) 36%, var(--bg));
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); }
+body {
+  font: 400 15px/1.5 var(--font);
+  -webkit-font-smoothing: antialiased;
+  padding: 4px 0 8px;
+}
+.fig { max-width: 760px; margin: 0 auto; }
+.fig-kicker { font: 500 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+.fig-head { margin-bottom: 12px; }
+
+.fig-stage { width: 100%; display: block; overflow: visible; }
+.fig-stage text { font-family: var(--font); fill: var(--ink); }
+.t-lab { font-size: 12px; fill: var(--ink); }
+.t-lab-b { font-size: 12px; font-weight: 600; fill: var(--ink); }
+.t-head { font-family: var(--mono) !important; font-size: 11px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; fill: var(--muted) !important; }
+.t-mut { font-size: 11px; fill: var(--muted); }
+.t-blue { font-size: 11.5px; fill: var(--blue-text); font-weight: 600; }
+.t-gold { font-size: 11.5px; fill: var(--gold-text); font-weight: 600; }
+.t-green { font-size: 11.5px; fill: var(--green-text); font-weight: 600; }
+.t-mono { font-family: var(--mono) !important; font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.t-num { font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.fig-stage rect { rx: 0; ry: 0; }
+.fig-stage rect, .fig-stage path, .fig-stage line, .fig-stage polyline { stroke-width: var(--hair); }
+.m-blue   { fill: var(--blue-m);  stroke: var(--blue-ms); }
+.m-blue-s { fill: var(--blue-t);  stroke: var(--blue-ts); }
+.m-gold   { fill: var(--gold-m);  stroke: var(--gold-ms); }
+.m-green  { fill: var(--green-m); stroke: var(--green-ms); }
+.m-slate  { fill: var(--slate-t); stroke: var(--slate); }
+.m-rule   { stroke: var(--rule); fill: none; }
+.m-line   { stroke: var(--line); fill: none; }
+
+.fig-frame { position: relative; padding: 14px 12px 10px; }
+.fig-frame::before, .fig-frame::after, .fig-frame > .fig-corners::before, .fig-frame > .fig-corners::after {
+  content: ""; position: absolute; width: 9px; height: 9px; border: 0 solid var(--line); pointer-events: none;
+}
+.fig-frame::before { left: 0; top: 0; border-left-width: var(--hair); border-top-width: var(--hair); }
+.fig-frame::after { right: 0; top: 0; border-right-width: var(--hair); border-top-width: var(--hair); }
+.fig-frame > .fig-corners::before { left: 0; bottom: 0; border-left-width: var(--hair); border-bottom-width: var(--hair); }
+.fig-frame > .fig-corners::after { right: 0; bottom: 0; border-right-width: var(--hair); border-bottom-width: var(--hair); }
+.fig-note { font: 400 11.5px/1.45 var(--mono); color: var(--muted); margin: 8px 0 0; }
+
+.fig-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0 0; font-size: 12.5px; color: var(--muted); }
+.fig-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.fig-legend i { width: 14px; height: 10px; border: var(--hair) solid; display: inline-block; }
+.fig-legend i.m-blue  { background: var(--blue-m);  border-color: var(--blue-ms); }
+.fig-legend i.m-gold  { background: var(--gold-m);  border-color: var(--gold-ms); }
+.fig-legend i.m-green { background: var(--green-m); border-color: var(--green-ms); }
+.fig-legend i.m-slate { background: var(--slate-t); border-color: var(--slate); }
+</style>
+<script>
+(function () {
+  "use strict";
+  const NS = "http://www.w3.org/2000/svg";
+  function svg(tag, attrs, parent) {
+    const n = document.createElementNS(NS, tag);
+    for (const k in attrs || {}) {
+      if (attrs[k] == null) continue;
+      if (k === "class") n.setAttribute("class", attrs[k]);
+      else n.setAttribute(k, attrs[k]);
+    }
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function text(parent, x, y, str, cls, attrs) {
+    const t = svg("text", Object.assign({ x, y, class: cls || "t-lab" }, attrs || {}), parent);
+    t.textContent = str;
+    return t;
+  }
+  function reportHeight() {
+    if (window.self === window.top) return;
+    document.documentElement.style.overflow = "hidden";
+    let last = 0;
+    const report = () => {
+      const h = Math.ceil(document.documentElement.getBoundingClientRect().height);
+      if (h && h !== last) { last = h; window.parent.postMessage({ type: "vllm-embed-resize", height: h }, "*"); }
+    };
+    if (window.ResizeObserver) new ResizeObserver(report).observe(document.body);
+    window.addEventListener("load", report);
+    window.addEventListener("resize", report);
+    setTimeout(report, 250); setTimeout(report, 1000);
+    report();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", reportHeight);
+  else reportHeight();
+  window.FK = { svg, text };
+})();
+</script>
+</head>
+<body>
+<div class="fig" id="fig">
+  <div class="fig-head">
+    <p class="fig-kicker">Figure 4 · Zero-mismatch RL parity and throughput on GB200</p>
+  </div>
+  <div class="fig-frame"><span class="fig-corners"></span>
+    <svg class="fig-stage" id="stage" viewBox="0 0 736 334" role="img"
+      aria-label="Left panel: 10-step DAPO-Math-17K training on 8xGB200 shows 0 out of 682,536 rollout-trainer bit mismatches at every step compared with 97.8% mismatch with BI=0, while mean positive reward rises from 0.50 to 0.75 and AIME-2024 pass@4 rises from 90.0% to 93.3%. Right panel: paired single-GB200 throughput with BI=1 versus BI=0 reaches 92.7% on 512+2K RL rollout at concurrency 32 and 89.2% at concurrency 64."></svg>
+    <p class="fig-note">All runs keep BF16 weights, NVFP4 KV, FP8 indexer, MTP-3, prefix caching, and CUDA graphs enabled. 70 GB MNNVL weight sync: 6.5 s avg.</p>
+  </div>
+  <div class="fig-legend">
+    <span><i class="m-green"></i>BI=1 bit mismatch (0 / 682,536)</span>
+    <span><i class="m-blue"></i>DAPO reward / BI=1 throughput</span>
+    <span><i class="m-gold"></i>BI=0 mismatch (97.8%, max_abs 2.84)</span>
+    <span><i class="m-slate"></i>BI=0 throughput</span>
+  </div>
+</div>
+<script>
+(function () {
+  const S = document.getElementById("stage");
+
+  // ---------- LEFT PANEL: 10-Step RL Parity & Reward ----------
+  const LX = 36, LY = 42, LW = 304, LH = 196;
+  FK.text(S, 0, 14, "A · 10-step DAPO RL (8×GB200)", "t-head");
+  FK.text(S, 0, 29, "Rollout-vs-trainer mismatch & reward", "t-mut");
+
+  const steps = [
+    { s: 1, r: 0.5000 }, { s: 2, r: 0.5312 }, { s: 3, r: 0.5312 },
+    { s: 4, r: 0.7812 }, { s: 5, r: 0.6875 }, { s: 6, r: 0.7812 },
+    { s: 7, r: 0.4375 }, { s: 8, r: 0.9375 }, { s: 9, r: 0.6875 },
+    { s: 10, r: 0.7500 },
+  ];
+  const lxAt = st => LX + ((st - 1) / 9) * LW;
+  const lyAt = v  => LY + LH - v * LH;
+
+  [0, 0.25, 0.5, 0.75, 1.0].forEach(v => {
+    const y = lyAt(v);
+    FK.svg("line", { x1: LX, y1: y, x2: LX + LW, y2: y, class: v === 0 ? "m-line" : "m-rule", "stroke-dasharray": v === 0 ? null : "3 3" }, S);
+    FK.text(S, LX - 6, y + 3.5, Math.round(v * 100) + "%", "t-mono", { "text-anchor": "end", style: "fill: var(--muted)" });
+  });
+  steps.forEach(d => {
+    FK.text(S, lxAt(d.s), LY + LH + 16, "S" + d.s, "t-mono", { "text-anchor": "middle", style: "fill: var(--muted)" });
+  });
+
+  // BI=0 reference mismatch line (97.8%)
+  const yBi0 = lyAt(0.978);
+  FK.svg("line", { x1: LX, y1: yBi0, x2: LX + LW, y2: yBi0, style: "stroke: var(--gold-ms); stroke-width: 1.8; stroke-dasharray: 5 3" }, S);
+  FK.text(S, LX + LW, yBi0 - 5, "BI=0 mismatch: 97.8% (max_abs 2.84)", "t-gold", { "text-anchor": "end" });
+
+  // DAPO mean positive reward area + line
+  const rPts = steps.map(d => `${lxAt(d.s).toFixed(1)},${lyAt(d.r).toFixed(1)}`).join(" ");
+  FK.svg("polygon", { points: `${lxAt(1)},${lyAt(0)} ${rPts} ${lxAt(10)},${lyAt(0)}`, style: "fill: var(--blue-t); stroke: none" }, S);
+  FK.svg("polyline", { points: rPts, fill: "none", style: "stroke: var(--blue-ms); stroke-width: 2" }, S);
+  steps.forEach(d => {
+    FK.svg("circle", { cx: lxAt(d.s), cy: lyAt(d.r), r: 3.2, style: "fill: var(--blue-ms); stroke: var(--bg); stroke-width: 1.2" }, S);
+  });
+  FK.text(S, lxAt(8), lyAt(0.9375) - 7, "0.94", "t-blue", { "text-anchor": "middle" });
+  FK.text(S, lxAt(10) - 2, lyAt(0.75) - 8, "0.75", "t-blue", { "text-anchor": "end" });
+
+  // BI=1 bit mismatch flat zero line
+  const zPts = steps.map(d => `${lxAt(d.s).toFixed(1)},${lyAt(0).toFixed(1)}`).join(" ");
+  FK.svg("polyline", { points: zPts, fill: "none", style: "stroke: var(--green-ms); stroke-width: 2.6" }, S);
+  steps.forEach(d => {
+    FK.svg("circle", { cx: lxAt(d.s), cy: lyAt(0), r: 3.2, style: "fill: var(--green-ms); stroke: var(--bg); stroke-width: 1.2" }, S);
+  });
+  FK.svg("rect", { x: LX + 18, y: LY + LH - 26, width: 268, height: 19, class: "m-green" }, S);
+  FK.text(S, LX + 152, LY + LH - 13, "BI=1 mismatch: 0 / 682,536 (max_abs 0.0000)", "t-green", { "text-anchor": "middle" });
+
+  // Compact AIME-2024 strip under left panel
+  FK.svg("rect", { x: 0, y: 274, width: 340, height: 48, class: "m-slate" }, S);
+  FK.text(S, 12, 293, "AIME-2024 pass@4 (10 DAPO steps, L ≤ 4,635)", "t-head");
+  FK.text(S, 12, 312, "90.00%  →  93.33%  (+3.33 pp)", "t-green");
+  FK.text(S, 328, 312, "0 bit diff", "t-mono", { "text-anchor": "end", style: "fill: var(--green-text)" });
+
+  // Vertical divider
+  FK.svg("line", { x1: 364, y1: 6, x2: 364, y2: 324, class: "m-rule" }, S);
+
+  // ---------- RIGHT PANEL: Paired Throughput (1xGB200) ----------
+  const RX = 414, RY = 42, RW = 318, RH = 196;
+  FK.text(S, 384, 14, "B · Single-GB200 throughput (TP1)", "t-head");
+  FK.text(S, 384, 29, "Output tokens/s — paired BI=0 vs. BI=1", "t-mut");
+
+  const benches = [
+    { l1: "RL 512+2K", l2: "c=32", bi0: 6821, bi1: 6322, pct: "92.7%", hi: true },
+    { l1: "RL 512+2K", l2: "c=64", bi0: 9966, bi1: 8894, pct: "89.2%", hi: true },
+    { l1: "RL 512+4K", l2: "c=64", bi0: 9925, bi1: 8240, pct: "83.0%", hi: false },
+    { l1: "8K+1K",     l2: "c=32", bi0: 4251, bi1: 3375, pct: "79.4%", hi: false },
+  ];
+  const maxT = 11500;
+  const ryAt = v => RY + RH - (v / maxT) * RH;
+
+  [0, 2500, 5000, 7500, 10000].forEach(v => {
+    const y = ryAt(v);
+    FK.svg("line", { x1: RX, y1: y, x2: RX + RW, y2: y, class: v === 0 ? "m-line" : "m-rule", "stroke-dasharray": v === 0 ? null : "3 3" }, S);
+    FK.text(S, RX - 6, y + 3.5, v === 0 ? "0" : (v / 1000).toFixed(1) + "k", "t-mono", { "text-anchor": "end", style: "fill: var(--muted)" });
+  });
+
+  const gw = RW / benches.length;
+  const bw = 22;
+  benches.forEach((b, i) => {
+    const cx = RX + i * gw + gw / 2;
+    const h0 = (b.bi0 / maxT) * RH;
+    const h1 = (b.bi1 / maxT) * RH;
+    const y0 = RY + RH - h0;
+    const y1 = RY + RH - h1;
+
+    FK.svg("rect", { x: cx - bw - 2, y: y0, width: bw, height: h0, class: "m-slate" }, S);
+    FK.svg("rect", { x: cx + 2, y: y1, width: bw, height: h1, class: b.hi ? "m-blue" : "m-blue-s" }, S);
+
+    FK.text(S, cx, Math.min(y0, y1) - 6, b.pct, b.hi ? "t-green" : "t-blue", { "text-anchor": "middle" });
+    FK.text(S, cx, RY + RH + 15, b.l1, "t-mono", { "text-anchor": "middle", style: "fill: var(--ink)" });
+    FK.text(S, cx, RY + RH + 28, b.l2, "t-mono", { "text-anchor": "middle", style: "fill: var(--muted)" });
+  });
+
+  // Compact SM100 kernel speedups strip under right panel
+  FK.svg("rect", { x: 384, y: 274, width: 348, height: 48, class: "m-slate" }, S);
+  FK.text(S, 396, 293, "SM100 BI=1 kernel speedups (0-bit preserved)", "t-head");
+  FK.text(S, 396, 312, "GDN prefill 14.6×  ·  Total prefill 1.84×  ·  RL step ~0%", "t-blue");
+})();
+</script>
+</body>
+</html>
