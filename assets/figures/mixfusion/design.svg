@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1030" viewBox="0 0 1600 1030" role="img" aria-labelledby="title desc">
+<title id="title">MixFusion design and abstraction boundaries</title>
+<desc id="desc">A static model declaration configures boundary hooks. At runtime the scheduler admits a batch, the driver validates and arms a denoise step, and the adapter constructs or reuses a dynamic execution plan. The plan supplies sample mappings to chunk operations and complete sample boundaries to attention. The existing pipeline still owns denoising, CFG, and scheduler updates.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6b7280"/></marker></defs>
+<rect width="1600" height="1030" fill="white"/>
+<text x="800" y="65" font-family="Arial,Helvetica,sans-serif" font-size="40" font-weight="700" fill="#111827" text-anchor="middle">MixFusion: Model Boundaries and Runtime Layout</text>
+<text x="800" y="110" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="400" fill="#6b7280" text-anchor="middle">Declare the adaptations once; build the layout for the active batch</text>
+<rect x="45" y="150" width="1510" height="170" rx="15" fill="none" stroke="#cbdcf0" stroke-width="2" stroke-dasharray="9 7"/>
+<text x="75" y="182" font-family="Arial,Helvetica,sans-serif" font-size="19" font-weight="700" fill="#2563eb" text-anchor="start">MODEL DEFINITION</text>
+<rect x="80" y="201" width="1440" height="95" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="800.0" y="243" font-family="Arial,Helvetica,sans-serif" font-size="29" font-weight="700" fill="#2563eb" text-anchor="middle">Static _mixfusion_plan</text>
+<text x="800.0" y="285" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="400" fill="#111827" text-anchor="middle">Root contract  ·  image / RoPE preparation  ·  modulation expansion  ·  output restoration</text>
+<rect x="45" y="360" width="1510" height="575" rx="15" fill="none" stroke="#cbdcf0" stroke-width="2" stroke-dasharray="9 7"/>
+<text x="75" y="395" font-family="Arial,Helvetica,sans-serif" font-size="19" font-weight="700" fill="#2563eb" text-anchor="start">EACH PACKED DENOISE STEP</text>
+<rect x="80" y="430" width="400" height="150" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="280.0" y="472" font-family="Arial,Helvetica,sans-serif" font-size="29" font-weight="700" fill="#2563eb" text-anchor="middle">Scheduler</text>
+<text x="280.0" y="514" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="400" fill="#111827" text-anchor="middle">Check eligible requests</text>
+<text x="280.0" y="548" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="400" fill="#111827" text-anchor="middle">Check whole-batch constraints</text>
+<rect x="590" y="430" width="400" height="150" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="790.0" y="472" font-family="Arial,Helvetica,sans-serif" font-size="29" font-weight="700" fill="#2563eb" text-anchor="middle">MixFusionDriver</text>
+<text x="790.0" y="514" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="400" fill="#111827" text-anchor="middle">Validate prepared inputs</text>
+<text x="790.0" y="548" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="400" fill="#111827" text-anchor="middle">Arm the existing denoise step</text>
+<rect x="1100" y="430" width="420" height="150" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="1310.0" y="472" font-family="Arial,Helvetica,sans-serif" font-size="29" font-weight="700" fill="#2563eb" text-anchor="middle">Adapter + boundary hooks</text>
+<text x="1310.0" y="514" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="400" fill="#111827" text-anchor="middle">Apply declared adaptations</text>
+<text x="1310.0" y="548" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="400" fill="#111827" text-anchor="middle">Build or reuse the layout</text>
+<polyline points="480,505 580,505" fill="none" stroke="#6b7280" stroke-width="2.5" marker-end="url(#arrow)"/>
+<polyline points="990,505 1090,505" fill="none" stroke="#6b7280" stroke-width="2.5" marker-end="url(#arrow)"/>
+<polyline points="1310,296 1310,420" fill="none" stroke="#6b7280" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="1400" y="350" font-family="Arial,Helvetica,sans-serif" font-size="20" font-weight="400" fill="#6b7280" text-anchor="middle">configure</text>
+<rect x="80" y="700" width="400" height="170" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="280.0" y="742" font-family="Arial,Helvetica,sans-serif" font-size="29" font-weight="700" fill="#2563eb" text-anchor="middle">Chunk image operations</text>
+<text x="280.0" y="784" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="400" fill="#111827" text-anchor="middle">Shared [chunks, length, D]</text>
+<text x="280.0" y="818" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="400" fill="#111827" text-anchor="middle">Sample-specific conditions</text>
+<text x="280.0" y="852" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="400" fill="#111827" text-anchor="middle">Restore outputs per request</text>
+<rect x="590" y="700" width="400" height="170" rx="12" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+<text x="790.0" y="742" font-family="Arial,Helvetica,sans-serif" font-size="29" font-weight="700" fill="#ea580c" text-anchor="middle">Joint attention</text>
+<text x="790.0" y="784" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="400" fill="#111827" text-anchor="middle">Full text + image per sample</text>
+<text x="790.0" y="818" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="400" fill="#111827" text-anchor="middle">Backend capability routing</text>
+<text x="790.0" y="852" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="400" fill="#111827" text-anchor="middle">No cross-sample attention</text>
+<rect x="1100" y="660" width="420" height="210" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+<text x="1310.0" y="702" font-family="Arial,Helvetica,sans-serif" font-size="29" font-weight="700" fill="#16a34a" text-anchor="middle">PackedExecutionPlan</text>
+<text x="1310.0" y="744" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="400" fill="#111827" text-anchor="middle">Chunk-to-sample mapping</text>
+<text x="1310.0" y="778" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="400" fill="#111827" text-anchor="middle">Stream lengths + cu_seqlens</text>
+<text x="1310.0" y="812" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="400" fill="#111827" text-anchor="middle">Gather / scatter indices</text>
+<text x="1310.0" y="846" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="400" fill="#111827" text-anchor="middle">No cached model predictions</text>
+<polyline points="1310,580 1310,650" fill="none" stroke="#6b7280" stroke-width="2.5" marker-end="url(#arrow)"/>
+<polyline points="1100,775 1000,775" fill="none" stroke="#6b7280" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="1045" y="746" font-family="Arial,Helvetica,sans-serif" font-size="19" font-weight="400" fill="#6b7280" text-anchor="middle">indices</text>
+<polyline points="1100,680 280,680 280,690" fill="none" stroke="#6b7280" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="620" y="663" font-family="Arial,Helvetica,sans-serif" font-size="21" font-weight="400" fill="#6b7280" text-anchor="middle">layout + per-chunk condition mapping</text>
+<polyline points="480,755 580,755" fill="none" stroke="#6b7280" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="535" y="735" font-family="Arial,Helvetica,sans-serif" font-size="19" font-weight="400" fill="#6b7280" text-anchor="middle">Q/K/V</text>
+<polyline points="590,824 490,824" fill="none" stroke="#6b7280" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="535" y="850" font-family="Arial,Helvetica,sans-serif" font-size="18" font-weight="400" fill="#6b7280" text-anchor="middle">outputs</text>
+<text x="800" y="914" font-family="Arial,Helvetica,sans-serif" font-size="23" font-weight="400" fill="#6b7280" text-anchor="middle">Repeated at transformer attention boundaries</text>
+<text x="800" y="983" font-family="Arial,Helvetica,sans-serif" font-size="26" font-weight="400" fill="#111827" text-anchor="middle">The existing pipeline owns denoising, CFG, and per-request scheduler updates.</text>
+</svg>

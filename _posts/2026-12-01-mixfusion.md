@@ -25,7 +25,7 @@ The design combines three pieces:
 - **Explicit sample boundaries:** attention includes every chunk of the same image and excludes other samples.
 - **Coordinated admission and execution:** the host checks the whole batch's chunk constraints; the worker validates actual inputs before constructing the layout.
 
-This article focuses on Qwen-Image text-to-image. It explains the mechanism and its tradeoffs, then examines the PR's reported serving measurements and remaining validation gaps.
+This article focuses on Qwen-Image text-to-image. It explains the representation choices and framework abstractions, then tests layout semantics, chunk-size sensitivity, pretrained model execution, and image quality. Fresh experiments show a mixed-workload benefit alongside unresolved quality cases; historical serving measurements provide a separate view of throughput and tails.
 
 ## Quickstart
 
@@ -85,6 +85,43 @@ The framework retains a mapping from chunks to samples: A owns four rows, B owns
 
 Spatial positions and conditioning remain sample-specific. RoPE is prepared from each image's original grid, so B and C retain different positions despite having the same token count. Modulation parameters computed per sample are expanded through the chunk mapping, giving every chunk its own sample's conditioning. At the end of the transformer, chunks are reassembled into each sample's output tensor.
 
+### Why chunk before batching?
+
+The first obstacle is a tensor contract. `stack([A, B, C])` cannot make a rectangular `[batch, sequence, channels]` tensor when the sequence lengths differ. Chunking supplies rectangular rows without discarding tokens or padding the image stream. It does **not** create additional user requests: ten chunk rows still represent three images.
+
+There are several valid ways to handle this obstacle:
+
+| Representation | What makes it correct | Main engineering tradeoff |
+| --- | --- | --- |
+| Separate batches by spatial grid | Keep the model's original per-image positions and conditions | Small resolution groups may underuse the device |
+| Pad images to the longest sequence | Preserve each original grid, mask padding in attention, discard padded outputs | Regular batch interface, with extra token-wise work and potentially extra attention work |
+| Concatenate all real tokens into a flat stream | Carry sample boundaries, positions, and sample-specific modulation through the model | Padding-free, but requires flat/segmented equivalents of the affected model operations |
+| Stack equal-length image chunks | Map each row to its sample; reconstruct complete sequences for attention | Reuses row-based image operations, at the cost of layout conversion and chunk-admission constraints |
+
+**Flat packing is a valid alternative.** A linear projection on `[sum(n_i), D]` and one on `[sum(n_i)/g, g, D]` apply the same weights to the same number of real tokens. Chunking alone does not reduce their arithmetic or establish a speed advantage over a well-implemented flat path. Indeed, MixFusion itself uses a flat representation at the varlen attention boundary.
+
+The reason for the chunk representation is how it fits the surrounding model. Qwen-Image's image blocks consume batched sequences and broadcast per-row modulation across the sequence dimension. If sample `i` owns chunk `c`, the adapted normalization is:
+
+```text
+y[c, t, :] = LayerNorm(x[c, t, :]) * (1 + scale[i, :]) + shift[i, :]
+```
+
+The framework computes modulation at sample granularity and expands the result to chunk rows. This preserves the model's `[B, S, D]` interface and its broadcast behavior. A flat implementation could instead use a segmented kernel or gather the condition per token; it need not materialize a full per-token condition tensor. The chunk design favors reuse of existing modules and kernels, with explicit adaptations at the boundaries that need sample information.
+
+This also explains the limit of the transformation. Token-local operations commute with splitting and reassembly when each token keeps the same position and conditioning. Attention does not: splitting an image into independent attention windows removes interactions between its chunks. A valid comparison must preserve full within-sample attention in every representation.
+
+### How much padding would this avoid?
+
+For `B` images with lengths `n_i`, image padding to the longest sequence processes `B * max(n_i)` token positions, while exact chunking and flat packing process `sum(n_i)`. The following are **analytical operation counts**, not latency measurements. The attention columns assume 128 valid text tokens per image and count logical query–key pairs; tiled kernels need not execute exactly this many operations.
+
+| Images, one of each unless stated | Real image tokens | Image tokens after longest-sequence padding | Extra image-token positions | Full joint-attention pairs: unpadded → padded |
+| --- | --- | --- | --- | --- |
+| 1024², 1024×768, 768×1024 | 10,240 | 12,288 | 20.0% | 38,322,176 → 53,526,528 |
+| 512², 768², 1024², 1536² | 16,640 | 36,864 | 121.5% | 112,394,240 → 349,241,344 |
+| Four 1024² images | 16,384 | 16,384 | 0% | 71,368,704 → 71,368,704 |
+
+The attention counts are `sum((n_i + 128)^2)` and `B * (max(n_i) + 128)^2`. These savings are relative to this particular padding baseline. Ordinary resolution-bucketed execution already avoids image padding, so MixFusion's opportunity against that baseline comes from sharing execution across groups, not from eliminating tokens that the baseline processed. A single-resolution workload is consequently an essential overhead control.
+
 ## Joint attention preserves complete samples
 
 Qwen-Image joint attention operates on text and image tokens. For sample A, the logical sequence is:
@@ -126,6 +163,8 @@ chunk_count <= smallest max_chunks in the batch
 The three-sample example uses 10 chunks of length 1024, satisfying thresholds of 256 and 128. Now add an image of 1328×1328 pixels. Its 83×83 token grid contains 6889 tokens. The GCD becomes 1, and the four samples would require 17129 chunks, violating both constraints.
 
 That same image alone occupies one chunk of length 6889. It may pass individual admission while remaining incompatible with the running batch. This illustrates why checking candidates independently is insufficient.
+
+The GCD is the largest padding-free chunk length, not a hardware-autotuned tile size. For the three-image example, choosing 256 instead of 1024 would produce 40 rows rather than 10, with the same 10,240 image tokens and the same attention scope. Smaller rows increase condition replication and layout metadata; their kernel performance still depends on the backend. Conversely, a flat implementation has no common-divisor requirement, so it could admit some combinations that this chunk policy rejects. This is a real flexibility tradeoff.
 
 The thresholds control fragmentation and chunk-row count. They do not establish a fixed bound on total tokens, memory, or attention cost. One chunk can contain 1024 tokens or 6889 tokens, and full attention depends on each sample's combined sequence length.
 
@@ -176,6 +215,58 @@ Joint attention receives the execution plan through attention metadata. This kee
 
 Layout metadata can be reused across steps when its cache conditions, including shapes and text lengths, remain unchanged. Model computation still runs at each denoising step. Sequential true CFG can also require separate conditional and unconditional forwards; packing applies within each forward.
 
+### Two plans with different lifetimes
+
+The model declaration above and the runtime execution plan serve different purposes:
+
+| Component | Owns | Does not own |
+| --- | --- | --- |
+| Scheduler and request admission | Eligibility, compatibility, whole-batch chunk constraints | Tensor packing or attention-kernel selection |
+| `MixFusionDriver` | Validation of the admitted contract and the lifetime of an armed denoise step | Reordering or silently regrouping the scheduled requests |
+| Static `_mixfusion_plan` | Model module paths and the layout transformations required at those boundaries | This batch's token lengths or request identities |
+| `ChunkedJointAdapter` and boundary hooks | Preparing the dynamic plan, transforming declared boundaries, restoring outputs | A replacement denoising algorithm |
+| Dynamic `PackedExecutionPlan` | Chunk-to-sample mappings, stream lengths, `cu_seqlens`, gather/scatter indices | Weights, predictions, or a persistent cache of request tensors |
+| Attention layer and backend | Executing complete, isolated sample sequences using supported capabilities | Host-side request admission |
+
+![Static model boundaries guide reusable adapters; the scheduler admits a batch, the driver validates it, and a dynamic plan connects chunk operations with complete per-sample attention.](/assets/figures/mixfusion/design.svg)
+
+*Figure 2. Responsibility and lifetime boundaries. Model declarations are static; execution plans describe the current layout. The existing pipeline still owns denoising, CFG, and per-request scheduler updates.*
+
+The framework-provided adapter means a model with the same layout family can declare its boundaries without writing a new packer. A custom `MixFusionAdapter` remains an extension point for layouts that the declaration cannot express. Backend-specific attention decisions stay below that interface.
+
+Reuse is structural. The chunked adapter's key contains the ordered latent shapes, padded text shape, and real text lengths. Replacing a request with another of the same shapes and lengths may safely reuse its positional row mapping: the new tensors are supplied to the new forward. Changing text lengths or removing a sample rebuilds the plan. Conditional and unconditional CFG branches have separate cache entries because their text lengths can differ. The driver clears step-owned packed inputs on exit, including exceptional exit; retaining layout metadata must not retain completed requests' latents or embeddings.
+
+## Fresh execution measurements
+
+We ran a paired experiment at final PR head `f56cd71` on one GPU, reported by the runtime as **NVIDIA L20X**, with 139.8 GiB visible memory and CUDA compute capability 9.0. This experiment used PyTorch 2.14.0+cu130, vLLM 0.33.0, Diffusers 0.40.0, cuDNN 9.24, eager BF16, FlashAttention, TP=1, and sequential true CFG=4. The same loaded Qwen-Image weights served both modes; all 27 model-component files were checked against revision `75e0b4be04f60ec59a75f475837eced720f823b6`. The [reproduction scripts, checkpoint hashes and raw results](/assets/figures/mixfusion/reproduce/README.md) accompany this draft.
+
+Both modes allowed four images. The dense control grouped compatible requests by their original height and width: four groups for the mixed case and one group for the homogeneous case. After two warmup forwards per mode, we collected six samples with alternating execution order. Timing includes step-batch construction, driver validation and both CFG forwards, with device synchronization around the measurement. It excludes prompt encoding, scheduler updates, VAE decoding, HTTP and queueing. This is an execution experiment, not a serving-throughput result.
+
+| Four-image workload | Median denoise step, dense → MixFusion | Change in elapsed time | Peak allocated GPU memory, dense → MixFusion |
+| --- | --- | --- | --- |
+| 512², 1024×768, 768×1024, 1024² | 793.1 → 684.4 ms | −13.7% | 52.83 → 53.38 GiB |
+| Four 768² images | 543.3 → 547.3 ms | +0.7% | 53.22 → 53.22 GiB |
+
+Peak allocated memory includes resident model weights and live tensors; it is not total device memory. The six timings are repeated measurements of the same inputs, not a representative traffic distribution. The homogeneous control shows why enabling mixed-resolution batching is not a universal latency improvement.
+
+![Measured denoise-step times for mixed and homogeneous requests, and raw measurements from the chunk-length ablation.](/assets/figures/mixfusion/fresh-execution.svg)
+
+*Figure 3. Fresh measurements at `f56cd71`. Left: real encoded prompts and four-image batches, including sequential CFG. Right: a separate pretrained-DiT experiment with fixed synthetic inputs and one forward, without CFG or VAE. Dots are individual measurements; the right axis is zoomed.*
+
+A separate instrumented forward helps explain the mechanism. Across 60 transformer blocks and two CFG branches, image-QKV and image-MLP module invocations each fell from **480 to 120** in the mixed case. Their accumulated device times stayed close: image QKV was approximately 102.6 → 102.2 ms and image MLP 275.0 → 278.3 ms. The packed attention boundary accumulated 142.2 ms of device work, including 90.5 ms inside its backend-attention range. Packing and restoration therefore have a measurable cost; the benefit cannot be described as doing fewer image-token operations. These inclusive profiler ranges are diagnostic and must not be added together or treated as a complete decomposition of the uninstrumented wall time.
+
+### Is the largest exact chunk always faster?
+
+We held pretrained DiT weights, synthetic latents, text tensors, and full sample attention fixed, then forced three exact divisors for image lengths 4096, 3072, and 3072. This is an internal adapter ablation, not a public chunk-size configuration. We excluded the first call after changing the layout and rotated the measurement order.
+
+| Chunk length | Chunk rows | Median single forward, six samples | Maximum output difference from GCD layout |
+| --- | --- | --- | --- |
+| 256 | 40 | 327.46 ms | 0 |
+| 512 | 20 | 326.28 ms | 0 |
+| 1024, the GCD | 10 | 327.43 ms | 0 |
+
+All three layouts produced identical output tensors for these fixed inputs. Their timing ranges overlap, and the medians differ by less than 0.4%. This experiment supports the semantic role of chunking and does **not** demonstrate that the largest divisor is the fastest kernel shape. GCD remains a simple way to minimize rows without padding; it is not an autotuning result. An optimized flat implementation would need its own implementation and benchmark before claiming a performance comparison.
+
 ## Reported serving measurements
 
 Larger compatible batches may improve utilization in token-wise operations and amortize dispatch overhead. The opportunity is greatest when resolution matching would otherwise produce small batches.
@@ -199,11 +290,57 @@ Values below are **MixFusion disabled → enabled**. Throughput is successful re
 
 ![PR-reported A100 throughput and P99 latency for MixFusion disabled and enabled at TP=2 and TP=4, with two rounds each.](/assets/figures/mixfusion/a100-toggle.svg)
 
-*Figure 2. Reported results from PR #6711 at test snapshot `4739d95`, with batch cap eight in both modes and the same evaluation shim. These are the table's reported measurements, not new runs for this article.*
+*Figure 4. Reported results from PR #6711 at test snapshot `4739d95`, with batch cap eight in both modes and the same evaluation shim. These are the table's reported measurements, not new runs for this article.*
 
 The PR reports throughput gains of approximately 8.9% at TP=2 and 19.3–19.9% at TP=4, alongside lower median latency. **P99 increased in all four comparisons.** Higher throughput therefore did not translate into uniformly lower request latency. The two rounds replay the same workload and should not be treated as independent samples establishing a general scaling law. Stage-level profiling and per-resolution latency remain useful follow-up measurements.
 
 ## Correctness evidence and open quality acceptance
+
+### Fresh layout and regression checks
+
+For this article, we reran the final PR snapshot `f56cd71` with Python 3.12.13, PyTorch 2.14.0+cu130, vLLM 0.33.0, and Diffusers 0.40.0. The focused upstream CPU suite completed with **286 passed**, covering MixFusion primitives, hooks, request admission, scheduler integration, Qwen-Image adaptation, and attention routing. The [commands and experiment scripts](/assets/figures/mixfusion/reproduce/README.md) document the scope.
+
+We also tested the production packing and admission functions against independent references. These checks use CPU float64 tensors and an SDPA reference backend, without pretrained weights:
+
+| Question | Experiment | Observed result |
+| --- | --- | --- |
+| Does condition expansion preserve each sample's token-local computation? | Compare chunked conditioned LayerNorm with separate per-sample evaluation | Maximum absolute error 0 |
+| Does packing preserve full sample attention? | 20 random seeds with unequal image/text lengths; compare segmented and masked routes with independent per-sample attention | Maximum absolute error 6.67×10⁻¹⁶ |
+| Can another image influence sample A? | Perturb only B/C's image values and compare A's output | Maximum change 0 |
+| Would naive concatenation or independent chunk attention be equivalent? | Deliberately remove sample isolation, or restrict attention to each chunk | Both negative controls disagree on all 20 seeds |
+| Is GCD admission equivalent to finding a valid exact divisor? | Exhaustive divisor-search oracle over 12,288 small-domain cases | All agree |
+| Does layout reuse depend on tensor values? | Replace values at fixed shapes; then change text lengths or remove a sample | Value changes reuse the plan; structural changes rebuild it |
+
+The [raw layout results](/assets/figures/mixfusion/reproduce/layout-results.json) include the inputs and analytical counts. These experiments validate layout invariants, not FlashAttention accuracy or end-to-end image quality.
+
+### Fresh paired image-quality checks
+
+For the same two workloads, we encoded prompts and generated initial noise once, cloned the complete request states, and ran 20 denoising steps in each mode. Each clone had an independent scheduler. The raw results record initial-latent hashes, first-step prediction errors, every step's latent errors, and final image metrics. The first-step comparison uses identical inputs; later errors include trajectory divergence.
+
+PSNR below is computed on decoded float32 RGB mapped to [0,1] and clamped, before PNG quantization. We retain the PR's historical 25 dB threshold as a comparison gate, rather than inventing a new threshold after observing the results.
+
+| Workload | Final image PSNR, samples 0–3 | At least 25 dB | First-step prediction relative RMSE | Final latent relative RMSE |
+| --- | --- | --- | --- | --- |
+| Four mixed grids | 39.57, 32.01, 37.18, 29.43 dB | 4/4 | 1.08–1.74% | 3.66–10.09% |
+| Four 768² images | 23.54, 34.13, 23.92, 30.19 dB | 2/4 | 1.25–2.74% | 5.63–22.29% |
+
+**The default path did not pass the image gate for all cases.** Passing layout tests does not eliminate numerical differences between batched execution paths, and passing the mixed workload does not resolve the two homogeneous failures. Eight images are also too few to establish a general quality claim.
+
+![Dense and MixFusion images for a passing mixed-resolution example and a below-threshold homogeneous example, with amplified difference panels.](/assets/figures/mixfusion/quality-pairs.png)
+
+*Figure 5. Sample 0 from each workload. Each row has the same prompt and initial noise in both modes. Difference panels show absolute RGB differences multiplied by four for visibility; they are not the images used to compute PSNR.*
+
+We then repeated the homogeneous workload with two controlled changes, retaining the same initial-latent hashes:
+
+| Homogeneous diagnostic | Final image PSNR, samples 0–3 | At least 25 dB |
+| --- | --- | --- |
+| Default dense batch versus default MixFusion | 23.54, 34.13, 23.92, 30.19 dB | 2/4 |
+| Disable joint QK/RoPE fusion; use the existing per-stream path in both modes | 28.08, 35.75, 23.15, 33.72 dB | 3/4 |
+| Compare default MixFusion with four individual dense forwards | 24.29, 33.93, 24.40, 32.65 dB | 2/4 |
+
+The QK/RoPE intervention changes the error pattern but does not eliminate the below-threshold case. The single-image reference also leaves two failures. These results narrow the investigation without establishing one faulty kernel or proving that every difference is harmless BF16 rounding. They are diagnostic variants, not deployment recommendations, and their timings are excluded from the main performance table. More layer-level numerical localization and a justified quality-acceptance policy remain necessary before publication.
+
+### Earlier image-quality evidence
 
 The PR reports 238 passing MixFusion/scheduler regression tests after its HTTP admission fix. At the final head, the [Qwen-Image tests](https://github.com/vllm-project/vllm-omni/blob/f56cd7103dfbded4c39e1ffb5404b484fed376fa/tests/diffusion/models/qwen_image/test_mixfusion.py) cover per-sample RoPE, packed driver execution, and layout reuse; [attention tests](https://github.com/vllm-project/vllm-omni/blob/f56cd7103dfbded4c39e1ffb5404b484fed376fa/tests/diffusion/attention/test_varlen_flat_attn.py) cover flat varlen routing, dense sample isolation, and effective quantization-policy routing. These checks are distinct from end-to-end image-quality acceptance.
 
@@ -211,7 +348,7 @@ Earlier image comparisons reported in the PR used eager BF16, four seeded reques
 
 However, a [later review of snapshot `4739d95`](https://github.com/vllm-project/vllm-omni/pull/6711#issuecomment-6816991604) records a FlashAttention parity result of **24.4645 dB**, below the same 25 dB gate. The homogeneous main baseline was also below that gate at **24.1403 dB**. These observations do not establish that MixFusion introduced a new quality regression, but they also do not establish that quality acceptance is resolved. This draft keeps that question open pending paired artifacts, comparison details, and an explicit acceptance rationale; the earlier passing cases do not supersede the later result.
 
-Before publication, validation should fix each sample's initial noise, conditioning, and scheduler state at a single public revision, and compare single-step predictions, final latents, and images. Equal seeds alone do not guarantee identical random-number assignment across batch layouts. An internal test entry point is needed because user-supplied latents are excluded from the packed request path. Further measurements should include queueing latency, per-resolution tails, memory, and single-resolution overhead, with error tolerances and their rationale stated explicitly.
+The fresh checks above control each sample's initial noise, conditioning, and scheduler state through an internal entry point; public user-supplied latents are excluded from the packed request path. They add evidence at the final PR head but do not supersede older experiments with different inputs and snapshots. A broader prompt/seed suite, backend-matched numerical localization, and end-to-end measurements of queueing and per-resolution tails remain open, with tolerances and their rationale to be stated explicitly.
 
 ## Scope and next steps
 
