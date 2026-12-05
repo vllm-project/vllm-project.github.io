@@ -329,6 +329,14 @@ Open `http://localhost:7863`. Enable **Camera** if you want to include video. As
 
 We’re extending context compression to native duplex models, preserving tool results during compression, and improving conversation history after interruptions. We’re also extending speculative decoding across duplex models and improving prefix-cache reuse across GPU and host memory. Long-context tests will check whether a model recalls details from earlier turns after compression. Multi-speaker tests will measure response timing as speakers take turns and more sessions run concurrently. A planned VAD option for AURA’s web client would submit each spoken turn after a pause, making the talk button optional.
 
+## Acknowledgements
+
+We thank StormMelody, Gaohan123, and hsliuustc0106 for their work on the first duplex runtime and MiniCPM-o demo. NickCao generalized the turn-based Realtime handler, and LHXuuu added Server VAD. ZhengWG added incremental prefill for live video, and QianCyrus implemented session placement across replicas. NolenLiang bounded each session’s output buffer and handled timeouts and cancellation for pending tool calls.
+
+tc-mb brought MiniCPM-o 4.5 to vLLM-Omni, and forty-thousand-wasps connected Qwen3-Omni to the duplex Realtime API. yuekaizhang ported Nemotron VoiceChat for offline inference and later optimized its live audio path. sphinxkkkbc ported the PersonaPlex Talker to Model Runner V2. For JoyAI, wuli666 enabled streaming speech output and kunkunblueberry added tool delegation.
+
+Thanks also to R2-Y for adding accuracy and performance tests for MiniCPM-o 4.5. BeatSeat optimized its sliding KV window, input encoders, and audio decoder. y-null brought multi-frame Talker decoding to CUDA.
+
 ## References
 
 - [Full-duplex serving roadmap (RFC #6494)](https://github.com/vllm-project/vllm-omni/issues/6494)
