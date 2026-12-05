@@ -14,11 +14,11 @@ tags:
 
 Imagine asking a voice assistant to explain what it sees through your camera. A plane and a bird are both in view. “What’s that up there?” you ask. The assistant starts describing the plane. Halfway through its answer, you say, “I meant the bird on the left. Is that a hawk?”
 
+In a half-duplex voice interaction, you and the assistant take turns speaking. A full-duplex connection lets your correction reach the server while the answer about the plane is still playing. In vLLM-Omni, a turn-based model like Qwen3-Omni uses that correction in its next response. A native duplex model like MiniCPM-o 4.5 can process it mid-answer and switch to the bird or pause to listen.
+
 <iframe class="vllm-embed" src="/assets/interactive_pages/vllm-omni-duplex/interaction.html" title="A camera correction in Chat Completions, turn-based execution, and native duplex" scrolling="no" style="display: block; width: 100%; height: 650px; border: 0; overflow: hidden;"></iframe>
 
 *Figure 1. Chat Completions receives the correction in a second request. The two duplex timelines show how Qwen3-Omni and MiniCPM handle the same correction mid-answer. [Open the comparison](/assets/interactive_pages/vllm-omni-duplex/interaction.html).*
-
-In a half-duplex voice interaction, the two sides take turns speaking. A full-duplex connection lets the client send your correction while the answer about the plane is still playing. A turn-based model can use that same connection and take the correction into account when it starts its next response.
 
 ## TL;DR
 
@@ -36,7 +36,7 @@ A **duplex session** keeps both directions open on one WebSocket. While audio co
 
 **Turn-based execution.** When Server VAD detects your voice, the Qwen3-Omni web client stops playing the answer about the plane. After you pause, the server commits your turn and starts a new inference request with your correction and the conversation history. The client stays in the same session throughout.
 
-**Native duplex.** MiniCPM-o 4.5 processes the new camera frame and your voice while it is still generating speech. That input can change its next words or prompt it to pause and listen. Haru, Nemotron VoiceChat, and PersonaPlex also process incoming audio while generating their own.
+**Native duplex.** MiniCPM-o 4.5 processes the new camera frame and your voice while it is still generating speech. Haru, Nemotron VoiceChat, and PersonaPlex also process incoming audio while generating their own.
 
 <iframe id="interfaces-and-model-support" class="vllm-embed" src="/assets/interactive_pages/vllm-omni-duplex/interfaces.html" title="Interfaces, interaction modes and model execution: request-response and duplex session paths" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 1000px; border: 0; overflow: hidden;"></iframe>
 
