@@ -12,7 +12,7 @@
   <header class="head"><div><h1>From streaming input to PCM</h1><p class="sub">Explore neural modules, stage boundaries, and what carries into the next input.</p></div><a href="models.html" id="open-page" target="_blank" rel="noopener">Open separately ↗</a></header>
   <div class="model-picker" role="group" aria-label="Choose a model">
     <button type="button" data-model="minicpm" aria-pressed="true">MiniCPM-o 4.5</button>
-    <button type="button" data-model="haru" aria-pressed="false">Haru-4B</button>
+    <button type="button" data-model="haru" aria-pressed="false">Haru</button>
     <button type="button" data-model="aura" aria-pressed="false">AURA v2</button>
     <button type="button" data-model="qwen" aria-pressed="false">Qwen3-Omni</button>
   </div>
@@ -49,15 +49,15 @@ const models = {
     source: "vllm_omni/model_executor/models/minicpmo_4_5/pipeline.py"
   },
   haru: {
-    name: "Haru-4B", mode: "Native duplex · 3,200-sample audio frames",
-    summary: "Audio encoding, language-model execution, and audio generation share one stage. The generated audio latent becomes input to the next frame.",
+    name: "Haru-4B and Haru-122B-A10B", mode: "Native duplex · 3,200-sample audio frames",
+    summary: "Audio encoding, language-model execution, and audio generation share one stage. The generated audio latent becomes input to the next frame. Both Haru-4B and Haru-122B-A10B use a VibeVoice codec and a MeanFlow audio head. Haru-4B has a dense Qwen3.5 backbone, while Haru-122B-A10B uses a mixture of experts.",
     input: "24 kHz pcm_f32le audio → buffered into 3,200-sample frames",
     inputDetail: "Clients should send 3,200-sample appends. The server combines smaller packets into frames and releases at most one frame per append. Repeated larger packets build up buffered audio.",
     overview: "The VibeVoice encoder, Qwen3.5 backbone, MeanFlow head, and VibeVoice decoder execute in Stage 0. A generated audio latent is decoded into PCM and reused in the next frame's model input.",
     stages: [{name: "Stage 0 · Haru", first: 0, last: 3}],
     modules: [
       {name: "VibeVoice encoder", type: ["Streaming codec"], output: "PCM → audio latent", detail: "The streaming codec encodes the incoming audio frame into a user-audio latent, keeping encoder context across frames."},
-      {name: "Qwen3.5", type: ["AR backbone"], output: "Hidden state + text", detail: "The backbone combines the current user-audio latent with the previous model-audio latent and text token. Its conversation context advances within one resumable engine request."},
+      {name: "Qwen3.5", type: ["AR backbone", "4B dense · 122B MoE"], output: "Hidden state + text", detail: "The backbone combines the current user-audio latent with the previous model-audio latent and text token. Its conversation context advances within one resumable engine request. Haru-4B uses a dense backbone. Haru-122B-A10B, added after v0.34.0, uses a mixture-of-experts backbone that routes each token to 8 of 256 experts."},
       {name: "MeanFlow head", type: ["Audio generation"], output: "Next audio latent", detail: "The MeanFlow head generates an audio latent from the model hidden state. The latent goes to the decoder and is retained as input for the next frame."},
       {name: "VibeVoice decoder", type: ["Streaming codec"], output: "Audio latent → PCM", detail: "The decoder turns the generated latent into 24 kHz audio while retaining its streaming context. The runtime sends PCM output to the client."}
     ],

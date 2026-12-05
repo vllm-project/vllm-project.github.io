@@ -36,7 +36,7 @@ A **duplex session** keeps both directions open on one WebSocket. While audio co
 
 **Turn-based execution.** When Server VAD detects your voice, the Qwen3-Omni web client stops playing the answer about the plane. After you pause, the server commits your turn and starts a new inference request with your correction and the conversation history. The client stays in the same session throughout.
 
-**Native duplex.** MiniCPM-o 4.5 processes the new camera frame and your voice while it is still generating speech. That input can change its next words or prompt it to pause and listen. Haru-4B also processes incoming audio while generating its own. [Nemotron VoiceChat](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/vllm_omni/model_executor/models/nemotron_voicechat/duplex/capabilities.py) processes 80 ms audio frames and supports tool calls and session resume.
+**Native duplex.** MiniCPM-o 4.5 processes the new camera frame and your voice while it is still generating speech. That input can change its next words or prompt it to pause and listen. Haru also processes incoming audio while generating its own. [Nemotron VoiceChat](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/vllm_omni/model_executor/models/nemotron_voicechat/duplex/capabilities.py) processes 80 ms audio frames and supports tool calls and session resume.
 
 <iframe id="interfaces-and-model-support" class="vllm-embed" src="/assets/interactive_pages/vllm-omni-duplex/interfaces.html" title="Interfaces, interaction modes and model execution: request-response and duplex session paths" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 1000px; border: 0; overflow: hidden;"></iframe>
 
@@ -96,9 +96,9 @@ Clients can cancel a pending call with `function_call.cancel`. Qwen receives can
 
 ## Model-specific execution and retained state
 
-MiniCPM-o 4.5, Haru-4B, AURA v2, and Qwen3-Omni arrange their encoders, language models, and audio generation differently. Figure 4 shows the modules in each serving stage and the state carried into the next input.
+MiniCPM-o 4.5, Haru, AURA v2, and Qwen3-Omni arrange their encoders, language models, and audio generation differently. Figure 4 shows the modules in each serving stage and the state carried into the next input.
 
-<iframe class="vllm-embed" src="/assets/interactive_pages/vllm-omni-duplex/models.html" title="Speech execution and state: compare MiniCPM-o 4.5, Haru-4B, AURA v2, and Qwen3-Omni" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 1000px; border: 0; overflow: hidden;"></iframe>
+<iframe class="vllm-embed" src="/assets/interactive_pages/vllm-omni-duplex/models.html" title="Speech execution and state: compare MiniCPM-o 4.5, Haru, AURA v2, and Qwen3-Omni" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 1000px; border: 0; overflow: hidden;"></iframe>
 
 *Figure 4. Switch models and step through their encoders, autoregressive modules, waveform decoders, and retained state. Brackets group neural modules into serving stages. [Open the interactive diagram](/assets/interactive_pages/vllm-omni-duplex/models.html).*
 
@@ -108,11 +108,13 @@ MiniCPM makes its own `LISTEN` / `SPEAK` decisions as audio and video arrive. It
 
 MiniCPM reuses language-model and audio-encoder state across input chunks. In long conversations, the Thinker’s language model uses a sliding window (`basic` by default). When the window fills, it can free whole blocks of older KV entries and update the rotary position encoding of the retained keys in place. This lets it reuse the retained context on the next chunk without running prefill over it again. [Three-stage pipeline](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/vllm_omni/model_executor/models/minicpmo_4_5/pipeline.py) · [Session window setting](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/serving/realtime_duplex_api.md?plain=1#L648-L659) · [KV window implementation](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/vllm_omni/model_executor/models/minicpmo_4_5/duplex/window_kv.py#L8-L28)
 
-### Haru-4B: audio generation inside one stage
+### Haru: audio generation inside one stage
 
-Haru generates audio within the language-model processing loop. Its Qwen3.5 backbone, MeanFlow audio head, and VibeVoice codec run in [one serving stage](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/vllm_omni/model_executor/models/haru/pipeline.py), and each generated audio latent feeds the next frame.
+Haru generates audio within the language-model processing loop. Both Haru-4B and the larger Haru-122B-A10B use a VibeVoice codec and a MeanFlow audio head. Haru-4B has a dense Qwen3.5 backbone, while Haru-122B-A10B uses a mixture of experts. The backbone, MeanFlow audio head, and VibeVoice codec run in [one serving stage](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/vllm_omni/model_executor/models/haru/pipeline.py), and each generated audio latent feeds the next frame.
 
-Haru processes 24 kHz audio in 3,200-sample frames, about 133 ms each, retaining one engine request as frames arrive. The server buffers smaller packets into frames. The [serving recipe](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/recipes/higurashi-ai/Haru-4B-H200.md) specifies packet sizing and pacing.
+Haru processes 24 kHz audio in 3,200-sample frames, about 133 ms each, retaining one engine request as frames arrive. The server buffers smaller packets into frames. The [Haru-4B serving recipe](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/recipes/higurashi-ai/Haru-4B-H200.md) specifies packet sizing and pacing.
+
+Support for [Haru-122B-A10B-Preview](https://huggingface.co/higurashi-ai/Haru-122B-A10B-Preview) [merged after v0.34.0](https://github.com/vllm-project/vllm-omni/pull/11685). Its backbone routes each token to 8 of 256 experts. The [NVFP4 profile](https://github.com/vllm-project/vllm-omni/blob/f2fd25ed47e3fff321b753a221d4f2cf4ba28965/vllm_omni/deploy/haru_122b_nvfp4.yaml) runs the [NVFP4 checkpoint](https://huggingface.co/higurashi-ai/Haru-122B-A10B-Preview-NVFP4) on one 96 GB Blackwell GPU. The [BF16 profile](https://github.com/vllm-project/vllm-omni/blob/f2fd25ed47e3fff321b753a221d4f2cf4ba28965/vllm_omni/deploy/haru_122b.yaml) splits the model across four GPUs with tensor parallelism. The same PR moves Haru’s per-frame codec, repetition-penalty, and audio-head work into batched GPU kernels, so frames no longer wait on per-session CPU synchronization. In the PR’s benchmarks on one RTX PRO 6000 with the NVFP4 profile, the optimized runtime and asynchronous scheduling together cut median frame time at 32 concurrent sessions from 149.7 ms in an unoptimized baseline to 75.0 ms. At 64 sessions, p95 frame time was 104.2 ms, within the 133 ms frame duration. The PR also reports lower single-stream speaker similarity for NVFP4 than for BF16 (0.42 versus 0.51).
 
 ### AURA v2 and Qwen3-Omni: each response starts from history
 
