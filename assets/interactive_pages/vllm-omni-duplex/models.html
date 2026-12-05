@@ -13,6 +13,8 @@
   <div class="model-picker" role="group" aria-label="Choose a model">
     <button type="button" data-model="minicpm" aria-pressed="true">MiniCPM-o 4.5</button>
     <button type="button" data-model="haru" aria-pressed="false">Haru</button>
+    <button type="button" data-model="nemotron" aria-pressed="false">Nemotron VoiceChat</button>
+    <button type="button" data-model="personaplex" aria-pressed="false">PersonaPlex</button>
     <button type="button" data-model="aura" aria-pressed="false">AURA v2</button>
     <button type="button" data-model="qwen" aria-pressed="false">Qwen3-Omni</button>
   </div>
@@ -64,6 +66,41 @@ const models = {
     state: ["Per session: model context + streaming codec state.", "Generated audio latent feeds the next frame."],
     stateDetail: "Each conversation keeps its model context, codec stream, and last generated audio latent in one engine request. These are reused as new frames arrive. After a disconnect, the client opens a new session.",
     source: "vllm_omni/model_executor/models/haru/pipeline.py"
+  },
+  nemotron: {
+    name: "Nemotron VoiceChat", mode: "Native duplex · 80 ms frames · experimental in v0.34.0",
+    summary: "One microphone frame at a time enters a long-lived Thinker request. The Talker and codec turn the Thinker's per-frame text into audio for playback.",
+    input: "16 kHz PCM → 1,280-sample frames (80 ms)",
+    inputDetail: "The client streams microphone PCM. Each 80 ms frame is appended to the same Stage 0 request, so the scheduler sets the frame clock and the model decides for itself when to speak.",
+    overview: "FastConformer perception and the NemotronH Thinker run in Stage 0 and emit one text token per frame. The EAR-TTS Talker turns that text timeline into RVQ codes in Stage 1, and the RVQ-VAE codec decodes them into 22.05 kHz audio in Stage 2.",
+    stages: [{name: "Stage 0 · Thinker", first: 0, last: 1}, {name: "Stage 1 · Talker", first: 2, last: 2}, {name: "Stage 2 · Code2Wav", first: 3, last: 3}],
+    modules: [
+      {name: "FastConformer", type: ["Speech perception"], output: "Frame → audio features", detail: "A FastConformer encoder turns each 80 ms frame into audio features, which are fused into the Thinker's input for that frame."},
+      {name: "NemotronH Thinker", type: ["Hybrid Mamba", "+ attention LLM"], output: "One text token per frame", detail: "The Thinker emits one text token per frame, including silence, so it chooses when to speak. Its KV and Mamba state carry across frames within one resumable request. Declared tool calls are handled here."},
+      {name: "EAR-TTS Talker", type: ["Gemma3-based AR"], output: "Text → 31-code RVQ stack", detail: "The Talker steps once per frame and turns the Thinker's text timeline into a stack of 31 RVQ codes for that frame."},
+      {name: "RVQ-VAE codec", type: ["Codec decoder"], output: "Codes → 22.05 kHz PCM", detail: "The codec decoder turns each frame's RVQ codes into 22.05 kHz audio."}
+    ],
+    state: ["Per session: Thinker KV + Mamba state in one resumable request.", "Clients can reconnect to a live session; tool calls are supported."],
+    stateDetail: "The Thinker keeps its KV and Mamba state across frame appends, and the Talker and codec keep their per-frame streaming state. A client can reattach to a live session. The duplex profile is experimental in v0.34.0.",
+    source: "vllm_omni/model_executor/models/nemotron_voicechat/pipeline.py"
+  },
+  personaplex: {
+    name: "PersonaPlex", mode: "Native duplex · 80 ms frames · MRv2 support after v0.34.0",
+    summary: "A voice prompt and a persona are set when the session opens. The model then listens and speaks in lockstep, 80 ms at a time.",
+    input: "24 kHz PCM → 1,920-sample frames (80 ms)",
+    inputDetail: "The client streams 24 kHz PCM, grouped into 80 ms frames. The first append replays the voice prompt and persona text before the first live frame. Support on Model Runner V2 arrived after v0.34.0.",
+    overview: "In Stage 0, a streaming Mimi encoder turns each user frame into codes, the Helium temporal transformer advances one step and produces a text token, and the depformer generates the audio codebooks. In Stage 1, a Mimi decoder turns the codebooks into 24 kHz audio.",
+    stages: [{name: "Stage 0 · Talker", first: 0, last: 2}, {name: "Stage 1 · Code2Wav", first: 3, last: 3}],
+    modules: [
+      {name: "Mimi encoder", type: ["Streaming codec"], output: "Frame → user codes", detail: "A shared Mimi encoder batches incoming frames and keeps separate streaming state for each session. It turns each 80 ms frame into user audio codes."},
+      {name: "Helium", type: ["Temporal Transformer"], output: "Text token + hidden state", detail: "The temporal transformer advances one step per frame over the user codes, the model's own previous output, and the voice and persona prefill. Its text head produces the inner-monologue text token."},
+      {name: "Depformer", type: ["Depth Transformer"], output: "Audio codebooks", detail: "The depformer generates the model's audio codebooks for the frame, one codebook after another, conditioned on the temporal step and its text token. The first eight codebooks are decoded to audio."},
+      {name: "Mimi decoder", type: ["Streaming codec"], output: "Codebooks → 24 kHz PCM", detail: "A shared streaming Mimi decoder turns each frame's active codebooks into 24 kHz audio for playback."}
+    ],
+    state: ["Per session: Mimi encoder state + model KV; voice and persona fixed.", "No session resume; a cancel restarts the conversation context."],
+    stateDetail: "Each session keeps its Mimi encoder state and model context. The voice and persona cannot change during the session. A cancel starts a new request with fresh context, and a disconnected client opens a new session.",
+    revision: "ec4b3cb5021a84a44b9f28757136262b78b43d4f",
+    source: "vllm_omni/model_executor/models/personaplex/pipeline.py"
   },
   aura: {
     name: "AURA v2", mode: "Turn-based duplex · Qwen3.5 Thinker",

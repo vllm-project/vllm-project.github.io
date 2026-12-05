@@ -1,7 +1,6 @@
 "use strict";
 
-// Shared controls for the interactive figures. Playback is reader-initiated and stops at
-// the last step; the diagram is an explanation, not an inference-time simulation.
+// Shared step controls for the interactive figures.
 function createDuplexPlayer({ steps, overview, render }) {
   const host = document.querySelector("#player");
   host.innerHTML = '<div class="controls"><button type="button" data-action="play">Play</button>' +
@@ -98,7 +97,7 @@ function highlightDiagram(root, step) {
   }
 }
 
-// Match the blog's existing iframe resize protocol. No external dependencies.
+// Iframe resize protocol used by the blog.
 if (window.parent !== window) {
   let lastHeight = 0;
   new ResizeObserver(() => {

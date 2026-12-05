@@ -36,7 +36,7 @@ A **duplex session** keeps both directions open on one WebSocket. While audio co
 
 **Turn-based execution.** When Server VAD detects your voice, the Qwen3-Omni web client stops playing the answer about the plane. After you pause, the server commits your turn and starts a new inference request with your correction and the conversation history. The client stays in the same session throughout.
 
-**Native duplex.** MiniCPM-o 4.5 processes the new camera frame and your voice while it is still generating speech. That input can change its next words or prompt it to pause and listen. Haru also processes incoming audio while generating its own. [Nemotron VoiceChat](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/vllm_omni/model_executor/models/nemotron_voicechat/duplex/capabilities.py) processes 80 ms audio frames and supports tool calls and session resume.
+**Native duplex.** MiniCPM-o 4.5 processes the new camera frame and your voice while it is still generating speech. That input can change its next words or prompt it to pause and listen. Haru, Nemotron VoiceChat, and PersonaPlex also process incoming audio while generating their own.
 
 <iframe id="interfaces-and-model-support" class="vllm-embed" src="/assets/interactive_pages/vllm-omni-duplex/interfaces.html" title="Interfaces, interaction modes and model execution: request-response and duplex session paths" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 1000px; border: 0; overflow: hidden;"></iframe>
 
@@ -46,9 +46,9 @@ Clients connect over WebSocket through `/v1/realtime?duplex=1` or its `/v1/duple
 
 ## Session runtime architecture
 
-The API Server forwards incoming camera frames and microphone audio to the session runtime, which orders them alongside model outputs. While the client plays audio it has already received, MiniCPM-o 4.5 processes the new input using its retained context.
+The API Server forwards incoming camera frames and microphone audio to the session runtime, which orders them alongside model outputs.
 
-MiniCPM, AURA, and Qwen3-Omni divide generation into serving stages. The **Thinker** interprets the input and generates the response content. The **Talker** generates speech tokens, and **Code2Wav** decodes them into PCM audio samples. AURA v2 runs Qwen3-ASR before the Thinker. When the client marks a camera-only turn as non-speech, the server passes a nearly silent clip through ASR and discards the transcript. Haru-4B combines its backbone, audio head, and codec in one serving stage.
+MiniCPM, AURA, and Qwen3-Omni divide generation into serving stages. The **Thinker** interprets the input and generates the response content. The **Talker** generates speech tokens, and **Code2Wav** decodes them into PCM audio samples. AURA v2 runs Qwen3-ASR before the Thinker. Haru combines its backbone, audio head, and codec in one serving stage.
 
 <iframe class="vllm-embed" src="/assets/interactive_pages/vllm-omni-duplex/architecture.html" title="Inside a live duplex session: communication, session coordination, and model execution" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 960px; border: 0; overflow: hidden;"></iframe>
 
@@ -58,15 +58,13 @@ MiniCPM, AURA, and Qwen3-Omni divide generation into serving stages. The **Think
 |---|---|
 | **API Server** | Read and validate WebSocket messages, translate them into commands, render outgoing events, and manage connection attachment and replay information. |
 | **EngineClient** | Expose session handles to the application, coordinate open/close/resume operations, submit commands, and deliver each session's events to its consumer. |
-| **Duplex Orchestrator** | Admit sessions, order session work, coordinate responses and playback state, and submit model work through the stage machinery. |
+| **[Duplex Orchestrator](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/design/fullduplex.md#architecture)** | Admit sessions, order session work, coordinate responses and playback state, and submit model work through the stage machinery. |
 | **Model plugin** | Prepare model inputs, declare capabilities, and interpret model outputs, such as MiniCPM’s `LISTEN` / `SPEAK` decisions. |
 | **Model stages** | Encode inputs, run generation, retain model computation state where supported, and produce text, codec tokens, or PCM audio. |
 
-The [session runtime](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/design/fullduplex.md#architecture) tracks the active response and receives playback updates from the client.
-
 The API and orchestrator share a frontend process, with the orchestrator on its own thread and event loop. Stage engines and GPU workers run in separate processes. [Replica placement](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/configuration/stage_configs.md#duplex-replica-placement) can assign a session to stages on other hosts. With `replica_policy: least_sessions`, the manager reserves a replica group when the session opens. That assignment lasts for the session’s lifetime. Replica failure requires a new session.
 
-Each session also has a bounded output buffer. A slow consumer that exceeds its limit causes that response to fail and that session to close. The client then opens a new session.
+Each session also has a bounded output buffer. If a slow client exceeds it, the response fails and the session closes; the client then opens a new session.
 
 ## When the user speaks during a reply
 
@@ -86,7 +84,7 @@ In the MiniCPM web client, [`response.listen` updates the listening state withou
 
 In the duplex runtime, both Server VAD and Semantic VAD require `interrupt_response=true`. `create_response` controls whether a detector-triggered commit also starts a response. Semantic VAD is available for turn-based sessions; native auto-responding sessions reject `semantic_vad`.
 
-Session resume differs by model. MiniCPM-o 4.5, AURA, Qwen3-Omni, JoyAI, and Nemotron VoiceChat can reattach a client while the original session is alive and its events remain available for replay. Haru requires a new session after disconnect. If the engine or frontend restarts, the client opens a new session. The [session capabilities](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/serving/realtime_duplex_api.md) describe these model-specific limits.
+Session resume differs by model. MiniCPM-o 4.5, AURA, Qwen3-Omni, JoyAI, and Nemotron VoiceChat can reattach a client while the original session is alive and its events remain available for replay. Haru and PersonaPlex require a new session after disconnect. If the engine or frontend restarts, the client opens a new session. The [session capabilities](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/serving/realtime_duplex_api.md) describe these model-specific limits.
 
 ### Shared tool-call lifecycle
 
@@ -96,9 +94,9 @@ Clients can cancel a pending call with `function_call.cancel`. Qwen receives can
 
 ## Model-specific execution and retained state
 
-MiniCPM-o 4.5, Haru, AURA v2, and Qwen3-Omni arrange their encoders, language models, and audio generation differently. Figure 4 shows the modules in each serving stage and the state carried into the next input.
+MiniCPM-o 4.5, Haru, Nemotron VoiceChat, PersonaPlex, AURA v2, and Qwen3-Omni arrange their encoders, language models, and audio generation differently. Figure 4 shows the modules in each serving stage and the state carried into the next input.
 
-<iframe class="vllm-embed" src="/assets/interactive_pages/vllm-omni-duplex/models.html" title="Speech execution and state: compare MiniCPM-o 4.5, Haru, AURA v2, and Qwen3-Omni" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 1000px; border: 0; overflow: hidden;"></iframe>
+<iframe class="vllm-embed" src="/assets/interactive_pages/vllm-omni-duplex/models.html" title="Speech execution and state: compare MiniCPM-o 4.5, Haru, Nemotron VoiceChat, PersonaPlex, AURA v2, and Qwen3-Omni" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 1000px; border: 0; overflow: hidden;"></iframe>
 
 *Figure 4. Switch models and step through their encoders, autoregressive modules, waveform decoders, and retained state. Brackets group neural modules into serving stages. [Open the interactive diagram](/assets/interactive_pages/vllm-omni-duplex/models.html).*
 
@@ -110,19 +108,25 @@ MiniCPM reuses language-model and audio-encoder state across input chunks. In lo
 
 ### Haru: audio generation inside one stage
 
-Haru generates audio within the language-model processing loop. Both Haru-4B and the larger Haru-122B-A10B use a VibeVoice codec and a MeanFlow audio head. Haru-4B has a dense Qwen3.5 backbone, while Haru-122B-A10B uses a mixture of experts. The backbone, MeanFlow audio head, and VibeVoice codec run in [one serving stage](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/vllm_omni/model_executor/models/haru/pipeline.py), and each generated audio latent feeds the next frame.
+Haru generates audio inside the language-model loop. Haru-4B uses a dense Qwen3.5 backbone, and Haru-122B-A10B uses a mixture-of-experts backbone. Both run the backbone, a MeanFlow audio head, and a VibeVoice codec in [one serving stage](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/vllm_omni/model_executor/models/haru/pipeline.py), and each generated audio latent feeds the next frame.
 
 Haru processes 24 kHz audio in 3,200-sample frames, about 133 ms each, retaining one engine request as frames arrive. The server buffers smaller packets into frames. The [Haru-4B serving recipe](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/recipes/higurashi-ai/Haru-4B-H200.md) specifies packet sizing and pacing.
 
-Support for [Haru-122B-A10B-Preview](https://huggingface.co/higurashi-ai/Haru-122B-A10B-Preview) [merged after v0.34.0](https://github.com/vllm-project/vllm-omni/pull/11685). Its backbone routes each token to 8 of 256 experts. The [NVFP4 profile](https://github.com/vllm-project/vllm-omni/blob/f2fd25ed47e3fff321b753a221d4f2cf4ba28965/vllm_omni/deploy/haru_122b_nvfp4.yaml) runs the [NVFP4 checkpoint](https://huggingface.co/higurashi-ai/Haru-122B-A10B-Preview-NVFP4) on one 96 GB Blackwell GPU. The [BF16 profile](https://github.com/vllm-project/vllm-omni/blob/f2fd25ed47e3fff321b753a221d4f2cf4ba28965/vllm_omni/deploy/haru_122b.yaml) splits the model across four GPUs with tensor parallelism. The same PR moves Haru’s per-frame codec, repetition-penalty, and audio-head work into batched GPU kernels, so frames no longer wait on per-session CPU synchronization. In the PR’s benchmarks on one RTX PRO 6000 with the NVFP4 profile, the optimized runtime and asynchronous scheduling together cut median frame time at 32 concurrent sessions from 149.7 ms in an unoptimized baseline to 75.0 ms. At 64 sessions, p95 frame time was 104.2 ms, within the 133 ms frame duration. The PR also reports lower single-stream speaker similarity for NVFP4 than for BF16 (0.42 versus 0.51).
+Support for [Haru-122B-A10B-Preview](https://huggingface.co/higurashi-ai/Haru-122B-A10B-Preview) [merged after v0.34.0](https://github.com/vllm-project/vllm-omni/pull/11685). Its backbone routes each token to 8 of 256 experts. The [NVFP4 profile](https://github.com/vllm-project/vllm-omni/blob/f2fd25ed47e3fff321b753a221d4f2cf4ba28965/vllm_omni/deploy/haru_122b_nvfp4.yaml) runs the [NVFP4 checkpoint](https://huggingface.co/higurashi-ai/Haru-122B-A10B-Preview-NVFP4) on one 96 GB Blackwell GPU. The [BF16 profile](https://github.com/vllm-project/vllm-omni/blob/f2fd25ed47e3fff321b753a221d4f2cf4ba28965/vllm_omni/deploy/haru_122b.yaml) splits the model across four GPUs with tensor parallelism.
+
+### Nemotron VoiceChat and PersonaPlex
+
+Nemotron VoiceChat processes one 80 ms microphone frame at a time. Its Thinker carries state across frames, while the Talker and codec generate audio for playback. Its experimental duplex profile in v0.34.0 supports tool calls.
+
+PersonaPlex takes a voice prompt and a text description of its role. It listens and speaks in 80 ms steps, using the Mimi codec to encode incoming audio and decode its speech. Its duplex support on Model Runner V2 arrived after v0.34.0.
 
 ### AURA v2 and Qwen3-Omni: each response starts from history
 
-AURA v2 and Qwen3-Omni build each response from the current committed input and retained conversation history. The session stays open across these inference requests.
+AURA v2 and Qwen3-Omni build each response from the current committed input and retained conversation history.
 
 AURA v2 support [merged after v0.34.0](https://github.com/vllm-project/vllm-omni/pull/10552) and shares the [four-stage pipeline](https://github.com/vllm-project/vllm-omni/blob/4a11d2ad952be4e8fded10ae2449cb17b2bd524d/docs/design/aura_v2_duplex.md) used by AURA v1. The Qwen3.5 Thinker reads the camera frames and session history, plus the ASR transcript when the user speaks. Its first token selects `<|silent|>` to end the turn quietly or `<|respond|>` to generate a reply. For a spoken reply, the Qwen3-TTS Talker converts the completed text to codec tokens, and Code2Wav decodes them into 24 kHz audio. [AURA v2 serving recipe for H200](https://github.com/vllm-project/vllm-omni/blob/4a11d2ad952be4e8fded10ae2449cb17b2bd524d/recipes/AURA/AURA_v2-H200.md)
 
-[Qwen3-Omni](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/vllm_omni/model_executor/models/qwen3_omni/duplex/plugin.py) feeds audio-encoder features and visual features directly into its Thinker. Its default `full_history` policy preserves the original messages and media in the current conversation history. A request that exceeds the deployed context or media limits returns `input_capacity_exceeded`; the adapter does not silently drop old turns.
+[Qwen3-Omni](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/vllm_omni/model_executor/models/qwen3_omni/duplex/plugin.py) feeds audio-encoder features and visual features directly into its Thinker. Its default `full_history` policy keeps the original messages and media. A request that exceeds the deployed context or media limits returns `input_capacity_exceeded`; the adapter does not silently drop old turns.
 
 ### JoyAI: memory of what the model has seen
 
@@ -132,7 +136,7 @@ JoyAI accepts text and video, with an ASR stage in its audio-enabled pipeline. T
 
 ### Context selection and background summaries
 
-Qwen also offers [two experimental history policies](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/design/fullduplex.md#experimental-qwen-history-policy) alongside `full_history` and the `recent` window. `bounded_recent` selects complete recent turns within a context and media budget. `incremental` combines uncompressed turns with summaries, folding older text and audio into bounded text memory and images into visual memory. Both experimental policies reject tool calls.
+Qwen also offers [two experimental history policies](https://github.com/vllm-project/vllm-omni/blob/06a28821a7f72bdb436c3df656b10f67fded0846/docs/design/fullduplex.md#experimental-qwen-history-policy) alongside `full_history` and `recent`. `bounded_recent` selects complete recent turns within a context and media budget. `incremental` combines uncompressed turns with summaries, folding older text and audio into bounded text memory and images into visual memory. Both experimental policies reject tool calls.
 
 JoyAI and Qwen’s `incremental` policy use `SessionMemoryRuntime` to run and cancel background summary requests and release their resources. Summaries retain links to their source messages, so edits or deletions invalidate affected summaries.
 
@@ -230,7 +234,7 @@ The CUDA decoder used to group continuation chunks by reference voice. Its whole
 
 #### Five solver steps per chunk
 
-Whole-solver graph capture runs the Euler loop in one replay. The default profile also cuts the number of Euler steps per chunk from ten to five. At eight concurrent Seed-TTS requests on one L20X, mean audio RTF fell **from 0.2746 to 0.2008**. In a separate quality check on 1,088 utterances, word error rate was **2.32%** with ten steps and **2.22%** with five. Both settings generated 4.48 seconds of audio per request on average in that check.
+The default profile cuts the number of Euler steps per chunk from ten to five. At eight concurrent Seed-TTS requests on one L20X, mean audio RTF fell **from 0.2746 to 0.2008**. In a separate quality check on 1,088 utterances, word error rate was **2.32%** with ten steps and **2.22%** with five. Both settings generated 4.48 seconds of audio per request on average in that check.
 
 <picture>
   <source media="(max-width: 580px)" srcset="/assets/figures/2026-10-12-vllm-omni-unified-duplex/minicpm-solver-ab-mobile.png">
