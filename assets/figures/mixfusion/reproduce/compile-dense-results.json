@@ -1,0 +1,402 @@
+{
+  "environment": {
+    "source_sha": "f56cd7103dfbded4c39e1ffb5404b484fed376fa",
+    "torch": "2.14.0+cu130",
+    "cuda": "13.0",
+    "python": "3.12.13",
+    "device": "NVIDIA L20X",
+    "device_capability": [
+      9,
+      0
+    ],
+    "memory_total_bytes": 150121283584,
+    "dtype": "bfloat16",
+    "backend": "FLASH_ATTN",
+    "tp": 1,
+    "eager": true,
+    "true_cfg_scale": 4.0,
+    "steps": 20,
+    "timing_scope": "synchronized wall clock, InputBatch construction + driver + CFG DiT forwards; excludes prompt encoding, scheduler update, VAE, HTTP and queueing",
+    "checkpoint_config_sha256": "1bd1ef23f159b4eb3c894eaecc2ac2b9ab5ad31ca1bf8ecc0b0f71081f0730b5",
+    "vllm": "0.33.0",
+    "diagnostic_disable_joint_qk_fusion": false,
+    "diagnostic_dense_singletons": false,
+    "review_controls": false,
+    "extended": "compile_dense",
+    "cudnn": 92400,
+    "parameter_dtypes": {
+      "transformer": "torch.bfloat16",
+      "text_encoder": "torch.bfloat16",
+      "vae": "torch.bfloat16"
+    }
+  },
+  "scenarios": [
+    {
+      "name": "mixed",
+      "eager": {
+        "dense": [
+          787.0026230812073,
+          783.0193191766739,
+          787.3608991503716,
+          782.3603451251984,
+          780.8906007558107,
+          787.9757136106491
+        ]
+      },
+      "compiled": {
+        "dense": {
+          "status": "completed",
+          "warmup_ms": [
+            15528.11192162335,
+            799.8837698251009,
+            808.3851505070925
+          ],
+          "milliseconds": [
+            801.9484207034111,
+            803.4856896847486,
+            806.4155001193285,
+            799.4027305394411,
+            799.6230684220791,
+            800.4755489528179
+          ],
+          "error_vs_same_mode_eager": [
+            {
+              "max_abs": 0.09375,
+              "rmse": 0.016241680830717087,
+              "relative_rmse": 0.0151558518409729
+            },
+            {
+              "max_abs": 0.0,
+              "rmse": 0.0,
+              "relative_rmse": 0.0
+            },
+            {
+              "max_abs": 0.0,
+              "rmse": 0.0,
+              "relative_rmse": 0.0
+            },
+            {
+              "max_abs": 0.0,
+              "rmse": 0.0,
+              "relative_rmse": 0.0
+            }
+          ],
+          "compiler_after_warmup": {
+            "counters": {
+              "frames": {
+                "total": 9,
+                "ok": 8
+              },
+              "stats": {
+                "calls_captured": 1476,
+                "unique_graphs": 8
+              },
+              "aot_autograd": {
+                "total": 9,
+                "autograd_cache_miss": 1,
+                "autograd_cache_hit": 8,
+                "ok": 8
+              },
+              "inductor": {
+                "triton_bundler_load_static_autotuner": 152,
+                "async_compile_cache_miss": 336,
+                "async_compile_cache_hit": 152,
+                "pattern_matcher_count": 96,
+                "pattern_matcher_nodes": 96,
+                "extern_calls": 160,
+                "fxgraph_cache_hit": 8
+              },
+              "unimplemented": {
+                "Dynamo recompile limit exceeded\n  Explanation: Dynamo attempted to recompile the code object too many times, exceeding the recompile_limit cache size limit (currently set to 8). Excessive recompilations can degrade performance due to the compilation overhead of each recompilation.\n  Hint: To monitor recompilations, enable TORCH_LOGS=recompiles. If recompilations are expected, consider increasing torch._dynamo.config.recompile_limit to an appropriate value.\n  Hint: See https://docs.pytorch.org/docs/main/user_guide/torch_compiler/compile/programming_model.recompilation.html for tips on dealing with recompilations.\n\n  Developer debug context: Limit type: recompile_limit\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb0039.html": 1
+              }
+            },
+            "generated_kernel_count": 160
+          },
+          "compiler_after_timing": {
+            "counters": {
+              "frames": {
+                "total": 9,
+                "ok": 8
+              },
+              "stats": {
+                "calls_captured": 1476,
+                "unique_graphs": 8
+              },
+              "aot_autograd": {
+                "total": 9,
+                "autograd_cache_miss": 1,
+                "autograd_cache_hit": 8,
+                "ok": 8
+              },
+              "inductor": {
+                "triton_bundler_load_static_autotuner": 152,
+                "async_compile_cache_miss": 336,
+                "async_compile_cache_hit": 152,
+                "pattern_matcher_count": 96,
+                "pattern_matcher_nodes": 96,
+                "extern_calls": 160,
+                "fxgraph_cache_hit": 8
+              },
+              "unimplemented": {
+                "Dynamo recompile limit exceeded\n  Explanation: Dynamo attempted to recompile the code object too many times, exceeding the recompile_limit cache size limit (currently set to 8). Excessive recompilations can degrade performance due to the compilation overhead of each recompilation.\n  Hint: To monitor recompilations, enable TORCH_LOGS=recompiles. If recompilations are expected, consider increasing torch._dynamo.config.recompile_limit to an appropriate value.\n  Hint: See https://docs.pytorch.org/docs/main/user_guide/torch_compiler/compile/programming_model.recompilation.html for tips on dealing with recompilations.\n\n  Developer debug context: Limit type: recompile_limit\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb0039.html": 1
+              }
+            },
+            "generated_kernel_count": 160
+          }
+        }
+      },
+      "compiler_before_alternating_timing": {
+        "counters": {
+          "frames": {
+            "total": 9,
+            "ok": 8
+          },
+          "stats": {
+            "calls_captured": 1476,
+            "unique_graphs": 8
+          },
+          "aot_autograd": {
+            "total": 9,
+            "autograd_cache_miss": 1,
+            "autograd_cache_hit": 8,
+            "ok": 8
+          },
+          "inductor": {
+            "triton_bundler_load_static_autotuner": 152,
+            "async_compile_cache_miss": 336,
+            "async_compile_cache_hit": 152,
+            "pattern_matcher_count": 96,
+            "pattern_matcher_nodes": 96,
+            "extern_calls": 160,
+            "fxgraph_cache_hit": 8
+          },
+          "unimplemented": {
+            "Dynamo recompile limit exceeded\n  Explanation: Dynamo attempted to recompile the code object too many times, exceeding the recompile_limit cache size limit (currently set to 8). Excessive recompilations can degrade performance due to the compilation overhead of each recompilation.\n  Hint: To monitor recompilations, enable TORCH_LOGS=recompiles. If recompilations are expected, consider increasing torch._dynamo.config.recompile_limit to an appropriate value.\n  Hint: See https://docs.pytorch.org/docs/main/user_guide/torch_compiler/compile/programming_model.recompilation.html for tips on dealing with recompilations.\n\n  Developer debug context: Limit type: recompile_limit\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb0039.html": 1
+          }
+        },
+        "generated_kernel_count": 160
+      },
+      "compiler_after_alternating_timing": {
+        "counters": {
+          "frames": {
+            "total": 9,
+            "ok": 8
+          },
+          "stats": {
+            "calls_captured": 1476,
+            "unique_graphs": 8
+          },
+          "aot_autograd": {
+            "total": 9,
+            "autograd_cache_miss": 1,
+            "autograd_cache_hit": 8,
+            "ok": 8
+          },
+          "inductor": {
+            "triton_bundler_load_static_autotuner": 152,
+            "async_compile_cache_miss": 336,
+            "async_compile_cache_hit": 152,
+            "pattern_matcher_count": 96,
+            "pattern_matcher_nodes": 96,
+            "extern_calls": 160,
+            "fxgraph_cache_hit": 8
+          },
+          "unimplemented": {
+            "Dynamo recompile limit exceeded\n  Explanation: Dynamo attempted to recompile the code object too many times, exceeding the recompile_limit cache size limit (currently set to 8). Excessive recompilations can degrade performance due to the compilation overhead of each recompilation.\n  Hint: To monitor recompilations, enable TORCH_LOGS=recompiles. If recompilations are expected, consider increasing torch._dynamo.config.recompile_limit to an appropriate value.\n  Hint: See https://docs.pytorch.org/docs/main/user_guide/torch_compiler/compile/programming_model.recompilation.html for tips on dealing with recompilations.\n\n  Developer debug context: Limit type: recompile_limit\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb0039.html": 1
+          }
+        },
+        "generated_kernel_count": 160
+      }
+    },
+    {
+      "name": "homogeneous",
+      "eager": {
+        "dense": [
+          526.7464239150286,
+          548.3899060636759,
+          529.7268349677324,
+          548.2953879982233,
+          527.3841861635447,
+          542.7032727748156
+        ]
+      },
+      "compiled": {
+        "dense": {
+          "status": "completed",
+          "warmup_ms": [
+            539.3733885139227,
+            532.826866954565,
+            538.8701502233744
+          ],
+          "milliseconds": [
+            527.8680380433798,
+            542.2736871987581,
+            526.1849295347929,
+            539.0899628400803,
+            533.7287429720163,
+            540.9955233335495
+          ],
+          "error_vs_same_mode_eager": [
+            {
+              "max_abs": 0.0,
+              "rmse": 0.0,
+              "relative_rmse": 0.0
+            },
+            {
+              "max_abs": 0.0,
+              "rmse": 0.0,
+              "relative_rmse": 0.0
+            },
+            {
+              "max_abs": 0.0,
+              "rmse": 0.0,
+              "relative_rmse": 0.0
+            },
+            {
+              "max_abs": 0.0,
+              "rmse": 0.0,
+              "relative_rmse": 0.0
+            }
+          ],
+          "compiler_after_warmup": {
+            "counters": {
+              "frames": {
+                "total": 9,
+                "ok": 8
+              },
+              "stats": {
+                "calls_captured": 1476,
+                "unique_graphs": 8
+              },
+              "aot_autograd": {
+                "total": 9,
+                "autograd_cache_miss": 1,
+                "autograd_cache_hit": 8,
+                "ok": 8
+              },
+              "inductor": {
+                "triton_bundler_load_static_autotuner": 152,
+                "async_compile_cache_miss": 336,
+                "async_compile_cache_hit": 152,
+                "pattern_matcher_count": 96,
+                "pattern_matcher_nodes": 96,
+                "extern_calls": 160,
+                "fxgraph_cache_hit": 8
+              },
+              "unimplemented": {
+                "Dynamo recompile limit exceeded\n  Explanation: Dynamo attempted to recompile the code object too many times, exceeding the recompile_limit cache size limit (currently set to 8). Excessive recompilations can degrade performance due to the compilation overhead of each recompilation.\n  Hint: To monitor recompilations, enable TORCH_LOGS=recompiles. If recompilations are expected, consider increasing torch._dynamo.config.recompile_limit to an appropriate value.\n  Hint: See https://docs.pytorch.org/docs/main/user_guide/torch_compiler/compile/programming_model.recompilation.html for tips on dealing with recompilations.\n\n  Developer debug context: Limit type: recompile_limit\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb0039.html": 1
+              }
+            },
+            "generated_kernel_count": 160
+          },
+          "compiler_after_timing": {
+            "counters": {
+              "frames": {
+                "total": 9,
+                "ok": 8
+              },
+              "stats": {
+                "calls_captured": 1476,
+                "unique_graphs": 8
+              },
+              "aot_autograd": {
+                "total": 9,
+                "autograd_cache_miss": 1,
+                "autograd_cache_hit": 8,
+                "ok": 8
+              },
+              "inductor": {
+                "triton_bundler_load_static_autotuner": 152,
+                "async_compile_cache_miss": 336,
+                "async_compile_cache_hit": 152,
+                "pattern_matcher_count": 96,
+                "pattern_matcher_nodes": 96,
+                "extern_calls": 160,
+                "fxgraph_cache_hit": 8
+              },
+              "unimplemented": {
+                "Dynamo recompile limit exceeded\n  Explanation: Dynamo attempted to recompile the code object too many times, exceeding the recompile_limit cache size limit (currently set to 8). Excessive recompilations can degrade performance due to the compilation overhead of each recompilation.\n  Hint: To monitor recompilations, enable TORCH_LOGS=recompiles. If recompilations are expected, consider increasing torch._dynamo.config.recompile_limit to an appropriate value.\n  Hint: See https://docs.pytorch.org/docs/main/user_guide/torch_compiler/compile/programming_model.recompilation.html for tips on dealing with recompilations.\n\n  Developer debug context: Limit type: recompile_limit\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb0039.html": 1
+              }
+            },
+            "generated_kernel_count": 160
+          }
+        }
+      },
+      "compiler_before_alternating_timing": {
+        "counters": {
+          "frames": {
+            "total": 9,
+            "ok": 8
+          },
+          "stats": {
+            "calls_captured": 1476,
+            "unique_graphs": 8
+          },
+          "aot_autograd": {
+            "total": 9,
+            "autograd_cache_miss": 1,
+            "autograd_cache_hit": 8,
+            "ok": 8
+          },
+          "inductor": {
+            "triton_bundler_load_static_autotuner": 152,
+            "async_compile_cache_miss": 336,
+            "async_compile_cache_hit": 152,
+            "pattern_matcher_count": 96,
+            "pattern_matcher_nodes": 96,
+            "extern_calls": 160,
+            "fxgraph_cache_hit": 8
+          },
+          "unimplemented": {
+            "Dynamo recompile limit exceeded\n  Explanation: Dynamo attempted to recompile the code object too many times, exceeding the recompile_limit cache size limit (currently set to 8). Excessive recompilations can degrade performance due to the compilation overhead of each recompilation.\n  Hint: To monitor recompilations, enable TORCH_LOGS=recompiles. If recompilations are expected, consider increasing torch._dynamo.config.recompile_limit to an appropriate value.\n  Hint: See https://docs.pytorch.org/docs/main/user_guide/torch_compiler/compile/programming_model.recompilation.html for tips on dealing with recompilations.\n\n  Developer debug context: Limit type: recompile_limit\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb0039.html": 1
+          }
+        },
+        "generated_kernel_count": 160
+      },
+      "compiler_after_alternating_timing": {
+        "counters": {
+          "frames": {
+            "total": 9,
+            "ok": 8
+          },
+          "stats": {
+            "calls_captured": 1476,
+            "unique_graphs": 8
+          },
+          "aot_autograd": {
+            "total": 9,
+            "autograd_cache_miss": 1,
+            "autograd_cache_hit": 8,
+            "ok": 8
+          },
+          "inductor": {
+            "triton_bundler_load_static_autotuner": 152,
+            "async_compile_cache_miss": 336,
+            "async_compile_cache_hit": 152,
+            "pattern_matcher_count": 96,
+            "pattern_matcher_nodes": 96,
+            "extern_calls": 160,
+            "fxgraph_cache_hit": 8
+          },
+          "unimplemented": {
+            "Dynamo recompile limit exceeded\n  Explanation: Dynamo attempted to recompile the code object too many times, exceeding the recompile_limit cache size limit (currently set to 8). Excessive recompilations can degrade performance due to the compilation overhead of each recompilation.\n  Hint: To monitor recompilations, enable TORCH_LOGS=recompiles. If recompilations are expected, consider increasing torch._dynamo.config.recompile_limit to an appropriate value.\n  Hint: See https://docs.pytorch.org/docs/main/user_guide/torch_compiler/compile/programming_model.recompilation.html for tips on dealing with recompilations.\n\n  Developer debug context: Limit type: recompile_limit\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb0039.html": 1
+          }
+        },
+        "generated_kernel_count": 160
+      }
+    }
+  ],
+  "mixfusion_hooks_mounted": false,
+  "production_denoise_graph": {
+    "requested": true,
+    "pipeline_has_runner": false,
+    "engaged": false
+  },
+  "compile_options": {
+    "dynamic": true,
+    "backend": "inductor",
+    "triton.cudagraphs": false,
+    "helper": "vllm_omni.diffusion.compile.regionally_compile"
+  },
+  "completed": true
+}

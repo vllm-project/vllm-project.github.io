@@ -183,3 +183,133 @@ gate. The stable-layout plan audit hit on 12/12 calls per workload and all
 80 homogeneous trajectory forwards. Profiler ranges observed no plan builds
 after warmup. Moving synchronization before cache validation moved most of
 the long second-branch host wait outside `pack_inputs`; it did not remove work.
+
+## Extended experiments, 2026-12-07
+
+The [protocol](extended-protocol.md) fixes prompts, seeds, comparisons and
+interpretation before each experiment. Use the same pinned source, checkpoint
+and runtime above. Put these harness files together; keep the source checkout
+first on `PYTHONPATH`. Run one process per mode, inside a GPU reservation:
+
+```bash
+for mode in quality localize attention projection turnover compile compile_dense compile_mixfusion; do
+  python /path/to/reproduce/model_probe.py --model /path/to/Qwen-Image \
+    --output "results/$mode" --steps 20 --repeats 6 --extended "$mode"
+done
+```
+
+Each process writes `model-results.json` under its output directory. The
+published files are renamed for the mode: [quality](quality-results.json),
+[localize](localize-results.json), [attention](attention-results.json),
+[projection](projection-results.json), [turnover](turnover-results.json),
+[compile](compile-results.json), [compile_dense](compile-dense-results.json),
+and [compile_mixfusion](compile-mixfusion-results.json). All completed with
+exit 0; this denotes complete data collection, not quality or compiler success.
+
+The quality suite adds 32 images per mode: eight prompts, two seed bases and
+two layouts. Each four-image group uses seed `base + sample_index`; prompt
+groups are 0–3 and 4–7. Independent state/scheduler clones share encoded inputs
+and latent hashes. The unchanged 25 dB gate passes 14/16 mixed and 13/16
+homogeneous MixFusion comparisons. Dense singleton versus batch-4 passes
+15/16 homogeneous cases. SSIM is descriptive, computed on float RGB with an
+11×11 Gaussian window, sigma 1.5, K1=.01, K2=.03, and valid windows; no SSIM
+acceptance gate is introduced.
+
+Localization records both CFG branches of all 60 blocks at the first step.
+The teacher-forced intervention substitutes dense image/text inputs at each
+packed block. Its `image_input_error` is sampled **before** substitution;
+use block-output errors for the same-input comparison. Attention replays
+compare valid Q/K/V, identical-input dense/varlen FlashAttention, and FP32
+math SDPA. Projection replays retain input strides or make both tensors
+contiguous. Positive-branch matched-QK attention values agree exactly, but
+original-stride projection outputs differ; contiguous replay makes those
+local outputs equal. This is not an end-to-end correction.
+
+The cache experiment covers nine transitions × three repetitions × two
+synchronization settings. Same-layout value replacement hits both CFG plans;
+changing only positive text lengths invalidates that branch. Removing,
+restoring and reordering members may rebuild; returning to an earlier layout
+does not retrieve a multi-layout cache. Presynchronized host medians are
+0.125 ms/hit, 0.951 ms/miss and 0.852 ms/actual build.
+
+Compilation uses the production regional helper and records actual counters.
+All attempts reach the default per-code-object recompile limit; generated
+kernels do not establish fully compiled execution. The exact guard and
+unsupported-graph warnings are retained in [compile-diagnostics.txt](compile-diagnostics.txt).
+`compile_dense` removes
+MixFusion callbacks but leaves HookRegistry forward wrappers, so it is not a
+pristine hook-free control. `environment.eager=true` describes initial model
+construction; the compile helper and counters describe the later intervention.
+Production graph configuration installs no Qwen-Image denoise graph runner.
+
+## HTTP replay and independent scheduling trace
+
+Use an exclusive GPU reservation and the same pinned runtime:
+
+```bash
+python /path/to/reproduce/serving_probe.py --model /path/to/Qwen-Image \
+  --output serving-profiled
+python /path/to/reproduce/serving_probe.py --model /path/to/Qwen-Image \
+  --output serving-unprofiled --without-pipeline-profiler
+python /path/to/reproduce/serving_probe.py --model /path/to/Qwen-Image \
+  --output serving-trace --trace-only
+```
+
+The harness launches loopback-only child servers and terminates its own process
+groups in `finally`. Both main datasets replay 32 requests per leg: dense then
+MixFusion in round 1, reversed in round 2, restarting the server each time.
+Each leg has four excluded two-step warmups. Both modes use TP1, cap 4,
+concurrency 4, BF16/FlashAttention, eager step execution, true CFG4, seeds
+6711+i, and shuffle 42. E2E starts after acquiring the client semaphore and
+ends after reading/parsing the response; client wait is recorded separately.
+Throughput is 32 divided by the whole measured replay window. Percentiles
+use linear interpolation. This is a closed-loop replay: the next queued
+request dispatches when a concurrency slot becomes available, not according
+to a fixed external arrival process. These two replays do not establish
+traffic SLOs. Profiling and unprofiled replays used separate single-GPU
+reservations; each mode pair ran on the same reserved device, with the same
+reported GPU type. Neither reservation provided exclusive use of the host CPU.
+
+`image_metadata[].stage_durations` holds metrics (the response-root `metrics`
+field is null). Module durations are **seconds**; `queue_wait_ms` and
+`stage_0_gen_ms` are **milliseconds**. `queue_wait_ms` measures orchestrator
+enqueue-to-handling time, not diffusion scheduler admission. Each batch's
+denoise duration is credited to every member; summing requests double-counts
+shared execution. These values are not an additive device-utilization profile.
+`peak_memory_mb` is peak **reserved** memory in MiB; divide by 1024 for GiB.
+It includes the caching allocator and is distinct from the earlier allocated
+memory experiment. The pipeline profiler synchronizes around modules; use
+the unprofiled dataset for the serving-throughput comparison.
+
+The opt-in `observer/sitecustomize.py` is applied only to trace child servers.
+It wraps scheduler and adapter entry points without editing engine files.
+The trace has three requests per resolution, 12 per leg. Match measured HTTP
+IDs to engine IDs, exclude startup/warmups, and associate plan calls with the
+preceding schedule event in the same process. All 300 requested denoising
+steps per mode are covered: 245 dense executions versus 93 packed; 77 packed
+executions mix resolutions. Eleven of twelve packed requests join older
+requests mid-flight. Plans hit 142/186 calls (76.3%), with 44 rebuilds; these
+counts describe this finite trace, not a production hit-rate estimate.
+
+Published data: [profiled replay](serving-results.json),
+[unprofiled replay](serving-unprofiled-results.json),
+[trace responses](serving-trace/serving-results.json),
+[profiled/trace summary](serving-summary.json), and
+[unprofiled summary](serving-unprofiled-summary.json). Raw scheduler/plan JSONL
+files live under `serving-trace/*-trace/`. The initial HTTP attempt was stopped
+after discovering that it omitted per-image metadata; partial attempts are
+excluded. The corrected profiled replay and unprofiled replay retain all legs.
+
+Recompute summaries and check the published evidence without a GPU:
+
+```bash
+python serving_summary.py --serving serving-results.json --trace serving-trace \
+  --output serving-summary.json
+python serving_summary.py --serving serving-unprofiled-results.json \
+  --output serving-unprofiled-summary.json
+python check_extended_results.py
+```
+
+With NumPy and Matplotlib installed, `python plot_extended_results.py` and
+`python plot_serving_results.py` regenerate the two supplemental SVG/PNG
+figures from these files, with no GPU or model required.

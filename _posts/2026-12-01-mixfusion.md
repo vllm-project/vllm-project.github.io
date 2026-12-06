@@ -22,7 +22,7 @@ The design combines three pieces:
 - **Explicit sample boundaries:** attention includes every chunk of the same image and excludes other samples.
 - **Coordinated admission and execution:** the host checks the whole batch's chunk constraints; the worker validates actual inputs before constructing the layout.
 
-This article presents the design and an interim evaluation of Qwen-Image text-to-image support in [PR #6711](https://github.com/vllm-project/vllm-omni/pull/6711), at head [`f56cd71`](https://github.com/vllm-project/vllm-omni/tree/f56cd7103dfbded4c39e1ffb5404b484fed376fa), merged as [`24e8572`](https://github.com/vllm-project/vllm-omni/commit/24e85728aa75083ad31009cf25544ea6462c0aec). It explains the representation choices and framework abstractions, then tests layout semantics, chunk-size sensitivity, pretrained model execution, and image quality. Fresh experiments show a mixed-workload benefit alongside unresolved quality cases; historical serving measurements provide a separate view of throughput and tails.
+This article presents the design and an interim evaluation of Qwen-Image text-to-image support in [PR #6711](https://github.com/vllm-project/vllm-omni/pull/6711), at head [`f56cd71`](https://github.com/vllm-project/vllm-omni/tree/f56cd7103dfbded4c39e1ffb5404b484fed376fa), merged as [`24e8572`](https://github.com/vllm-project/vllm-omni/commit/24e85728aa75083ad31009cf25544ea6462c0aec). It explains the representation choices and framework abstractions, then tests layout semantics, chunk-size sensitivity, model execution, real HTTP serving, and image quality. The experiments expose both the batching opportunity and its costs: shorter admission waits can coexist with longer shared execution, and correct layout semantics do not guarantee numerical agreement through a full generation trajectory.
 
 ## Configuration
 
@@ -264,7 +264,11 @@ To measure attention on both sides, a [supplemental run](/assets/figures/mixfusi
 
 These ranges overlap and must not be added. Together they support a narrower explanation: eager batching consolidates module/launch work, while packed attention adds device work in this setup. The net wall-time result depends on both. The supplemental uninstrumented medians were 796.2 → 692.3 ms for mixed grids and 546.0 → 553.7 ms for homogeneous grids, consistent in direction with the original measurements.
 
-All reported performance measurements are eager. CUDA graphs or `torch.compile` could reduce dispatch costs in the dense control and change the relative benefit, but we did not measure those configurations. The eager gain should not be extrapolated to them.
+### Compilation and graph coverage
+
+We also exercised the production regional-compilation helper with Inductor, dynamic shapes, and Inductor CUDA graphs disabled. Compilation generated kernels, but the attempt reached Dynamo's default recompile limit of eight; the reported guard involved the identity of an `img_mod.forward` hook wrapper. A fresh packed-only process captured 20 graph fragments, also recorded graph breaks, and reached the same per-code-object limit. The [raw compiler counters and timings](/assets/figures/mixfusion/reproduce/compile-mixfusion-results.json) make this fallback visible. These measurements do not establish performance under complete compiled execution, so they are excluded from the speedup table. At this revision, capability-based model loading mounts the hooks even when requests retain dense admission.
+
+The production `diffusion_use_graph=True` check reports that `QwenImagePipeline` does not support denoise graphs and runs eager; no graph runner is installed. Thus CUDA graph replay is not an available comparison through that configuration at this snapshot. Both outcomes are deployment constraints, not evidence that compilation or graphs would preserve the eager gain.
 
 ### Does plan reuse still cost 93 ms?
 
@@ -272,7 +276,9 @@ The supplemental profile recorded 92.9 ms of inclusive CPU time across two mixed
 
 The source still executes `mask.sum(dim=1).tolist()` before comparing the cache key. Reading those GPU-derived lengths on the CPU can wait for previously queued work, including the preceding CFG branch. We tested that explanation by synchronizing immediately before `pack_inputs` in three paired probes. Mixed-workload cache-hit calls then took **0.09–0.21 ms** each on the host; the second branch's preceding synchronization absorbed **92.5–111.0 ms** instead. Without that synchronization, the second cache-hit call took 92.4–98.7 ms. Homogeneous probes showed the same pattern: 0.10–0.18 ms after synchronization, with 74.7–79.1 ms waiting before the second call.
 
-This diagnostic moves the wait; it does not remove GPU work or demonstrate a speedup. It explains why the inclusive range is not a plan-construction cost. Requests entering or leaving the batch can still change the cache key and trigger a rebuild. We have not measured rebuild frequency or its serving impact under such batch turnover.
+This diagnostic moves the wait; it does not remove GPU work or demonstrate a speedup. It explains why the inclusive range is not a plan-construction cost.
+
+A separate [changing-layout experiment](/assets/figures/mixfusion/reproduce/turnover-results.json) repeated nine transitions three times, with and without synchronization before cache validation. Replacing tensor values at the same layout reused both CFG plans. Changing one positive prompt's real length rebuilt only its branch; removing or restoring a request rebuilt both. Swapping equal image-length requests still rebuilt the positive plan when their ordered text lengths differed. Returning to an earlier layout rebuilt it too: the cache retains the last layout per CFG branch, not a collection of previous batches. With preceding GPU work synchronized, median host time was **0.13 ms for a cache hit and 0.95 ms for a miss**, including a median 0.85 ms in the actual builder. These controlled transitions measure construction cost without assuming a production cache-hit rate.
 
 ### Is the largest exact chunk always faster?
 
@@ -286,7 +292,48 @@ We held pretrained DiT weights, synthetic latents, text tensors, and full sample
 
 All three layouts produced identical output tensors for these fixed inputs. Their timing ranges overlap, and the medians differ by less than 0.4%. This experiment supports the semantic role of chunking and does **not** demonstrate that the largest divisor is the fastest kernel shape. GCD remains a simple way to minimize rows without padding; it is not an autotuning result. An optimized flat implementation would need its own implementation and benchmark before claiming a performance comparison.
 
-## Reported serving measurements
+## Fresh serving measurements
+
+We extended the experiment to the actual HTTP path at `f56cd71`, using the same checkpoint and runtime, TP=1, batch cap four and client concurrency four in both modes. Each leg replays 32 requests: five at 512²/20 steps, ten at 768²/20, fourteen at 1024²/25, and three at 1536²/35. The request order is shuffled with seed 42; image seeds are 6711+i. We restart the server before every leg, exclude four two-step warmups, and reverse the mode order in the second round. E2E starts at HTTP dispatch, excluding the separately recorded client semaphore wait. Throughput divides completed requests by the whole replay window.
+
+The [unprofiled replay](/assets/figures/mixfusion/reproduce/serving-unprofiled-results.json) completed **128/128 measured requests**, each returning one image. Values below are **dense → MixFusion**. Percentiles use linear interpolation over each leg's 32 responses.
+
+| Unprofiled HTTP replay | Throughput, requests/s | E2E P50, seconds | E2E P99, seconds |
+| --- | --- | --- | --- |
+| Round 1 | 0.1519 → 0.1620 | 22.90 → 21.30 | 51.78 → 49.77 |
+| Round 2 | 0.1532 → 0.1622 | 22.74 → 21.26 | 51.65 → 49.73 |
+
+Throughput increased by 5.9–6.6% in these two replays. The resolution-specific medians reveal the tradeoff: 512² requests changed from 29.9–30.3 s to 20.5–20.6 s, while 1536² requests changed from 40.5–40.7 s to 49.5–49.6 s. Figure 4 retains both rounds for every resolution. There are only three 1536² requests per leg, so neither their tails nor the aggregate P99 establish an SLO. This is a finite, closed-loop replay; its queue dispatches a new request when one of the four concurrency slots becomes available.
+
+![Unprofiled HTTP median latency by resolution and batch-size frequencies in a separate instrumented scheduler trace.](/assets/figures/mixfusion/fresh-serving.svg)
+
+*Figure 4. Left: unprofiled HTTP measurements, with one point per resolution and round. Right: batch sizes from the independent twelve-request trace described below. The panels use different experiments; execution counts are not time-weighted.*
+
+### What the stage measurements mean
+
+A separate [profiled replay](/assets/figures/mixfusion/reproduce/serving-results.json) completed all 128 measured requests. Its throughput was 0.1533 → 0.1623 requests/s in round 1 and 0.1509 → 0.1623 in round 2. The pipeline profiler synchronizes the device around module boundaries, so we keep this diagnostic separate from the unprofiled serving comparison.
+
+Across its two rounds, median prompt-encoder time was 43–52 ms for dense and 33–34 ms for MixFusion; median VAE decode was about 71–72 ms in both modes. Median denoise time credited to a request increased from 6.16–6.18 s to 19.80–19.87 s, even while aggregate throughput increased. The reason is metric ownership: each member is credited with the full duration of every shared step, and a small image may now execute alongside a large image. Summing those per-request durations would count shared work multiple times. Peak reserved memory was 64.11 → 64.34 GiB; this includes allocator reservation and is distinct from the earlier allocated-memory measurements.
+
+The response's `queue_wait_ms` is orchestrator enqueue-to-handling time, with medians below 0.4 ms here. It does **not** measure time waiting for diffusion-batch admission. We collected that boundary directly in the following trace.
+
+### Does the scheduler actually form mixed batches?
+
+An independent, instrumented replay uses three requests per resolution, twelve per mode, with the same concurrency and cap. An opt-in observer records every scheduled step and plan-cache lookup. Matching engine IDs to the measured HTTP responses excludes initialization and warmups. Both modes complete all twelve images and all **300 requested denoising steps**.
+
+| Observed in the twelve-request trace | Dense | MixFusion |
+| --- | --- | --- |
+| Batch executions | 245 | 93 |
+| Mean requests per execution, not time-weighted | 1.22 | 3.23 |
+| Executions containing different resolutions | 0 | 77 |
+| Scheduler admission wait, median / maximum | 14.33 / 53.08 s | 0.63 / 1.30 s |
+| New requests joining older, in-flight requests | 0/12 | 11/12 |
+
+The dense trace has waiting requests on 211 scheduling passes; the packed trace has none after admission. This workload makes compatible mixed batches in practice, and the observed mid-flight admissions confirm that Qwen-Image's default permits mixed step phases. The shorter queue wait does not guarantee a shorter execution trajectory for every image: larger shared steps can offset some of the admission benefit.
+
+Batch turnover also changes the plan-cache picture. The packed trace hits **142 of 186 CFG plan lookups (76.3%)**, with 44 rebuilds, compared with perfect reuse in the fixed-layout probe. The [raw traces and summary](/assets/figures/mixfusion/reproduce/serving-summary.json) expose the actual memberships and per-request waits. These counts explain this finite replay; they neither establish a production cache-hit rate nor identify the cause of the older A100 tail-latency results below.
+
+## Earlier reported serving measurements
 
 Larger compatible batches may improve utilization in token-wise operations and amortize dispatch overhead. The opportunity is greatest when resolution matching would otherwise produce small batches.
 
@@ -309,7 +356,7 @@ Values below are **MixFusion disabled → enabled**. Throughput is successful re
 
 ![PR-reported A100 throughput and P99 latency for MixFusion disabled and enabled at TP=2 and TP=4, with two rounds each.](/assets/figures/mixfusion/a100-toggle.svg)
 
-*Figure 4. Reported results from PR #6711 at test snapshot `4739d95`, with batch cap eight in both modes and the same evaluation shim. These are the table's reported measurements, not new runs for this article.*
+*Figure 5. Reported results from PR #6711 at test snapshot `4739d95`, with batch cap eight in both modes and the same evaluation shim. These are the table's reported measurements, not new runs for this article.*
 
 The displayed values imply throughput gains of approximately 8.9% at TP=2 and 19.3–20.0% at TP=4, alongside lower median latency. **P99 increased in all four comparisons.** Higher throughput therefore did not translate into uniformly lower request latency. Possible contributors are longer shared steps when large images join small ones, long trajectories occupying batch slots, and FIFO blocking when a candidate fails compatibility or chunk constraints. The workload includes six 1536² requests with 35 steps. These are hypotheses, not attribution established by this aggregate table: per-resolution latency and admission traces are needed to test them. The step-phase check alone is not evidence for a cause, especially with mixed phases enabled. The two rounds replay the same workload and are not independent traffic samples.
 
@@ -347,7 +394,7 @@ PSNR below is computed on decoded float32 RGB mapped to [0,1] and clamped, befor
 
 ![Dense and MixFusion images for a passing mixed-resolution example and a below-threshold homogeneous example, with amplified difference panels.](/assets/figures/mixfusion/quality-pairs.png)
 
-*Figure 5. Sample 0 from each workload. Each row has the same prompt and initial noise in both modes. Difference panels show absolute RGB differences multiplied by four for visibility; they are not the images used to compute PSNR.*
+*Figure 6. Sample 0 from each workload. Each row has the same prompt and initial noise in both modes. Difference panels show absolute RGB differences multiplied by four for visibility; they are not the images used to compute PSNR.*
 
 ### How much difference does dense batching itself introduce?
 
@@ -363,7 +410,31 @@ The [supplemental control experiment](/assets/figures/mixfusion/reproduce/review
 
 The repeat trajectories had zero prediction and latent error at every step. Changing dense batch size did introduce differences: first-step prediction relative RMSE was 1.10–3.05%, compared with 1.25–2.74% for MixFusion versus dense batch-4. Per sample, MixFusion's first-step error was 0.90–1.22 times the dense batch-size control. This ratio is descriptive, not an acceptance threshold. Similar first-step error magnitudes do not guarantee similar final images: after 20 steps, the dense batch-size control had 4.60–9.34% final latent error, versus 5.63–22.29% for MixFusion.
 
-**The dense batch-size baseline passes all four image gates; MixFusion still passes only two.** These results do not support dismissing the failures as unavoidable run-to-run noise or declaring the 25 dB gate incapable of distinguishing the paths on these inputs. The matched QK/RoPE diagnostic changes the pattern but leaves one failure. A broader suite and layer-level localization are still needed to identify the source and its perceptual significance. Visual resemblance in Figure 5 does not settle that diagnosis; we have not selected a replacement SSIM/LPIPS threshold after observing these images.
+**On these initial four images, the dense batch-size baseline passes all four gates; MixFusion passes only two.** This does not support dismissing the failures as run-to-run noise. It also does not establish how often either path will fail across different prompts and seeds, which motivates the expanded experiment below.
+
+### Extending the prompt and seed coverage
+
+Before execution, we fixed an [additional protocol](/assets/figures/mixfusion/reproduce/extended-protocol.md): eight prompts, two seed sets, and the same two four-image layouts, for **32 additional images per mode**. Prompts cover objects, animals, landscapes, architecture, a market, and a storefront with text. Each dense, singleton, and MixFusion trajectory starts from an independent clone of the same encoded state and runs 20 steps. The 25 dB gate remains unchanged. SSIM uses float RGB and an 11×11 Gaussian window; it is a descriptive measure, with no new acceptance threshold.
+
+| Additional comparison | At least 25 dB | PSNR, minimum / median | SSIM, minimum / median |
+| --- | --- | --- | --- |
+| Mixed grids: MixFusion versus dense | 14/16 | 22.15 / 30.11 dB | 0.820 / 0.958 |
+| Four 768²: MixFusion versus dense batch-4 | 13/16 | 17.28 / 31.09 dB | 0.747 / 0.973 |
+| Four 768²: dense singletons versus batch-4 | 15/16 | 16.63 / 30.50 dB | 0.684 / 0.969 |
+
+For mixed grids, dense already runs four singleton groups, and those two controls are exactly equal. In the homogeneous workload, one storefront/seed case fails both the MixFusion comparison and the dense batch-size control; the other two MixFusion failures have passing dense controls. The [per-image results](/assets/figures/mixfusion/reproduce/quality-results.json) retain all comparisons. The initial four-image result therefore does not generalize to a claim that dense batch changes always pass. Equally, the additional baseline failure does not excuse the other MixFusion failures. Numerical sensitivity depends on the prompt, seed, layout, and trajectory; a PSNR difference alone does not identify which generated image is better.
+
+![Additional image PSNR distributions and first-step block errors with natural packed inputs or dense inputs supplied at every block.](/assets/figures/mixfusion/extended-validation.svg)
+
+*Figure 7. Left: all additional samples and the unchanged historical gate. Right: image-stream error against dense at each block of the first denoising step; lines show medians and bands show the range across four images and two CFG branches. Supplying dense inputs to each block is a diagnostic intervention, not a deployment mode.*
+
+### Locating the first numerical differences
+
+We instrumented all 60 blocks on the original four homogeneous inputs. The first block's inputs, modulation, normalization, and image/text QKV projections are identical. The first differences appear inside joint attention. Supplying each packed block with the corresponding dense image/text inputs substantially reduces later block-output differences, showing that the natural comparison includes propagated differences as well as local ones. Figure 7 reports relative error at each boundary; changes in the reference tensor's scale mean that the curve need not grow monotonically.
+
+Two [boundary replays](/assets/figures/mixfusion/reproduce/attention-results.json) make the diagnosis more specific. With matched QK/RoPE paths, the first block's valid Q/K/V tensors are identical. Feeding identical Q/K/V to dense and varlen FlashAttention gives identical positive-branch outputs, while negative-branch outputs differ by about 0.10% relative RMSE. Both have roughly 0.20–0.23% error against the same FP32 math-SDPA reference. This locates a kernel-route contribution without establishing that either BF16 route is a faulty implementation.
+
+The [output-projection replay](/assets/figures/mixfusion/reproduce/projection-results.json) identifies another contribution. In the matched positive branch, attention output values are identical, but dense image slices have stride `[7151616, 3072, 1]`, including the gap occupied by text tokens; restored packed images have contiguous stride `[7077888, 3072, 1]`. The image projection outputs differ by 0.278–0.281% relative RMSE. Replaying the same projections with both inputs contiguous makes that difference zero; the text projection shows the same effect. Layout-sensitive floating-point execution therefore contributes even after attention values agree. This local intervention is not an end-to-end fix, and we do not infer final quality acceptance from it.
 
 ### Earlier image-quality evidence
 
@@ -373,7 +444,7 @@ Earlier image comparisons reported in the PR used eager BF16, four seeded reques
 
 However, a [later review of snapshot `4739d95`](https://github.com/vllm-project/vllm-omni/pull/6711#issuecomment-6816991604) records a FlashAttention parity result of **24.4645 dB**, below the same 25 dB gate. Its homogeneous main baseline was also below that gate at **24.1403 dB**. These historical results motivate a controlled dense-versus-dense baseline at the final head; their different snapshots and comparison details prevent treating them as that baseline. Earlier passing cases do not supersede later failures.
 
-The fresh checks above control each sample's initial noise, conditioning, and scheduler state through an internal entry point; public user-supplied latents are excluded from the packed request path. They add evidence at the final PR head but do not supersede older experiments with different inputs and snapshots. A broader prompt/seed suite, backend-matched numerical localization, and end-to-end measurements of queueing and per-resolution tails remain open, with tolerances and their rationale to be stated explicitly.
+The fresh checks control each sample's initial noise, conditioning, and scheduler state through an internal entry point; public user-supplied latents remain excluded from packed admission. They add evidence at the final PR head without superseding experiments with different inputs and snapshots. Forty paired images across the initial and expanded suites are still not a production quality-acceptance policy.
 
 ## Scope and next steps
 
@@ -388,7 +459,7 @@ The [request admission](https://github.com/vllm-project/vllm-omni/blob/f56cd7103
 | Configuration conflicts | Service-level MixFusion conflicts with `diffusion_kv_mode=paged_scheduler` and is rejected for unsupported pipelines |
 | Batch compatibility | Other compatibility fields and step-phase scheduling rules remain in force |
 
-The immediate evaluation gaps are a broader prompt/seed quality suite with an acceptance policy justified in advance, layer-level numerical localization, compiled/graph execution, and per-resolution serving tails. A homogeneous dense fast path and cheaper cache validation are candidate optimizations. More models, input types, and parallelism combinations require separate validation. Admission traces should distinguish requests that remain dense, candidates delayed by chunk or step-phase constraints, and attention routes that create additional groups.
+The experiments identify concrete next steps: a stable numerical policy across attention and projection layouts, compilation that avoids repeated fallback, and quality acceptance on a larger representative workload with tolerances justified in advance. A homogeneous dense fast path and cheaper cache validation are candidate optimizations. More models, input types, and parallelism combinations require separate validation. Serving improvements must also be judged by resolution-specific latency, not aggregate throughput alone.
 
 ## Related work
 

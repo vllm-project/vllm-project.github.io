@@ -1,0 +1,5589 @@
+{
+  "source_sha": "f56cd7103dfbded4c39e1ffb5404b484fed376fa",
+  "batch_cap": 4,
+  "client_concurrency": 4,
+  "pipeline_profiler": false,
+  "workload": [
+    {
+      "height": 1024,
+      "width": 1024,
+      "num_inference_steps": 25,
+      "index": 0,
+      "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+      "seed": 6711
+    },
+    {
+      "height": 768,
+      "width": 768,
+      "num_inference_steps": 20,
+      "index": 1,
+      "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+      "seed": 6712
+    },
+    {
+      "height": 768,
+      "width": 768,
+      "num_inference_steps": 20,
+      "index": 2,
+      "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+      "seed": 6713
+    },
+    {
+      "height": 1024,
+      "width": 1024,
+      "num_inference_steps": 25,
+      "index": 3,
+      "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+      "seed": 6714
+    },
+    {
+      "height": 1024,
+      "width": 1024,
+      "num_inference_steps": 25,
+      "index": 4,
+      "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+      "seed": 6715
+    },
+    {
+      "height": 768,
+      "width": 768,
+      "num_inference_steps": 20,
+      "index": 5,
+      "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+      "seed": 6716
+    },
+    {
+      "height": 1024,
+      "width": 1024,
+      "num_inference_steps": 25,
+      "index": 6,
+      "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+      "seed": 6717
+    },
+    {
+      "height": 768,
+      "width": 768,
+      "num_inference_steps": 20,
+      "index": 7,
+      "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+      "seed": 6718
+    },
+    {
+      "height": 1024,
+      "width": 1024,
+      "num_inference_steps": 25,
+      "index": 8,
+      "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+      "seed": 6719
+    },
+    {
+      "height": 768,
+      "width": 768,
+      "num_inference_steps": 20,
+      "index": 9,
+      "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+      "seed": 6720
+    },
+    {
+      "height": 1024,
+      "width": 1024,
+      "num_inference_steps": 25,
+      "index": 10,
+      "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+      "seed": 6721
+    },
+    {
+      "height": 768,
+      "width": 768,
+      "num_inference_steps": 20,
+      "index": 11,
+      "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+      "seed": 6722
+    },
+    {
+      "height": 1024,
+      "width": 1024,
+      "num_inference_steps": 25,
+      "index": 12,
+      "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+      "seed": 6723
+    },
+    {
+      "height": 768,
+      "width": 768,
+      "num_inference_steps": 20,
+      "index": 13,
+      "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+      "seed": 6724
+    },
+    {
+      "height": 1024,
+      "width": 1024,
+      "num_inference_steps": 25,
+      "index": 14,
+      "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+      "seed": 6725
+    },
+    {
+      "height": 1024,
+      "width": 1024,
+      "num_inference_steps": 25,
+      "index": 15,
+      "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+      "seed": 6726
+    },
+    {
+      "height": 1536,
+      "width": 1536,
+      "num_inference_steps": 35,
+      "index": 16,
+      "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+      "seed": 6727
+    },
+    {
+      "height": 512,
+      "width": 512,
+      "num_inference_steps": 20,
+      "index": 17,
+      "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+      "seed": 6728
+    },
+    {
+      "height": 768,
+      "width": 768,
+      "num_inference_steps": 20,
+      "index": 18,
+      "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+      "seed": 6729
+    },
+    {
+      "height": 1024,
+      "width": 1024,
+      "num_inference_steps": 25,
+      "index": 19,
+      "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+      "seed": 6730
+    },
+    {
+      "height": 512,
+      "width": 512,
+      "num_inference_steps": 20,
+      "index": 20,
+      "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+      "seed": 6731
+    },
+    {
+      "height": 1024,
+      "width": 1024,
+      "num_inference_steps": 25,
+      "index": 21,
+      "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+      "seed": 6732
+    },
+    {
+      "height": 1024,
+      "width": 1024,
+      "num_inference_steps": 25,
+      "index": 22,
+      "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+      "seed": 6733
+    },
+    {
+      "height": 512,
+      "width": 512,
+      "num_inference_steps": 20,
+      "index": 23,
+      "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+      "seed": 6734
+    },
+    {
+      "height": 1536,
+      "width": 1536,
+      "num_inference_steps": 35,
+      "index": 24,
+      "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+      "seed": 6735
+    },
+    {
+      "height": 512,
+      "width": 512,
+      "num_inference_steps": 20,
+      "index": 25,
+      "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+      "seed": 6736
+    },
+    {
+      "height": 1024,
+      "width": 1024,
+      "num_inference_steps": 25,
+      "index": 26,
+      "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+      "seed": 6737
+    },
+    {
+      "height": 1536,
+      "width": 1536,
+      "num_inference_steps": 35,
+      "index": 27,
+      "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+      "seed": 6738
+    },
+    {
+      "height": 768,
+      "width": 768,
+      "num_inference_steps": 20,
+      "index": 28,
+      "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+      "seed": 6739
+    },
+    {
+      "height": 1024,
+      "width": 1024,
+      "num_inference_steps": 25,
+      "index": 29,
+      "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+      "seed": 6740
+    },
+    {
+      "height": 512,
+      "width": 512,
+      "num_inference_steps": 20,
+      "index": 30,
+      "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+      "seed": 6741
+    },
+    {
+      "height": 768,
+      "width": 768,
+      "num_inference_steps": 20,
+      "index": 31,
+      "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+      "seed": 6742
+    }
+  ],
+  "legs": [
+    {
+      "name": "round0-dense",
+      "round": 0,
+      "enabled": false,
+      "command": [
+        "/usr/local/bin/python",
+        "-m",
+        "vllm_omni.entrypoints.cli.main",
+        "serve",
+        "/data/models/hub/Qwen-Image",
+        "--omni",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "35299",
+        "--served-model-name",
+        "mixfusion-blog",
+        "--max-num-seqs",
+        "4",
+        "--step-execution",
+        "--enforce-eager",
+        "--dtype",
+        "bfloat16",
+        "--diffusion-attention-backend",
+        "FLASH_ATTN"
+      ],
+      "requests": [
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 0,
+          "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+          "seed": 6711,
+          "dispatch_offset_ms": 0.13748370110988617,
+          "client_wait_ms": 0.0046156346797943115,
+          "status": 200,
+          "e2e_ms": 6690.299777314067,
+          "response_bytes": 1128413,
+          "response_sha256": "854588879af1d126a7dabd26259c71795f8f70718d046c222d73b8fce254214a",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 11,
+            "total_tokens": 12,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-9e94a339c97a4fcb",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 2.9655657708644867,
+                "stage_0_gen_ms": 6314.13459777832
+              },
+              "peak_memory_mb": 58724.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 1,
+          "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+          "seed": 6712,
+          "dispatch_offset_ms": 0.464731827378273,
+          "client_wait_ms": 0.002076849341392517,
+          "status": 200,
+          "e2e_ms": 12651.065597310662,
+          "response_bytes": 964674,
+          "response_sha256": "c9f9c3df495ac5f4e4491adb081e7a9d09fb2c3d309ab36579d3509ea42396d6",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 15,
+            "total_tokens": 16,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-0ed46608f84a4aa0",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.6401911377906799,
+                "stage_0_gen_ms": 12206.00938796997
+              },
+              "peak_memory_mb": 58724.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 2,
+          "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+          "seed": 6713,
+          "dispatch_offset_ms": 0.5737841129302979,
+          "client_wait_ms": 0.0016856938600540161,
+          "status": 200,
+          "e2e_ms": 12660.490719601512,
+          "response_bytes": 790384,
+          "response_sha256": "ec057d3080f74d51b9244ea95ec783b429fbc36898d98b70bd0285a9522b1131",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 13,
+            "total_tokens": 14,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-cb77db1222a147b0",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.22285617887973785,
+                "stage_0_gen_ms": 12204.928159713745
+              },
+              "peak_memory_mb": 58724.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 3,
+          "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+          "seed": 6714,
+          "dispatch_offset_ms": 0.6631240248680115,
+          "client_wait_ms": 0.0017601996660232544,
+          "status": 200,
+          "e2e_ms": 26003.22925671935,
+          "response_bytes": 1810831,
+          "response_sha256": "d5c0ef55a6e386658855e487f2fc24668b01b19888190ca7a4f08c5904da6a90",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 12,
+            "total_tokens": 13,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-687cbdf6748f49cc",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.3129001706838608,
+                "stage_0_gen_ms": 25226.008653640747
+              },
+              "peak_memory_mb": 58724.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 4,
+          "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+          "seed": 6715,
+          "dispatch_offset_ms": 6700.791461393237,
+          "client_wait_ms": 6700.049908831716,
+          "status": 200,
+          "e2e_ms": 19315.729236230254,
+          "response_bytes": 1126555,
+          "response_sha256": "9c5682cd8dd6d38e0f74a6e4c2d1c16d22b90ae37d6000e176110d6d04231c77",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 11,
+            "total_tokens": 12,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-4db7e2caeefd474e",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.38212165236473083,
+                "stage_0_gen_ms": 18531.20255470276
+              },
+              "peak_memory_mb": 58724.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 5,
+          "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+          "seed": 6716,
+          "dispatch_offset_ms": 12659.708265215158,
+          "client_wait_ms": 12658.955879509449,
+          "status": 200,
+          "e2e_ms": 16175.058575347066,
+          "response_bytes": 1005454,
+          "response_sha256": "b77b63c6b64c93342d62ccb5477f0d09f7a02d4e8303d2068c47dae1b945ba79",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 15,
+            "total_tokens": 16,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-4622d633bfd84bb9",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.3689657896757126,
+                "stage_0_gen_ms": 15940.95778465271
+              },
+              "peak_memory_mb": 58724.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 6,
+          "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+          "seed": 6717,
+          "dispatch_offset_ms": 12669.224420562387,
+          "client_wait_ms": 12668.468169867992,
+          "status": 200,
+          "e2e_ms": 22650.94476379454,
+          "response_bytes": 1365080,
+          "response_sha256": "3a0b3b18a217bd89a6eef5ffbba01768d2656d31cf0fdc5ae7e6e2e6bb2b4e1d",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 13,
+            "total_tokens": 14,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-0e2b94819f644617",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.18616952002048492,
+                "stage_0_gen_ms": 22253.541469573975
+              },
+              "peak_memory_mb": 58724.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 7,
+          "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+          "seed": 6718,
+          "dispatch_offset_ms": 26014.037961140275,
+          "client_wait_ms": 26013.279736042023,
+          "status": 200,
+          "e2e_ms": 12304.690029472113,
+          "response_bytes": 1091091,
+          "response_sha256": "9f2b0a9860b66b5f90d796046c0cbe97f46d727cf7063a958ce522fb46330c41",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 12,
+            "total_tokens": 13,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-28f2e82a05094af7",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.4939567297697067,
+                "stage_0_gen_ms": 12112.910747528076
+              },
+              "peak_memory_mb": 58724.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 8,
+          "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+          "seed": 6719,
+          "dispatch_offset_ms": 26025.47963708639,
+          "client_wait_ms": 26024.71985667944,
+          "status": 200,
+          "e2e_ms": 18822.87734746933,
+          "response_bytes": 1100246,
+          "response_sha256": "18a06950b784e444f6b533134af60eca8d8beb954085a5b48a8736f17dc09905",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 11,
+            "total_tokens": 12,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-62f8f4b94fa648c8",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 2.695297822356224,
+                "stage_0_gen_ms": 18435.263633728027
+              },
+              "peak_memory_mb": 58724.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 9,
+          "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+          "seed": 6720,
+          "dispatch_offset_ms": 28843.27187202871,
+          "client_wait_ms": 28842.510145157576,
+          "status": 200,
+          "e2e_ms": 19021.37217670679,
+          "response_bytes": 985112,
+          "response_sha256": "f35d73adb061cdd5576f8c8ea5afb31cd59d68e4ac45c99e1720f4542f7bd3d3",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 15,
+            "total_tokens": 16,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-642d1dbfb13940fb",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.28735212981700897,
+                "stage_0_gen_ms": 18791.337251663208
+              },
+              "peak_memory_mb": 58724.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 10,
+          "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+          "seed": 6721,
+          "dispatch_offset_ms": 35329.57783341408,
+          "client_wait_ms": 35328.81451770663,
+          "status": 200,
+          "e2e_ms": 19053.313059732318,
+          "response_bytes": 1429422,
+          "response_sha256": "5cb46108ac24c34dc959f9c145ddfe668d58eca382b2a3569c20d3c387ceeafa",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 13,
+            "total_tokens": 14,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-1720e858c7524524",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.3918595612049103,
+                "stage_0_gen_ms": 18650.26021003723
+              },
+              "peak_memory_mb": 58724.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 11,
+          "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+          "seed": 6722,
+          "dispatch_offset_ms": 38327.15003378689,
+          "client_wait_ms": 38326.38272084296,
+          "status": 200,
+          "e2e_ms": 19089.245850220323,
+          "response_bytes": 1116338,
+          "response_sha256": "c04ebc532ef0fd891594955b2f8e14c94ba0a4a2f96a8f5d687e10a8f519d2a6",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 12,
+            "total_tokens": 13,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-a79437582d4343a0",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 1.8707122653722763,
+                "stage_0_gen_ms": 18857.28669166565
+              },
+              "peak_memory_mb": 58724.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 12,
+          "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+          "seed": 6723,
+          "dispatch_offset_ms": 44857.15693421662,
+          "client_wait_ms": 44856.38809390366,
+          "status": 200,
+          "e2e_ms": 18986.2566459924,
+          "response_bytes": 964854,
+          "response_sha256": "fffba6d28642bd7ba057ad1d2890f5f51f1d23a235dc57dafff9c6036790df20",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 11,
+            "total_tokens": 12,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-deadb16b62c14ebd",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.4187095910310745,
+                "stage_0_gen_ms": 18670.14241218567
+              },
+              "peak_memory_mb": 58724.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 13,
+          "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+          "seed": 6724,
+          "dispatch_offset_ms": 47873.12090396881,
+          "client_wait_ms": 47872.350852936506,
+          "status": 200,
+          "e2e_ms": 19039.904717355967,
+          "response_bytes": 1040492,
+          "response_sha256": "ae8ad5b285819974c6a169ee2e13f1cb1acb54a460bf39ef525d5059fde39b0f",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 15,
+            "total_tokens": 16,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-d7a8a310fe834aef",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.29931217432022095,
+                "stage_0_gen_ms": 18819.034576416016
+              },
+              "peak_memory_mb": 58724.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 14,
+          "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+          "seed": 6725,
+          "dispatch_offset_ms": 54394.57133598626,
+          "client_wait_ms": 54393.7997110188,
+          "status": 200,
+          "e2e_ms": 26160.505678504705,
+          "response_bytes": 1343778,
+          "response_sha256": "6d1f90a3fc3508bbcd03c860cc3344e206ef984073e972b7c9c3af773d618450",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 13,
+            "total_tokens": 14,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-31c42082e3324bd3",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 2.0339637994766235,
+                "stage_0_gen_ms": 25361.72604560852
+              },
+              "peak_memory_mb": 58726.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 15,
+          "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+          "seed": 6726,
+          "dispatch_offset_ms": 57425.92237330973,
+          "client_wait_ms": 57425.14938861132,
+          "status": 200,
+          "e2e_ms": 23143.10821145773,
+          "response_bytes": 1810835,
+          "response_sha256": "caa86a2e7803bfb2f17b5ff1ec7d7aa873dc1f50d43f629f0b56ab333543749b",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 12,
+            "total_tokens": 13,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-69d5a6aeb0d448b7",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.2419445663690567,
+                "stage_0_gen_ms": 22333.024263381958
+              },
+              "peak_memory_mb": 58726.0
+            }
+          ]
+        },
+        {
+          "height": 1536,
+          "width": 1536,
+          "num_inference_steps": 35,
+          "index": 16,
+          "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+          "seed": 6727,
+          "dispatch_offset_ms": 63853.00230048597,
+          "client_wait_ms": 63852.22777351737,
+          "status": 200,
+          "e2e_ms": 39651.17488987744,
+          "response_bytes": 2388255,
+          "response_sha256": "576ef729660db95a3f1b659ee34bf91dbcebcda69df66b5b14cbb98a3cf3e992",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 11,
+            "total_tokens": 12,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-30ca4b36652843f5",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.5063042044639587,
+                "stage_0_gen_ms": 38827.903270721436
+              },
+              "peak_memory_mb": 65652.0
+            }
+          ]
+        },
+        {
+          "height": 512,
+          "width": 512,
+          "num_inference_steps": 20,
+          "index": 17,
+          "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+          "seed": 6728,
+          "dispatch_offset_ms": 66921.51275277138,
+          "client_wait_ms": 66920.73650099337,
+          "status": 200,
+          "e2e_ms": 39935.000060126185,
+          "response_bytes": 475920,
+          "response_sha256": "9eab332d6c908d826f2227648a9cbe6b4654052bd9154a120beef6a60d5fbaf2",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 15,
+            "total_tokens": 16,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-756a2403c0eb4849",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.23229792714118958,
+                "stage_0_gen_ms": 39830.148220062256
+              },
+              "peak_memory_mb": 65652.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 18,
+          "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+          "seed": 6729,
+          "dispatch_offset_ms": 80564.10859338939,
+          "client_wait_ms": 80563.33119608462,
+          "status": 200,
+          "e2e_ms": 29602.385330945253,
+          "response_bytes": 787124,
+          "response_sha256": "fb9a9060105dd319aa2152b04394ab832ad706a4cdb64501f3506c0e61fc59a3",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 13,
+            "total_tokens": 14,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-35c1eefe256346d8",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.35424716770648956,
+                "stage_0_gen_ms": 29385.446071624756
+              },
+              "peak_memory_mb": 65652.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 19,
+          "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+          "seed": 6730,
+          "dispatch_offset_ms": 80578.50897312164,
+          "client_wait_ms": 80577.73032225668,
+          "status": 200,
+          "e2e_ms": 36156.128695234656,
+          "response_bytes": 1881228,
+          "response_sha256": "8df124bd22e3885de9e84c896141d75118cdfd9fd07599e8f9306f9b36e5886d",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 12,
+            "total_tokens": 13,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-302d368bb28f4f81",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.17638318240642548,
+                "stage_0_gen_ms": 35715.409994125366
+              },
+              "peak_memory_mb": 65652.0
+            }
+          ]
+        },
+        {
+          "height": 512,
+          "width": 512,
+          "num_inference_steps": 20,
+          "index": 20,
+          "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+          "seed": 6731,
+          "dispatch_offset_ms": 103519.42528039217,
+          "client_wait_ms": 103518.64491589367,
+          "status": 200,
+          "e2e_ms": 16927.475376054645,
+          "response_bytes": 323855,
+          "response_sha256": "eb7d95fcb3fdb76b63f79ecef12fd42cc10ffc11fea22e49f4c7ad7428a76efa",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 11,
+            "total_tokens": 12,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-664e50d1c18741b7",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.7450487464666367,
+                "stage_0_gen_ms": 16823.285818099976
+              },
+              "peak_memory_mb": 65652.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 21,
+          "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+          "seed": 6732,
+          "dispatch_offset_ms": 106864.59248885512,
+          "client_wait_ms": 106863.81038837135,
+          "status": 200,
+          "e2e_ms": 27237.37222701311,
+          "response_bytes": 1416720,
+          "response_sha256": "716cf473ee8755ab4beb87b3da720a34cfe3990c19ea9da042ba6ca9b3053fb2",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 15,
+            "total_tokens": 16,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-cd6ca860442c409c",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.36114268004894257,
+                "stage_0_gen_ms": 26493.804454803467
+              },
+              "peak_memory_mb": 65652.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 22,
+          "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+          "seed": 6733,
+          "dispatch_offset_ms": 110174.82086643577,
+          "client_wait_ms": 110174.03723299503,
+          "status": 200,
+          "e2e_ms": 23941.635530442,
+          "response_bytes": 1473865,
+          "response_sha256": "8e66f8a662aa3ec672c124e526abfe87caad906dbe5c741a00730ea7c7008c32",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 13,
+            "total_tokens": 14,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-7ba9d3aa075542b0",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 1.9034761935472488,
+                "stage_0_gen_ms": 23182.3890209198
+              },
+              "peak_memory_mb": 65652.0
+            }
+          ]
+        },
+        {
+          "height": 512,
+          "width": 512,
+          "num_inference_steps": 20,
+          "index": 23,
+          "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+          "seed": 6734,
+          "dispatch_offset_ms": 116744.88192610443,
+          "client_wait_ms": 116744.09649707377,
+          "status": 200,
+          "e2e_ms": 20747.058391571045,
+          "response_bytes": 510447,
+          "response_sha256": "f6673d8a1a4879024f9b9630968f6dd1f52ccba457e773b41b940575ce729e18",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 12,
+            "total_tokens": 13,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-22bb26d221a3419b",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.24824775755405426,
+                "stage_0_gen_ms": 20620.92876434326
+              },
+              "peak_memory_mb": 65652.0
+            }
+          ]
+        },
+        {
+          "height": 1536,
+          "width": 1536,
+          "num_inference_steps": 35,
+          "index": 24,
+          "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+          "seed": 6735,
+          "dispatch_offset_ms": 120455.07305674255,
+          "client_wait_ms": 120454.28613200784,
+          "status": 200,
+          "e2e_ms": 40695.99296711385,
+          "response_bytes": 2523283,
+          "response_sha256": "ce282e1c443bdb5c062ed04b32636e06d534e141c28d6232a44753df8f152273",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 11,
+            "total_tokens": 12,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-d9c4f0176056423b",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.33786334097385406,
+                "stage_0_gen_ms": 39842.91052818298
+              },
+              "peak_memory_mb": 65652.0
+            }
+          ]
+        },
+        {
+          "height": 512,
+          "width": 512,
+          "num_inference_steps": 20,
+          "index": 25,
+          "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+          "seed": 6736,
+          "dispatch_offset_ms": 134113.68424631655,
+          "client_wait_ms": 134112.89572156966,
+          "status": 200,
+          "e2e_ms": 30265.925394371152,
+          "response_bytes": 424016,
+          "response_sha256": "65bc1531d5abae057b9bbf5daaccd5e6e41e1f8637575afd23c6ce4aab94a4a6",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 15,
+            "total_tokens": 16,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-a3786d98d055481a",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.27701444923877716,
+                "stage_0_gen_ms": 30169.472694396973
+              },
+              "peak_memory_mb": 65652.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 26,
+          "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+          "seed": 6737,
+          "dispatch_offset_ms": 134126.01201608777,
+          "client_wait_ms": 134125.22228620946,
+          "status": 200,
+          "e2e_ms": 36900.05195699632,
+          "response_bytes": 1359193,
+          "response_sha256": "7fcff02809d32cdf454368aa732f52a7dd70ace774e47da0985e9897f8e5cc9e",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 13,
+            "total_tokens": 14,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-ef2bc8ab52ae4165",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.265585258603096,
+                "stage_0_gen_ms": 36502.71773338318
+              },
+              "peak_memory_mb": 65652.0
+            }
+          ]
+        },
+        {
+          "height": 1536,
+          "width": 1536,
+          "num_inference_steps": 35,
+          "index": 27,
+          "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+          "seed": 6738,
+          "dispatch_offset_ms": 137503.60737740993,
+          "client_wait_ms": 137502.81657651067,
+          "status": 200,
+          "e2e_ms": 56763.1569262594,
+          "response_bytes": 4121138,
+          "response_sha256": "cdfd78fd93033e626da863d99b02d7234db190904c6e290cfdb14cd6fa3af1d5",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 12,
+            "total_tokens": 13,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-dbc233b07bc348e6",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.2517513930797577,
+                "stage_0_gen_ms": 56054.31818962097
+              },
+              "peak_memory_mb": 65652.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 28,
+          "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+          "seed": 6739,
+          "dispatch_offset_ms": 161161.78850084543,
+          "client_wait_ms": 161160.99649108946,
+          "status": 200,
+          "e2e_ms": 35773.887660354376,
+          "response_bytes": 634907,
+          "response_sha256": "dce57fab582818c1fe9c5181162d42afb427220d776c857cc41f6861f6354f49",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 11,
+            "total_tokens": 12,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-79873a522e3442e3",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.43208152055740356,
+                "stage_0_gen_ms": 35559.82828140259
+              },
+              "peak_memory_mb": 65652.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 29,
+          "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+          "seed": 6740,
+          "dispatch_offset_ms": 164388.4242158383,
+          "client_wait_ms": 164387.63117603958,
+          "status": 200,
+          "e2e_ms": 39126.81872397661,
+          "response_bytes": 1642147,
+          "response_sha256": "c0534ce987d91a099f8e50b7d7a1dde3af34f87f477b5e8aa6520150248ef57b",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 15,
+            "total_tokens": 16,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-20a39dd4943340b8",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.2627912908792496,
+                "stage_0_gen_ms": 38726.985454559326
+              },
+              "peak_memory_mb": 65652.0
+            }
+          ]
+        },
+        {
+          "height": 512,
+          "width": 512,
+          "num_inference_steps": 20,
+          "index": 30,
+          "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+          "seed": 6741,
+          "dispatch_offset_ms": 171035.81418469548,
+          "client_wait_ms": 171035.02002730966,
+          "status": 200,
+          "e2e_ms": 36259.17592458427,
+          "response_bytes": 404412,
+          "response_sha256": "357c57379cc2e2fdbb56567c1c0fdf65b8d289122ccc19278c1626bac257ead3",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 13,
+            "total_tokens": 14,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-d2878c0991f24e5a",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.31227245926856995,
+                "stage_0_gen_ms": 36144.909143447876
+              },
+              "peak_memory_mb": 65652.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 31,
+          "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+          "seed": 6742,
+          "dispatch_offset_ms": 194280.49221634865,
+          "client_wait_ms": 194279.69695441425,
+          "status": 200,
+          "e2e_ms": 16323.180444538593,
+          "response_bytes": 1200359,
+          "response_sha256": "e85ff17cdd66e462587fdd77e2ab0ee670f6890c38e6ff53a101d28caddc4211",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 12,
+            "total_tokens": 13,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-d6ce152983bc40c5",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.30507519841194153,
+                "stage_0_gen_ms": 16133.55827331543
+              },
+              "peak_memory_mb": 65652.0
+            }
+          ]
+        }
+      ],
+      "warmup": [
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 2,
+          "index": 0,
+          "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+          "seed": 6711,
+          "dispatch_offset_ms": 0.06865896284580231,
+          "client_wait_ms": 0.006118789315223694,
+          "status": 200,
+          "e2e_ms": 1144.5493008941412,
+          "response_bytes": 1229962,
+          "response_sha256": "67236392ad4bfb67285a4dcfd5a6b06de02ca2601fe9dfa3640b5f6eaea4903b",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 11,
+            "total_tokens": 12,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-fb5e3cd63d094ea5",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 1.8746908754110336,
+                "stage_0_gen_ms": 669.2383289337158
+              },
+              "peak_memory_mb": 58722.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 2,
+          "index": 1,
+          "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+          "seed": 6712,
+          "dispatch_offset_ms": 0.31946972012519836,
+          "client_wait_ms": 0.003375113010406494,
+          "status": 200,
+          "e2e_ms": 1921.333709731698,
+          "response_bytes": 872993,
+          "response_sha256": "6f141fd303c09259f4755b8284002de6e60bad5873cc2c34f92a2b5bd792e8fc",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 15,
+            "total_tokens": 16,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-3045d51b79f5452a",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 1.449737697839737,
+                "stage_0_gen_ms": 1463.395118713379
+              },
+              "peak_memory_mb": 58724.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 2,
+          "index": 2,
+          "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+          "seed": 6713,
+          "dispatch_offset_ms": 0.4946757107973099,
+          "client_wait_ms": 0.0022761523723602295,
+          "status": 200,
+          "e2e_ms": 1930.0707429647446,
+          "response_bytes": 681330,
+          "response_sha256": "924331d31d76a0295222deb39d4c5b781ed123f4a1ba6c3bc378532c38863bb3",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 13,
+            "total_tokens": 14,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-44f9786d42734829",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.6620306521654129,
+                "stage_0_gen_ms": 1463.468313217163
+              },
+              "peak_memory_mb": 58724.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 2,
+          "index": 3,
+          "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+          "seed": 6714,
+          "dispatch_offset_ms": 0.6002597510814667,
+          "client_wait_ms": 0.002035871148109436,
+          "status": 200,
+          "e2e_ms": 2317.318780347705,
+          "response_bytes": 935458,
+          "response_sha256": "dd1dd5f9035a57c8ab0b19dba57244842820c0420eb86853ce63bf121b1c2caf",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 12,
+            "total_tokens": 13,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-811c7ef4efc94965",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 1.299828290939331,
+                "stage_0_gen_ms": 2070.8043575286865
+              },
+              "peak_memory_mb": 58724.0
+            }
+          ]
+        }
+      ],
+      "startup_ms": 70094.82408501208,
+      "measurement_window_ms": 210613.0416933447,
+      "server_exit": 0
+    },
+    {
+      "name": "round0-mixfusion",
+      "round": 0,
+      "enabled": true,
+      "command": [
+        "/usr/local/bin/python",
+        "-m",
+        "vllm_omni.entrypoints.cli.main",
+        "serve",
+        "/data/models/hub/Qwen-Image",
+        "--omni",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "54183",
+        "--served-model-name",
+        "mixfusion-blog",
+        "--max-num-seqs",
+        "4",
+        "--step-execution",
+        "--enforce-eager",
+        "--dtype",
+        "bfloat16",
+        "--diffusion-attention-backend",
+        "FLASH_ATTN",
+        "--enable-mixfusion"
+      ],
+      "requests": [
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 1,
+          "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+          "seed": 6712,
+          "dispatch_offset_ms": 0.4557650536298752,
+          "client_wait_ms": 0.0024903565645217896,
+          "status": 200,
+          "e2e_ms": 16788.845527917147,
+          "response_bytes": 964675,
+          "response_sha256": "f41e6df33a98107558140c5d4fb4914a0dbb98cea3e85e46ca3fe1b2ccc92e45",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 15,
+            "total_tokens": 16,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-4a58d039018f45f6",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 1.4770198613405228,
+                "stage_0_gen_ms": 16341.658115386963
+              },
+              "peak_memory_mb": 58960.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 2,
+          "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+          "seed": 6713,
+          "dispatch_offset_ms": 0.5612839013338089,
+          "client_wait_ms": 0.0021457672119140625,
+          "status": 200,
+          "e2e_ms": 16800.11802352965,
+          "response_bytes": 789719,
+          "response_sha256": "c343438d5fe2f4c205a7bae85dea87069bfa5703cdd7aabf315315ae39cae7dd",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 13,
+            "total_tokens": 14,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-0303ab33b0dd45bc",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 1.5600621700286865,
+                "stage_0_gen_ms": 16341.919660568237
+              },
+              "peak_memory_mb": 58960.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 0,
+          "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+          "seed": 6711,
+          "dispatch_offset_ms": 0.1446697860956192,
+          "client_wait_ms": 0.005619600415229797,
+          "status": 200,
+          "e2e_ms": 19675.608187913895,
+          "response_bytes": 1129250,
+          "response_sha256": "847f10017360119bdfe525df1502232e6e497f6fc2211ffc53e20efbd00981ec",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 11,
+            "total_tokens": 12,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-70d930ef2217438f",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.5409736186265945,
+                "stage_0_gen_ms": 19312.21032142639
+              },
+              "peak_memory_mb": 58962.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 3,
+          "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+          "seed": 6714,
+          "dispatch_offset_ms": 0.8936412632465363,
+          "client_wait_ms": 0.0021513551473617554,
+          "status": 200,
+          "e2e_ms": 20434.432866051793,
+          "response_bytes": 1814890,
+          "response_sha256": "a21caa6649478d9cff97e5f46e9039ced3142d6a80a064d5fe2295073c2f6254",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 12,
+            "total_tokens": 13,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-b2e01a4452a64fb4",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 1.585768535733223,
+                "stage_0_gen_ms": 20041.167497634888
+              },
+              "peak_memory_mb": 58962.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 5,
+          "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+          "seed": 6716,
+          "dispatch_offset_ms": 16809.468561783433,
+          "client_wait_ms": 16808.483405038714,
+          "status": 200,
+          "e2e_ms": 16941.581225022674,
+          "response_bytes": 1003471,
+          "response_sha256": "b7d8c049f3a1d6e923dba85d49acf641617118fe3853e28dae3b85cf0c55a439",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 15,
+            "total_tokens": 16,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-79f1d58b7f3b4fb7",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.15812553465366364,
+                "stage_0_gen_ms": 16703.09591293335
+              },
+              "peak_memory_mb": 58962.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 7,
+          "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+          "seed": 6718,
+          "dispatch_offset_ms": 20445.653000846505,
+          "client_wait_ms": 20444.664044305682,
+          "status": 200,
+          "e2e_ms": 16680.507907643914,
+          "response_bytes": 1086931,
+          "response_sha256": "21835f96f248da3498f8d43de1f05a2e4dbe4e293a4c35af9ed0bcad4ac71f3d",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 12,
+            "total_tokens": 13,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-98ac4d3e63eb4022",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.2579726278781891,
+                "stage_0_gen_ms": 16486.974954605103
+              },
+              "peak_memory_mb": 58962.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 4,
+          "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+          "seed": 6715,
+          "dispatch_offset_ms": 16799.11344498396,
+          "client_wait_ms": 16798.138024285436,
+          "status": 200,
+          "e2e_ms": 21377.223018556833,
+          "response_bytes": 1129999,
+          "response_sha256": "43fdd46ad11c2cb140faaceba45a3574bd8a407ca55eb2b3b67a37ab816dbf26",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 11,
+            "total_tokens": 12,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-952ab29c429146fc",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.3253333270549774,
+                "stage_0_gen_ms": 20997.816801071167
+              },
+              "peak_memory_mb": 58962.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 6,
+          "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+          "seed": 6717,
+          "dispatch_offset_ms": 19684.871092438698,
+          "client_wait_ms": 19683.88371914625,
+          "status": 200,
+          "e2e_ms": 21157.697124406695,
+          "response_bytes": 1367459,
+          "response_sha256": "15ac13aaa7cdb9d975ec3a0ae3a1bc173de699a3d4aff230488682a83dfd25b5",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 13,
+            "total_tokens": 14,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-28a2a5154ce64a65",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.2885088324546814,
+                "stage_0_gen_ms": 20713.211059570312
+              },
+              "peak_memory_mb": 58962.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 9,
+          "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+          "seed": 6720,
+          "dispatch_offset_ms": 37135.330786928535,
+          "client_wait_ms": 37134.338749572635,
+          "status": 200,
+          "e2e_ms": 16973.173009231687,
+          "response_bytes": 981079,
+          "response_sha256": "daa98026c79d2e736168fb4c2ea766cad6d6e3fa6e8eb0c36350eb89cc86eafe",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 15,
+            "total_tokens": 16,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-fb45c5daab7a465c",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.4034843295812607,
+                "stage_0_gen_ms": 16735.955715179443
+              },
+              "peak_memory_mb": 58962.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 8,
+          "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+          "seed": 6719,
+          "dispatch_offset_ms": 33762.666046619415,
+          "client_wait_ms": 33761.675767600536,
+          "status": 200,
+          "e2e_ms": 21232.4460670352,
+          "response_bytes": 1103808,
+          "response_sha256": "e339efddbe65410e835372f7192411fa1e27cc4d7a9d28cf0bcab253e7f57633",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 11,
+            "total_tokens": 12,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-ef2cb23d31d24eb8",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.31377561390399933,
+                "stage_0_gen_ms": 20854.135751724243
+              },
+              "peak_memory_mb": 58962.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 11,
+          "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+          "seed": 6722,
+          "dispatch_offset_ms": 40852.80938446522,
+          "client_wait_ms": 40851.81439854205,
+          "status": 200,
+          "e2e_ms": 16336.711036041379,
+          "response_bytes": 1115643,
+          "response_sha256": "b9ec1b824ab578cd0ffc5c47bafbe0b55383aa92bef15491db6d01a62f9eed23",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 12,
+            "total_tokens": 13,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-03ac8b6dc52e4dbb",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.33748336136341095,
+                "stage_0_gen_ms": 16106.03404045105
+              },
+              "peak_memory_mb": 58962.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 10,
+          "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+          "seed": 6721,
+          "dispatch_offset_ms": 38186.227137222886,
+          "client_wait_ms": 38185.23380532861,
+          "status": 200,
+          "e2e_ms": 20836.89514361322,
+          "response_bytes": 1424962,
+          "response_sha256": "65055e4dc971e8b5e529946722ae33dac49bbdfcc7a3ba17e632735115130bb2",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 13,
+            "total_tokens": 14,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-300f13a2d6de4b51",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.4382766783237457,
+                "stage_0_gen_ms": 20446.11167907715
+              },
+              "peak_memory_mb": 58962.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 13,
+          "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+          "seed": 6724,
+          "dispatch_offset_ms": 55003.97345609963,
+          "client_wait_ms": 55002.97541543841,
+          "status": 200,
+          "e2e_ms": 18101.5119086951,
+          "response_bytes": 1043579,
+          "response_sha256": "4a836671165b435eab22623345acdae250070cdec4a0cc431c7ca25a56f91c70",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 15,
+            "total_tokens": 16,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-579a12f27e2745c0",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.3000181168317795,
+                "stage_0_gen_ms": 17879.902124404907
+              },
+              "peak_memory_mb": 58962.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 12,
+          "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+          "seed": 6723,
+          "dispatch_offset_ms": 54119.633078575134,
+          "client_wait_ms": 54118.63682605326,
+          "status": 200,
+          "e2e_ms": 24257.00762681663,
+          "response_bytes": 965970,
+          "response_sha256": "02ee6fa52dc0e30e54e31b3b604f23352fb1fce22220abe2813548dd6920669a",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 11,
+            "total_tokens": 12,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-485721ac73604a26",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.3326237201690674,
+                "stage_0_gen_ms": 23945.03378868103
+              },
+              "peak_memory_mb": 58962.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 14,
+          "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+          "seed": 6725,
+          "dispatch_offset_ms": 57199.09330457449,
+          "client_wait_ms": 57198.093358427286,
+          "status": 200,
+          "e2e_ms": 26240.236058831215,
+          "response_bytes": 1343788,
+          "response_sha256": "94095045aa0892c69680a9133dff3dbf9b4b10a612c2a1f910183811bbcb43c9",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 13,
+            "total_tokens": 14,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-029fb62d22c94b3e",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.26582181453704834,
+                "stage_0_gen_ms": 25852.484703063965
+              },
+              "peak_memory_mb": 58962.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 15,
+          "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+          "seed": 6726,
+          "dispatch_offset_ms": 59034.68521498144,
+          "client_wait_ms": 59033.68407487869,
+          "status": 200,
+          "e2e_ms": 26662.308683618903,
+          "response_bytes": 1808765,
+          "response_sha256": "334c4937aed012e2d28363868cee5d707158b4c4124dee7ed478bb9a673dcf4a",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 12,
+            "total_tokens": 13,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-eee8765742bc4253",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.2711191773414612,
+                "stage_0_gen_ms": 26248.5191822052
+              },
+              "peak_memory_mb": 58962.0
+            }
+          ]
+        },
+        {
+          "height": 512,
+          "width": 512,
+          "num_inference_steps": 20,
+          "index": 17,
+          "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+          "seed": 6728,
+          "dispatch_offset_ms": 78386.57954894006,
+          "client_wait_ms": 78385.5749424547,
+          "status": 200,
+          "e2e_ms": 23638.91183398664,
+          "response_bytes": 476351,
+          "response_sha256": "d792d2d2ada16f38cd2910d2b2af3e05749c4b96b5d7ae4e279c7ab4aca47611",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 15,
+            "total_tokens": 16,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-9b66cea3d0e84f0b",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.36317668855190277,
+                "stage_0_gen_ms": 23488.96837234497
+              },
+              "peak_memory_mb": 58962.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 18,
+          "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+          "seed": 6729,
+          "dispatch_offset_ms": 83449.62227344513,
+          "client_wait_ms": 83448.61653260887,
+          "status": 200,
+          "e2e_ms": 23153.325375169516,
+          "response_bytes": 779210,
+          "response_sha256": "7ca4864029eff27298c62cf31bb42f3d027ca9aa567ee94d5faf774544749b31",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 13,
+            "total_tokens": 14,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-aa95d3efd6564806",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.8935555815696716,
+                "stage_0_gen_ms": 22935.30035018921
+              },
+              "peak_memory_mb": 58962.0
+            }
+          ]
+        },
+        {
+          "height": 1536,
+          "width": 1536,
+          "num_inference_steps": 35,
+          "index": 16,
+          "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+          "seed": 6727,
+          "dispatch_offset_ms": 73114.9323116988,
+          "client_wait_ms": 73113.92935924232,
+          "status": 200,
+          "e2e_ms": 43218.50012242794,
+          "response_bytes": 2388546,
+          "response_sha256": "df8e0db210f532e5e6f89e6913812460c6587aad690687eee0e75800825e4e30",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 11,
+            "total_tokens": 12,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-f0e642f802964412",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.32783299684524536,
+                "stage_0_gen_ms": 41989.3364906311
+              },
+              "peak_memory_mb": 65888.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 19,
+          "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+          "seed": 6730,
+          "dispatch_offset_ms": 85713.98899331689,
+          "client_wait_ms": 85712.98180893064,
+          "status": 200,
+          "e2e_ms": 30635.0676715374,
+          "response_bytes": 1881268,
+          "response_sha256": "1db5e4dafe3bddc7e7f9b79cca4e53857e46f12eb91acb9a4064dd2e9a9f6dee",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 12,
+            "total_tokens": 13,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-9280372d5aa94969",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.21935254335403442,
+                "stage_0_gen_ms": 29391.244649887085
+              },
+              "peak_memory_mb": 65888.0
+            }
+          ]
+        },
+        {
+          "height": 512,
+          "width": 512,
+          "num_inference_steps": 20,
+          "index": 20,
+          "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+          "seed": 6731,
+          "dispatch_offset_ms": 102034.29959155619,
+          "client_wait_ms": 102033.29065069556,
+          "status": 200,
+          "e2e_ms": 18066.061321645975,
+          "response_bytes": 323753,
+          "response_sha256": "21e888cb17f6f4e42a62e2cdd2ad8e6ec8b122768136fe56a9504bc90c130cbe",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 11,
+            "total_tokens": 12,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-3902df217ea94d40",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.4335343837738037,
+                "stage_0_gen_ms": 17958.2781791687
+              },
+              "peak_memory_mb": 65888.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 21,
+          "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+          "seed": 6732,
+          "dispatch_offset_ms": 106612.33129352331,
+          "client_wait_ms": 106611.32092773914,
+          "status": 200,
+          "e2e_ms": 24272.622000426054,
+          "response_bytes": 1416215,
+          "response_sha256": "0e03207d381b4e1773bd362d82c34f1e21a82c2fc9c16c76897ed3d7eade6b3f",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 15,
+            "total_tokens": 16,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-b237b65c1f4f44c8",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.3058966249227524,
+                "stage_0_gen_ms": 23922.752141952515
+              },
+              "peak_memory_mb": 65888.0
+            }
+          ]
+        },
+        {
+          "height": 512,
+          "width": 512,
+          "num_inference_steps": 20,
+          "index": 23,
+          "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+          "seed": 6734,
+          "dispatch_offset_ms": 116361.85049265623,
+          "client_wait_ms": 116360.83620414138,
+          "status": 200,
+          "e2e_ms": 20540.93840532005,
+          "response_bytes": 509632,
+          "response_sha256": "f51653ee03ad2ac8631edbf3701171cd26ac18cd4a209872acc9ae4e56a1de0b",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 12,
+            "total_tokens": 13,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-fdd31cf2e2c34ae7",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.16541965305805206,
+                "stage_0_gen_ms": 20438.724756240845
+              },
+              "peak_memory_mb": 65888.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 22,
+          "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+          "seed": 6733,
+          "dispatch_offset_ms": 116345.75245715678,
+          "client_wait_ms": 116344.7397891432,
+          "status": 200,
+          "e2e_ms": 26917.017623782158,
+          "response_bytes": 1472695,
+          "response_sha256": "ac32c9ad3c492550768446636b435b82647e39ac0169d8bdc6e17954ad4b9def",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 13,
+            "total_tokens": 14,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-c6710f38f2e0426d",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.3241095691919327,
+                "stage_0_gen_ms": 26511.568784713745
+              },
+              "peak_memory_mb": 65888.0
+            }
+          ]
+        },
+        {
+          "height": 512,
+          "width": 512,
+          "num_inference_steps": 20,
+          "index": 25,
+          "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+          "seed": 6736,
+          "dispatch_offset_ms": 130895.95390483737,
+          "client_wait_ms": 130894.93705146015,
+          "status": 200,
+          "e2e_ms": 27885.85126399994,
+          "response_bytes": 424079,
+          "response_sha256": "99a609efa1ce204f2ea594f2fa89d737824a0e05537662420eddf46474351e39",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 15,
+            "total_tokens": 16,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-3b909fb9012b4be1",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.2893265336751938,
+                "stage_0_gen_ms": 27780.527353286743
+              },
+              "peak_memory_mb": 65888.0
+            }
+          ]
+        },
+        {
+          "height": 1536,
+          "width": 1536,
+          "num_inference_steps": 35,
+          "index": 24,
+          "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+          "seed": 6735,
+          "dispatch_offset_ms": 120109.84797775745,
+          "client_wait_ms": 120108.83247666061,
+          "status": 200,
+          "e2e_ms": 49858.96389558911,
+          "response_bytes": 2505850,
+          "response_sha256": "1c055617fcfea7525db07b2d07daf5b14816cab114284a8e3e0f0801c8481cfd",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 11,
+            "total_tokens": 12,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-d35ae9b74ed8479a",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.2643018960952759,
+                "stage_0_gen_ms": 49016.67141914368
+              },
+              "peak_memory_mb": 65888.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 26,
+          "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+          "seed": 6737,
+          "dispatch_offset_ms": 136911.97512857616,
+          "client_wait_ms": 136910.95678694546,
+          "status": 200,
+          "e2e_ms": 38691.102935001254,
+          "response_bytes": 1359194,
+          "response_sha256": "f1b6ab982ba4c25f97a81ece8d58d11a7b86f6d8d83936a93c8b404b13c72f82",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 13,
+            "total_tokens": 14,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-3c8c660c1dc54266",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.26903487741947174,
+                "stage_0_gen_ms": 38288.8081073761
+              },
+              "peak_memory_mb": 65888.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 28,
+          "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+          "seed": 6739,
+          "dispatch_offset_ms": 158791.85935668647,
+          "client_wait_ms": 158790.83845950663,
+          "status": 200,
+          "e2e_ms": 27836.36257983744,
+          "response_bytes": 631387,
+          "response_sha256": "2818cb980b1f3f0e18ed7fde0b0c6ccf0438ab3cfce6fa685d4399324a3e475c",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 11,
+            "total_tokens": 12,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-9196a6a973dd4e7f",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.3344789147377014,
+                "stage_0_gen_ms": 27621.662378311157
+              },
+              "peak_memory_mb": 65888.0
+            }
+          ]
+        },
+        {
+          "height": 1536,
+          "width": 1536,
+          "num_inference_steps": 35,
+          "index": 27,
+          "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+          "seed": 6738,
+          "dispatch_offset_ms": 143273.64021353424,
+          "client_wait_ms": 143272.6208306849,
+          "status": 200,
+          "e2e_ms": 49570.951987057924,
+          "response_bytes": 4139615,
+          "response_sha256": "d6b6e360ef7cc3829a78ef1e49f0d8f5305bcc5324cfd9e1a54db4809ee454b7",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 12,
+            "total_tokens": 13,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-b095769459c04add",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.24331547319889069,
+                "stage_0_gen_ms": 48858.37411880493
+              },
+              "peak_memory_mb": 65888.0
+            }
+          ]
+        },
+        {
+          "height": 512,
+          "width": 512,
+          "num_inference_steps": 20,
+          "index": 30,
+          "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+          "seed": 6741,
+          "dispatch_offset_ms": 175614.23830129206,
+          "client_wait_ms": 175613.2143754512,
+          "status": 200,
+          "e2e_ms": 19378.775101155043,
+          "response_bytes": 404072,
+          "response_sha256": "941b535d1a9803b8ccc06b6a11dcb35039dbc4723c749f778066231b132e04e6",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 13,
+            "total_tokens": 14,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-4040df4d33504bba",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.31336210668087006,
+                "stage_0_gen_ms": 19270.203590393066
+              },
+              "peak_memory_mb": 65888.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 29,
+          "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+          "seed": 6740,
+          "dispatch_offset_ms": 169981.53599724174,
+          "client_wait_ms": 169980.5137515068,
+          "status": 200,
+          "e2e_ms": 25806.677352637053,
+          "response_bytes": 1638427,
+          "response_sha256": "696fd4c76d65b547a7268510472a8bf16bb64015d4a943aba2ff20d6147d26ba",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 15,
+            "total_tokens": 16,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-192cafe76c9a4c23",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.2399832010269165,
+                "stage_0_gen_ms": 25410.433769226074
+              },
+              "peak_memory_mb": 65888.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 31,
+          "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+          "seed": 6742,
+          "dispatch_offset_ms": 186639.124404639,
+          "client_wait_ms": 186638.09864595532,
+          "status": 200,
+          "e2e_ms": 10878.652164712548,
+          "response_bytes": 1195387,
+          "response_sha256": "29e3d6abc85b25329aece6be8072114877ef658812213bb349024a585a9dfa50",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 12,
+            "total_tokens": 13,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-168cc01b41e04c07",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.3702361136674881,
+                "stage_0_gen_ms": 10693.686485290527
+              },
+              "peak_memory_mb": 65888.0
+            }
+          ]
+        }
+      ],
+      "warmup": [
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 2,
+          "index": 0,
+          "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+          "seed": 6711,
+          "dispatch_offset_ms": 0.05320459604263306,
+          "client_wait_ms": 0.005755573511123657,
+          "status": 200,
+          "e2e_ms": 1838.8043120503426,
+          "response_bytes": 1232319,
+          "response_sha256": "8ce4ef648bfd00a19c02af7a1563fc939a9d7bbbccf2eff48e98944309d812f7",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 11,
+            "total_tokens": 12,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-f4ff5f75cae84d44",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 1.0483656078577042,
+                "stage_0_gen_ms": 1391.8871879577637
+              },
+              "peak_memory_mb": 58960.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 2,
+          "index": 1,
+          "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+          "seed": 6712,
+          "dispatch_offset_ms": 0.261455774307251,
+          "client_wait_ms": 0.0022705644369125366,
+          "status": 200,
+          "e2e_ms": 2825.786044821143,
+          "response_bytes": 878141,
+          "response_sha256": "4162983b4a74cb1efe7489c6a028c98c7882c4584c0841793afd13e60363b20b",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 15,
+            "total_tokens": 16,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-9e0ccb3f60ac4d1b",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 1.9083153456449509,
+                "stage_0_gen_ms": 2136.67368888855
+              },
+              "peak_memory_mb": 58960.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 2,
+          "index": 2,
+          "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+          "seed": 6713,
+          "dispatch_offset_ms": 0.4007406532764435,
+          "client_wait_ms": 0.001903623342514038,
+          "status": 200,
+          "e2e_ms": 2842.1777840703726,
+          "response_bytes": 669139,
+          "response_sha256": "2849c0669d6a148e432cd17a8e5a7799819243869638c1d19ed6018d55f09425",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 13,
+            "total_tokens": 14,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-c1349b438c2d4204",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 1.2345779687166214,
+                "stage_0_gen_ms": 2136.9011402130127
+              },
+              "peak_memory_mb": 58960.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 2,
+          "index": 3,
+          "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+          "seed": 6714,
+          "dispatch_offset_ms": 0.5017686635255814,
+          "client_wait_ms": 0.0018812716007232666,
+          "status": 200,
+          "e2e_ms": 2852.3699901998043,
+          "response_bytes": 941147,
+          "response_sha256": "3bb27b55d4ceb46cf6d4b23c6417f77e04080bbefc181ab7885fd2738422fffa",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 12,
+            "total_tokens": 13,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-8c06188eccf247ce",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.8645299822092056,
+                "stage_0_gen_ms": 2136.8699073791504
+              },
+              "peak_memory_mb": 58960.0
+            }
+          ]
+        }
+      ],
+      "startup_ms": 71105.04162311554,
+      "measurement_window_ms": 197527.89068594575,
+      "server_exit": 0
+    },
+    {
+      "name": "round1-mixfusion",
+      "round": 1,
+      "enabled": true,
+      "command": [
+        "/usr/local/bin/python",
+        "-m",
+        "vllm_omni.entrypoints.cli.main",
+        "serve",
+        "/data/models/hub/Qwen-Image",
+        "--omni",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "51083",
+        "--served-model-name",
+        "mixfusion-blog",
+        "--max-num-seqs",
+        "4",
+        "--step-execution",
+        "--enforce-eager",
+        "--dtype",
+        "bfloat16",
+        "--diffusion-attention-backend",
+        "FLASH_ATTN",
+        "--enable-mixfusion"
+      ],
+      "requests": [
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 1,
+          "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+          "seed": 6712,
+          "dispatch_offset_ms": 0.4207585006952286,
+          "client_wait_ms": 0.0026300549507141113,
+          "status": 200,
+          "e2e_ms": 16756.866304203868,
+          "response_bytes": 964675,
+          "response_sha256": "33523b576dcb4ca86cd6ecafddad9591551c5c341beb16d44105eac69179fada",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 15,
+            "total_tokens": 16,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-4d4ce25685f34c06",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 1.2401677668094635,
+                "stage_0_gen_ms": 16313.818454742432
+              },
+              "peak_memory_mb": 58960.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 2,
+          "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+          "seed": 6713,
+          "dispatch_offset_ms": 0.5248822271823883,
+          "client_wait_ms": 0.0021941959857940674,
+          "status": 200,
+          "e2e_ms": 16768.873831257224,
+          "response_bytes": 789719,
+          "response_sha256": "ffe47176d1ca0ef57fd0ded1c5acc8cdd0ff65e7be3d26e493d995ad2f327f2d",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 13,
+            "total_tokens": 14,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-ee61b0c983b94dc3",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.5803089588880539,
+                "stage_0_gen_ms": 16313.820838928223
+              },
+              "peak_memory_mb": 58960.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 0,
+          "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+          "seed": 6711,
+          "dispatch_offset_ms": 0.14361925423145294,
+          "client_wait_ms": 0.005144625902175903,
+          "status": 200,
+          "e2e_ms": 19632.824702188373,
+          "response_bytes": 1129251,
+          "response_sha256": "e71281d96258ca9e649648f599f1aa707ce1eabca974d6516dc44168df9c1d33",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 11,
+            "total_tokens": 12,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-a22af25548ad44b0",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 2.9901638627052307,
+                "stage_0_gen_ms": 19270.589113235474
+              },
+              "peak_memory_mb": 58962.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 3,
+          "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+          "seed": 6714,
+          "dispatch_offset_ms": 0.8383207023143768,
+          "client_wait_ms": 0.0017900019884109497,
+          "status": 200,
+          "e2e_ms": 20384.095035493374,
+          "response_bytes": 1814889,
+          "response_sha256": "5984e60cb602a29b97f5aaa772ad2748418a7b2b5cc7acfcde8ee69e309c2080",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 12,
+            "total_tokens": 13,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-3b406c4b24454fd1",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.6619486957788467,
+                "stage_0_gen_ms": 19994.0025806427
+              },
+              "peak_memory_mb": 58962.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 5,
+          "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+          "seed": 6716,
+          "dispatch_offset_ms": 16780.263697728515,
+          "client_wait_ms": 16779.338909313083,
+          "status": 200,
+          "e2e_ms": 16904.201978817582,
+          "response_bytes": 1003472,
+          "response_sha256": "842740a1d51e7faea87b9c7eb669f56e1d84699c62efd9be434c6ec3f483d602",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 15,
+            "total_tokens": 16,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-b9675a39d70a4b01",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.13404712080955505,
+                "stage_0_gen_ms": 16667.101621627808
+              },
+              "peak_memory_mb": 58962.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 7,
+          "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+          "seed": 6718,
+          "dispatch_offset_ms": 20396.231265738606,
+          "client_wait_ms": 20395.302737131715,
+          "status": 200,
+          "e2e_ms": 16662.546319887042,
+          "response_bytes": 1086930,
+          "response_sha256": "c532973a78a5dec42b00807a7f24ce752d1d368ae71b4523532994c38b6d74c0",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 12,
+            "total_tokens": 13,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-35c33de49a16464c",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.2673957496881485,
+                "stage_0_gen_ms": 16478.09863090515
+              },
+              "peak_memory_mb": 58962.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 4,
+          "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+          "seed": 6715,
+          "dispatch_offset_ms": 16767.91119761765,
+          "client_wait_ms": 16766.993936151266,
+          "status": 200,
+          "e2e_ms": 21340.461663901806,
+          "response_bytes": 1130000,
+          "response_sha256": "0748629d3cfaf191c7df9db341c2f5c739c5967d5177717994d4e2896f8857e5",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 11,
+            "total_tokens": 12,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-c86ace40da0d474e",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.36017969250679016,
+                "stage_0_gen_ms": 20961.450576782227
+              },
+              "peak_memory_mb": 58962.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 6,
+          "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+          "seed": 6717,
+          "dispatch_offset_ms": 19643.303161486983,
+          "client_wait_ms": 19642.376312986016,
+          "status": 200,
+          "e2e_ms": 21062.87257373333,
+          "response_bytes": 1367459,
+          "response_sha256": "0828bdf413cd1cfd12e1218069f369210e46588a8b39f31266aaa12d863047c0",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 13,
+            "total_tokens": 14,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-7ea8f93635f74318",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.2521127462387085,
+                "stage_0_gen_ms": 20677.173376083374
+              },
+              "peak_memory_mb": 58962.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 9,
+          "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+          "seed": 6720,
+          "dispatch_offset_ms": 37069.20865364373,
+          "client_wait_ms": 37068.27666051686,
+          "status": 200,
+          "e2e_ms": 16926.054421812296,
+          "response_bytes": 981079,
+          "response_sha256": "8e5110deeffc89afe8aa1a96b6eee1b749e59e99a3146af4d5af6fa0b2c6d082",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 15,
+            "total_tokens": 16,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-084c82c38bab4de8",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.2501588314771652,
+                "stage_0_gen_ms": 16700.628757476807
+              },
+              "peak_memory_mb": 58962.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 8,
+          "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+          "seed": 6719,
+          "dispatch_offset_ms": 33694.71683911979,
+          "client_wait_ms": 33693.78643669188,
+          "status": 200,
+          "e2e_ms": 21184.752410277724,
+          "response_bytes": 1103807,
+          "response_sha256": "fad67f68022aeff8c90377c327328c9bea93e166bffe9787741b3f6ea242ae4f",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 11,
+            "total_tokens": 12,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-9e35c24e5cbd476a",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.3224313259124756,
+                "stage_0_gen_ms": 20812.567949295044
+              },
+              "peak_memory_mb": 58962.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 11,
+          "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+          "seed": 6722,
+          "dispatch_offset_ms": 40717.44574420154,
+          "client_wait_ms": 40716.511107981205,
+          "status": 200,
+          "e2e_ms": 16367.476580664515,
+          "response_bytes": 1115643,
+          "response_sha256": "dd2742ec83e43fa59b2da709d6a7f42bd6b26119270842b9b3810f5e93292986",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 12,
+            "total_tokens": 13,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-e93cf2978a5a430e",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.25620870292186737,
+                "stage_0_gen_ms": 16140.19513130188
+              },
+              "peak_memory_mb": 58962.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 10,
+          "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+          "seed": 6721,
+          "dispatch_offset_ms": 38119.417725130916,
+          "client_wait_ms": 38118.484411388636,
+          "status": 200,
+          "e2e_ms": 20799.844356253743,
+          "response_bytes": 1424964,
+          "response_sha256": "e132c4c1b1183597c424d985e4b5d66fc54cc6e973aed4388c9b63f19379ea7e",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 13,
+            "total_tokens": 14,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-3e186c19ffe54f3f",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.26645325124263763,
+                "stage_0_gen_ms": 20408.973217010498
+              },
+              "peak_memory_mb": 58962.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 13,
+          "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+          "seed": 6724,
+          "dispatch_offset_ms": 54975.613333284855,
+          "client_wait_ms": 54974.67581927776,
+          "status": 200,
+          "e2e_ms": 18004.21874038875,
+          "response_bytes": 1043579,
+          "response_sha256": "969a066d31688208b5e9e947c41758c0a7ddc0e65bf809c5d3de07dfc58e2a6c",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 15,
+            "total_tokens": 16,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-c514d400e3b64114",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.2824626863002777,
+                "stage_0_gen_ms": 17785.454034805298
+              },
+              "peak_memory_mb": 58962.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 12,
+          "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+          "seed": 6723,
+          "dispatch_offset_ms": 54005.76904043555,
+          "client_wait_ms": 54004.83284704387,
+          "status": 200,
+          "e2e_ms": 24236.78825981915,
+          "response_bytes": 965972,
+          "response_sha256": "9ae5982f65f95021d518ca3bd37d2a831de893414a75ad33903100e3ca874f4c",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 11,
+            "total_tokens": 12,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-364c90849573442c",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.28913281857967377,
+                "stage_0_gen_ms": 23927.735805511475
+              },
+              "peak_memory_mb": 58962.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 14,
+          "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+          "seed": 6725,
+          "dispatch_offset_ms": 57100.16820952296,
+          "client_wait_ms": 57099.22945685685,
+          "status": 200,
+          "e2e_ms": 26212.953744456172,
+          "response_bytes": 1343788,
+          "response_sha256": "9848185f8b3258e2107a0b7f657786121d721cb3d8216e82971c4cb36632a32d",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 13,
+            "total_tokens": 14,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-a0c278db7cea4024",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.22081658244132996,
+                "stage_0_gen_ms": 25828.207969665527
+              },
+              "peak_memory_mb": 58962.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 15,
+          "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+          "seed": 6726,
+          "dispatch_offset_ms": 58930.57203292847,
+          "client_wait_ms": 58929.63193170726,
+          "status": 200,
+          "e2e_ms": 26637.974344193935,
+          "response_bytes": 1808768,
+          "response_sha256": "48f93481aed854b891cbb75fd8073eb9f75fb212019d085c1e2f44df990a07f9",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 12,
+            "total_tokens": 13,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-dd11761431ab402e",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.26833079755306244,
+                "stage_0_gen_ms": 26225.271940231323
+              },
+              "peak_memory_mb": 58962.0
+            }
+          ]
+        },
+        {
+          "height": 512,
+          "width": 512,
+          "num_inference_steps": 20,
+          "index": 17,
+          "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+          "seed": 6728,
+          "dispatch_offset_ms": 78253.03531251848,
+          "client_wait_ms": 78252.0920522511,
+          "status": 200,
+          "e2e_ms": 23609.54333655536,
+          "response_bytes": 476351,
+          "response_sha256": "2c8ece7c04b3c85d71a251d93526a9d3657f20d3c6bd46083cc0e638775b771b",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 15,
+            "total_tokens": 16,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-a9eb6ec846484c62",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.3185998648405075,
+                "stage_0_gen_ms": 23497.410535812378
+              },
+              "peak_memory_mb": 58962.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 18,
+          "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+          "seed": 6729,
+          "dispatch_offset_ms": 83324.15162026882,
+          "client_wait_ms": 83323.2068195939,
+          "status": 200,
+          "e2e_ms": 23153.052426874638,
+          "response_bytes": 779210,
+          "response_sha256": "7c77d9d6a13ef924b4c11fb23eedbc4560b7ebbd455909f3f402c7b2ce1fa270",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 13,
+            "total_tokens": 14,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-cc2095404b634f52",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.2661272883415222,
+                "stage_0_gen_ms": 22933.54558944702
+              },
+              "peak_memory_mb": 58962.0
+            }
+          ]
+        },
+        {
+          "height": 1536,
+          "width": 1536,
+          "num_inference_steps": 35,
+          "index": 16,
+          "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+          "seed": 6727,
+          "dispatch_offset_ms": 72991.75885692239,
+          "client_wait_ms": 72990.81698805094,
+          "status": 200,
+          "e2e_ms": 43198.881616815925,
+          "response_bytes": 2388547,
+          "response_sha256": "2135e8d1568f41306b785a9398a38ff8858a98c0726ecd6d1bb85d80613595ce",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 11,
+            "total_tokens": 12,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-f0cba5bfa75c4a19",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.2801045775413513,
+                "stage_0_gen_ms": 41979.509592056274
+              },
+              "peak_memory_mb": 65888.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 19,
+          "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+          "seed": 6730,
+          "dispatch_offset_ms": 85601.44836828113,
+          "client_wait_ms": 85600.50258599222,
+          "status": 200,
+          "e2e_ms": 30606.789622455835,
+          "response_bytes": 1881267,
+          "response_sha256": "f54417159ec11bba411806c8e2e6f78ccb20b818b3917b3acad60fa84ccb5838",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 12,
+            "total_tokens": 13,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-6727c86f17cd481e",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.3594346344470978,
+                "stage_0_gen_ms": 29370.643138885498
+              },
+              "peak_memory_mb": 65888.0
+            }
+          ]
+        },
+        {
+          "height": 512,
+          "width": 512,
+          "num_inference_steps": 20,
+          "index": 20,
+          "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+          "seed": 6731,
+          "dispatch_offset_ms": 101872.79666028917,
+          "client_wait_ms": 101871.84941209853,
+          "status": 200,
+          "e2e_ms": 18078.17985676229,
+          "response_bytes": 323755,
+          "response_sha256": "77e6e5d9ebf1aab5d6f1353336b6bab7dae7acdce2ed41e22f078a66cbcbefd1",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 11,
+            "total_tokens": 12,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-44cbd2c052644515",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.28817541897296906,
+                "stage_0_gen_ms": 17978.67703437805
+              },
+              "peak_memory_mb": 65888.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 21,
+          "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+          "seed": 6732,
+          "dispatch_offset_ms": 106488.24882134795,
+          "client_wait_ms": 106487.30001226068,
+          "status": 200,
+          "e2e_ms": 24263.182319700718,
+          "response_bytes": 1416216,
+          "response_sha256": "ecebb03fb57b559a618562285806a75aae7972c06f257bd6a1f56cad80c2b4e4",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 15,
+            "total_tokens": 16,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-9c86a16add324c9c",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.30907057225704193,
+                "stage_0_gen_ms": 23916.726112365723
+              },
+              "peak_memory_mb": 65888.0
+            }
+          ]
+        },
+        {
+          "height": 512,
+          "width": 512,
+          "num_inference_steps": 20,
+          "index": 23,
+          "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+          "seed": 6734,
+          "dispatch_offset_ms": 116220.31055763364,
+          "client_wait_ms": 116219.35914829373,
+          "status": 200,
+          "e2e_ms": 20553.42848598957,
+          "response_bytes": 509630,
+          "response_sha256": "134f3d3bd8cf8f97107b0506fb5036f70f2be25a85183bd39788d0ecb6c30ad8",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 12,
+            "total_tokens": 13,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-ebffffa20207429c",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.139603391289711,
+                "stage_0_gen_ms": 20447.256088256836
+              },
+              "peak_memory_mb": 65888.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 22,
+          "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+          "seed": 6733,
+          "dispatch_offset_ms": 116204.90204356611,
+          "client_wait_ms": 116203.951690346,
+          "status": 200,
+          "e2e_ms": 26911.22928634286,
+          "response_bytes": 1472696,
+          "response_sha256": "5fbf21f307a72a760f5508536663ef9ac46966ccef8b05fe650a6b5ff6bbf108",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 13,
+            "total_tokens": 14,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-e741ea33c7754d10",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.24297088384628296,
+                "stage_0_gen_ms": 26505.419969558716
+              },
+              "peak_memory_mb": 65888.0
+            }
+          ]
+        },
+        {
+          "height": 512,
+          "width": 512,
+          "num_inference_steps": 20,
+          "index": 25,
+          "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+          "seed": 6736,
+          "dispatch_offset_ms": 130764.1640175134,
+          "client_wait_ms": 130763.21019977331,
+          "status": 200,
+          "e2e_ms": 27842.919424176216,
+          "response_bytes": 424079,
+          "response_sha256": "1b8ff0f3bbf5a89851e18bc00abe40f8210eb8b429e527b3ed2e172b76090716",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 15,
+            "total_tokens": 16,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-8c23ef9d98264b95",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.2567507326602936,
+                "stage_0_gen_ms": 27745.744943618774
+              },
+              "peak_memory_mb": 65888.0
+            }
+          ]
+        },
+        {
+          "height": 1536,
+          "width": 1536,
+          "num_inference_steps": 35,
+          "index": 24,
+          "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+          "seed": 6735,
+          "dispatch_offset_ms": 119961.21224202216,
+          "client_wait_ms": 119960.2595102042,
+          "status": 200,
+          "e2e_ms": 49826.48659683764,
+          "response_bytes": 2505852,
+          "response_sha256": "f0ca1a835151293b13075a655612592accb36389025a0d6405b39e6df7f410ee",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 11,
+            "total_tokens": 12,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-35d1a76ced47464d",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.30053965747356415,
+                "stage_0_gen_ms": 48976.330041885376
+              },
+              "peak_memory_mb": 65888.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 26,
+          "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+          "seed": 6737,
+          "dispatch_offset_ms": 136785.2344326675,
+          "client_wait_ms": 136784.27930735052,
+          "status": 200,
+          "e2e_ms": 38620.26883661747,
+          "response_bytes": 1359195,
+          "response_sha256": "2c06491d841dfaf35274b0b33b66c35e4f0621e884cd389321e2bd6af35ae938",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 13,
+            "total_tokens": 14,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-2724ca79813944c8",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.22527016699314117,
+                "stage_0_gen_ms": 38230.28349876404
+              },
+              "peak_memory_mb": 65888.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 28,
+          "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+          "seed": 6739,
+          "dispatch_offset_ms": 158617.34830401838,
+          "client_wait_ms": 158616.39065295458,
+          "status": 200,
+          "e2e_ms": 27806.24777264893,
+          "response_bytes": 631386,
+          "response_sha256": "de6fc585cc959992adbe1d29805f195fe7b01c8e6e85d41b7bcbd5b53ba18596",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 11,
+            "total_tokens": 12,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-5c0bca1093f14471",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.339508056640625,
+                "stage_0_gen_ms": 27593.131065368652
+              },
+              "peak_memory_mb": 65888.0
+            }
+          ]
+        },
+        {
+          "height": 1536,
+          "width": 1536,
+          "num_inference_steps": 35,
+          "index": 27,
+          "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+          "seed": 6738,
+          "dispatch_offset_ms": 143127.55425088108,
+          "client_wait_ms": 143126.59803405404,
+          "status": 200,
+          "e2e_ms": 49502.57658585906,
+          "response_bytes": 4139615,
+          "response_sha256": "b70b6e93494a1ba233989f9ad581711f1005d8058086781c261b37778f21287f",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 12,
+            "total_tokens": 13,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-bf014e9c56c54500",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.24534761905670166,
+                "stage_0_gen_ms": 48796.50616645813
+              },
+              "peak_memory_mb": 65888.0
+            }
+          ]
+        },
+        {
+          "height": 512,
+          "width": 512,
+          "num_inference_steps": 20,
+          "index": 30,
+          "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+          "seed": 6741,
+          "dispatch_offset_ms": 175416.77118092775,
+          "client_wait_ms": 175415.8105198294,
+          "status": 200,
+          "e2e_ms": 19362.830044701695,
+          "response_bytes": 404071,
+          "response_sha256": "0e9fa9c2f8554774f37af113643364fe20d8deb9106dae1671996ca3e367103b",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 13,
+            "total_tokens": 14,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-aeaba053484142e9",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.2551265060901642,
+                "stage_0_gen_ms": 19254.104137420654
+              },
+              "peak_memory_mb": 65888.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 29,
+          "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+          "seed": 6740,
+          "dispatch_offset_ms": 169801.9450698048,
+          "client_wait_ms": 169800.98549090326,
+          "status": 200,
+          "e2e_ms": 25765.78081585467,
+          "response_bytes": 1638428,
+          "response_sha256": "343b93e138d8070510c91044df5a3392a75b97113736a0284b2c29983a538227",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 15,
+            "total_tokens": 16,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-aa6c9135df7b459e",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.28057023882865906,
+                "stage_0_gen_ms": 25368.292331695557
+              },
+              "peak_memory_mb": 65888.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 31,
+          "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+          "seed": 6742,
+          "dispatch_offset_ms": 186434.56544913352,
+          "client_wait_ms": 186433.5965681821,
+          "status": 200,
+          "e2e_ms": 10865.01945182681,
+          "response_bytes": 1195387,
+          "response_sha256": "b1ce1ce13d62f776cae5213400912c008aafdde7a793293fda81c711ef566022",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 12,
+            "total_tokens": 13,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-532a457ef0ce4642",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.2608560025691986,
+                "stage_0_gen_ms": 10678.774356842041
+              },
+              "peak_memory_mb": 65888.0
+            }
+          ]
+        }
+      ],
+      "warmup": [
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 2,
+          "index": 0,
+          "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+          "seed": 6711,
+          "dispatch_offset_ms": 0.04628114402294159,
+          "client_wait_ms": 0.004630535840988159,
+          "status": 200,
+          "e2e_ms": 1807.3724079877138,
+          "response_bytes": 1232318,
+          "response_sha256": "dba33a30a7b6bc0b57868427d32df88376793ca7df42f377e4980d7e15b4d291",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 11,
+            "total_tokens": 12,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-94e7f2365c5b499c",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.6274692714214325,
+                "stage_0_gen_ms": 1370.880365371704
+              },
+              "peak_memory_mb": 58960.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 2,
+          "index": 1,
+          "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+          "seed": 6712,
+          "dispatch_offset_ms": 0.23092515766620636,
+          "client_wait_ms": 0.001959502696990967,
+          "status": 200,
+          "e2e_ms": 2810.426412150264,
+          "response_bytes": 878144,
+          "response_sha256": "37e7d1ae785e573ab3df00bf2baa63e3f5f7bef1025858d3fe9ae04dc299127d",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 15,
+            "total_tokens": 16,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-ae37f788b6954002",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.37399306893348694,
+                "stage_0_gen_ms": 2116.6889667510986
+              },
+              "peak_memory_mb": 58960.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 2,
+          "index": 2,
+          "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+          "seed": 6713,
+          "dispatch_offset_ms": 0.3803931176662445,
+          "client_wait_ms": 0.0019762665033340454,
+          "status": 200,
+          "e2e_ms": 2821.8941278755665,
+          "response_bytes": 669139,
+          "response_sha256": "7cac0a8cc40e30089a4b20d5a416b67e28f2eefcabd0056eb29d8637c91470dc",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 13,
+            "total_tokens": 14,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-4e8a1e5a495f4cfa",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.5213115364313126,
+                "stage_0_gen_ms": 2116.0523891448975
+              },
+              "peak_memory_mb": 58960.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 2,
+          "index": 3,
+          "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+          "seed": 6714,
+          "dispatch_offset_ms": 0.48560090363025665,
+          "client_wait_ms": 0.0016801059246063232,
+          "status": 200,
+          "e2e_ms": 2839.016404002905,
+          "response_bytes": 941147,
+          "response_sha256": "b381cdeee4163c2cc66127f1dc17a5f8ac881fb8a7b1d03c319a4535a58062e8",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 12,
+            "total_tokens": 13,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-f893e7fec82c4b05",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.17303787171840668,
+                "stage_0_gen_ms": 2115.539073944092
+              },
+              "peak_memory_mb": 58960.0
+            }
+          ]
+        }
+      ],
+      "startup_ms": 71091.49014949799,
+      "measurement_window_ms": 197311.55873648822,
+      "server_exit": 0
+    },
+    {
+      "name": "round1-dense",
+      "round": 1,
+      "enabled": false,
+      "command": [
+        "/usr/local/bin/python",
+        "-m",
+        "vllm_omni.entrypoints.cli.main",
+        "serve",
+        "/data/models/hub/Qwen-Image",
+        "--omni",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "49151",
+        "--served-model-name",
+        "mixfusion-blog",
+        "--max-num-seqs",
+        "4",
+        "--step-execution",
+        "--enforce-eager",
+        "--dtype",
+        "bfloat16",
+        "--diffusion-attention-backend",
+        "FLASH_ATTN"
+      ],
+      "requests": [
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 0,
+          "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+          "seed": 6711,
+          "dispatch_offset_ms": 0.115247443318367,
+          "client_wait_ms": 0.0038277357816696167,
+          "status": 200,
+          "e2e_ms": 6685.499347746372,
+          "response_bytes": 1128414,
+          "response_sha256": "600947565045fac59b3178863812a93b7c5a363b0afcb67e673d150fd3345390",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 11,
+            "total_tokens": 12,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-7498fcc861184a58",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.4189126193523407,
+                "stage_0_gen_ms": 6324.656963348389
+              },
+              "peak_memory_mb": 58724.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 1,
+          "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+          "seed": 6712,
+          "dispatch_offset_ms": 0.36895275115966797,
+          "client_wait_ms": 0.0025462359189987183,
+          "status": 200,
+          "e2e_ms": 12655.095122754574,
+          "response_bytes": 964675,
+          "response_sha256": "bc44423c65021f5448a8093e28f03feb53078f1002dc2369ab49e3a1f3d6421c",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 15,
+            "total_tokens": 16,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-28e951728a1c4c28",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.3244001418352127,
+                "stage_0_gen_ms": 12212.564706802368
+              },
+              "peak_memory_mb": 58724.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 2,
+          "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+          "seed": 6713,
+          "dispatch_offset_ms": 0.47404319047927856,
+          "client_wait_ms": 0.0020992010831832886,
+          "status": 200,
+          "e2e_ms": 12668.795136734843,
+          "response_bytes": 790384,
+          "response_sha256": "74e1ad75ca3fe3bfbce72b8010231d487b57dd0bfd36db3006f139431c400943",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 13,
+            "total_tokens": 14,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-2ea95109373449a0",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.39980001747608185,
+                "stage_0_gen_ms": 12212.671518325806
+              },
+              "peak_memory_mb": 58724.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 3,
+          "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+          "seed": 6714,
+          "dispatch_offset_ms": 0.5588755011558533,
+          "client_wait_ms": 0.0022277235984802246,
+          "status": 200,
+          "e2e_ms": 25967.348923906684,
+          "response_bytes": 1810830,
+          "response_sha256": "0e49895d12b43252ec594da8bcdeccb8368d0849ea9c04bee33111ba338f1b11",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 12,
+            "total_tokens": 13,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-f32571bea6854cb0",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.4800576716661453,
+                "stage_0_gen_ms": 25195.10245323181
+              },
+              "peak_memory_mb": 58724.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 4,
+          "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+          "seed": 6715,
+          "dispatch_offset_ms": 6697.754856199026,
+          "client_wait_ms": 6697.120010852814,
+          "status": 200,
+          "e2e_ms": 19285.462111234665,
+          "response_bytes": 1126555,
+          "response_sha256": "7f95e2653b7d379d84ff71ab2335b84d475c0c122a6bbd9b9a44d914a2f0fc9c",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 11,
+            "total_tokens": 12,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-9bf8d981789f437c",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.2847481518983841,
+                "stage_0_gen_ms": 18502.914667129517
+              },
+              "peak_memory_mb": 58724.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 5,
+          "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+          "seed": 6716,
+          "dispatch_offset_ms": 12667.50292852521,
+          "client_wait_ms": 12666.860301047564,
+          "status": 200,
+          "e2e_ms": 15882.563807070255,
+          "response_bytes": 1005455,
+          "response_sha256": "30e77e62734ded06051bd6210d087fd71a190e7de0451e2da4d14580e0ddb370",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 15,
+            "total_tokens": 16,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-036f6decedc34140",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.3399644047021866,
+                "stage_0_gen_ms": 15653.489112854004
+              },
+              "peak_memory_mb": 58724.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 6,
+          "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+          "seed": 6717,
+          "dispatch_offset_ms": 12680.19087612629,
+          "client_wait_ms": 12679.54634130001,
+          "status": 200,
+          "e2e_ms": 22383.816519752145,
+          "response_bytes": 1365080,
+          "response_sha256": "6b5684d3d5e027f5d9fbc23d4c3a164bf63293071aa00bd63ec1f655c4d7cc05",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 13,
+            "total_tokens": 14,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-750526b0bdf34a82",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.14187395572662354,
+                "stage_0_gen_ms": 21990.327835083008
+              },
+              "peak_memory_mb": 58724.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 7,
+          "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+          "seed": 6718,
+          "dispatch_offset_ms": 25981.232600286603,
+          "client_wait_ms": 25980.585984885693,
+          "status": 200,
+          "e2e_ms": 11957.138767465949,
+          "response_bytes": 1091092,
+          "response_sha256": "aca22f7a7dcc7d9163ba27baa84016ec7a4ce62500b8e62b31d5575875bdf8fa",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 12,
+            "total_tokens": 13,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-668610e9ffad4077",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.36996975541114807,
+                "stage_0_gen_ms": 11769.362449645996
+              },
+              "peak_memory_mb": 58724.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 8,
+          "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+          "seed": 6719,
+          "dispatch_offset_ms": 25995.750593021512,
+          "client_wait_ms": 25995.101653039455,
+          "status": 200,
+          "e2e_ms": 18490.217795595527,
+          "response_bytes": 1100246,
+          "response_sha256": "e40fd93dc64f473fe1b77e2668ee4921410891d41d23ebb4eeb2eeabc3aae9bd",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 11,
+            "total_tokens": 12,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-719b9bba09e34bdb",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 2.460649237036705,
+                "stage_0_gen_ms": 18110.984802246094
+              },
+              "peak_memory_mb": 58724.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 9,
+          "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+          "seed": 6720,
+          "dispatch_offset_ms": 28561.457060277462,
+          "client_wait_ms": 28560.806304216385,
+          "status": 200,
+          "e2e_ms": 18825.273578986526,
+          "response_bytes": 985111,
+          "response_sha256": "5a73fefa92cab20dd35b3ba725c1d8b517a003da8b57acc0c6535d3b62ebdbfc",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 15,
+            "total_tokens": 16,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-8b40904df63140e9",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.1964997500181198,
+                "stage_0_gen_ms": 18599.030256271362
+              },
+              "peak_memory_mb": 58724.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 10,
+          "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+          "seed": 6721,
+          "dispatch_offset_ms": 35075.82833990455,
+          "client_wait_ms": 35075.175780802965,
+          "status": 200,
+          "e2e_ms": 18846.788436174393,
+          "response_bytes": 1429422,
+          "response_sha256": "adefaf6016cee211cf386eb60b9167fa38fde821e70be59c5533751a121e81c0",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 13,
+            "total_tokens": 14,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-284d13651e83476e",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.3295615315437317,
+                "stage_0_gen_ms": 18444.56934928894
+              },
+              "peak_memory_mb": 58724.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 11,
+          "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+          "seed": 6722,
+          "dispatch_offset_ms": 37950.34995675087,
+          "client_wait_ms": 37949.69570077956,
+          "status": 200,
+          "e2e_ms": 18903.173085302114,
+          "response_bytes": 1116339,
+          "response_sha256": "572444366c5a8c3d2b6f57961fd44df26a51cae9f58b84b93a95961f37b101e4",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 12,
+            "total_tokens": 13,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-11f7db21e7cc44aa",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 1.8359236419200897,
+                "stage_0_gen_ms": 18674.352884292603
+              },
+              "peak_memory_mb": 58724.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 12,
+          "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+          "seed": 6723,
+          "dispatch_offset_ms": 44498.644683510065,
+          "client_wait_ms": 44497.98877350986,
+          "status": 200,
+          "e2e_ms": 18797.722037881613,
+          "response_bytes": 964855,
+          "response_sha256": "71307d84e38f29cd546711e99b287d3b976f4d971d108cb28cabdc5c1b74c9ea",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 11,
+            "total_tokens": 12,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-a9004476b0f9418a",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.27627870440483093,
+                "stage_0_gen_ms": 18487.91217803955
+              },
+              "peak_memory_mb": 58724.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 13,
+          "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+          "seed": 6724,
+          "dispatch_offset_ms": 47401.531560346484,
+          "client_wait_ms": 47400.87396465242,
+          "status": 200,
+          "e2e_ms": 18882.68867507577,
+          "response_bytes": 1040492,
+          "response_sha256": "65e0d84f6958190c0c23be28f0d0eabfa981bb4ab54c425d898a9a8788699d4a",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 15,
+            "total_tokens": 16,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-dcb08968161e47c3",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.22400543093681335,
+                "stage_0_gen_ms": 18674.039363861084
+              },
+              "peak_memory_mb": 58724.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 14,
+          "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+          "seed": 6725,
+          "dispatch_offset_ms": 53934.65920165181,
+          "client_wait_ms": 53933.99951048195,
+          "status": 200,
+          "e2e_ms": 26021.614138036966,
+          "response_bytes": 1343779,
+          "response_sha256": "0fad55d78e4b8ae8f43ea60be9782a657bfbcd7f7af4f23e0c1e26cf3345641f",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 13,
+            "total_tokens": 14,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-a91fd020ff5a46cd",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.31688064336776733,
+                "stage_0_gen_ms": 25226.50933265686
+              },
+              "peak_memory_mb": 58726.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 15,
+          "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+          "seed": 6726,
+          "dispatch_offset_ms": 56865.49096927047,
+          "client_wait_ms": 56864.82963711023,
+          "status": 200,
+          "e2e_ms": 23106.00771382451,
+          "response_bytes": 1810834,
+          "response_sha256": "126b101e74a9ea79d8fd5e19492eb846a62447ae8672cbdd463e0da75d4b844e",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 12,
+            "total_tokens": 13,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-4abe93dca6f442c1",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.2279728651046753,
+                "stage_0_gen_ms": 22296.52714729309
+              },
+              "peak_memory_mb": 58726.0
+            }
+          ]
+        },
+        {
+          "height": 1536,
+          "width": 1536,
+          "num_inference_steps": 35,
+          "index": 16,
+          "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+          "seed": 6727,
+          "dispatch_offset_ms": 63310.14505960047,
+          "client_wait_ms": 63309.482011944056,
+          "status": 200,
+          "e2e_ms": 39562.179405242205,
+          "response_bytes": 2388254,
+          "response_sha256": "7e1aa91c6cda6010cf22af790c0d0afb0548a66770cb106215ea798274ad1444",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 11,
+            "total_tokens": 12,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-0556bddad51d4de3",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.4442669451236725,
+                "stage_0_gen_ms": 38740.17262458801
+              },
+              "peak_memory_mb": 65652.0
+            }
+          ]
+        },
+        {
+          "height": 512,
+          "width": 512,
+          "num_inference_steps": 20,
+          "index": 17,
+          "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+          "seed": 6728,
+          "dispatch_offset_ms": 66295.87412811816,
+          "client_wait_ms": 66295.20945996046,
+          "status": 200,
+          "e2e_ms": 39642.61241815984,
+          "response_bytes": 475919,
+          "response_sha256": "dc7ce63ca2e1460292725913c1ff8960c3898f3c34853273f161c2fbb26292fb",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 15,
+            "total_tokens": 16,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-4904e3357fb24218",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.3077872097492218,
+                "stage_0_gen_ms": 39537.500858306885
+              },
+              "peak_memory_mb": 65652.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 18,
+          "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+          "seed": 6729,
+          "dispatch_offset_ms": 79968.38165819645,
+          "client_wait_ms": 79967.71508269012,
+          "status": 200,
+          "e2e_ms": 29115.357166156173,
+          "response_bytes": 787124,
+          "response_sha256": "8b66d25e70e838f424e8c9bab1004dd9f5147cdd77d60203b452334cfb2b3557",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 13,
+            "total_tokens": 14,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-fddc5dc021464ffb",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.30088797211647034,
+                "stage_0_gen_ms": 28894.140481948853
+              },
+              "peak_memory_mb": 65652.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 19,
+          "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+          "seed": 6730,
+          "dispatch_offset_ms": 79983.98635908961,
+          "client_wait_ms": 79983.31800475717,
+          "status": 200,
+          "e2e_ms": 35642.97242462635,
+          "response_bytes": 1881226,
+          "response_sha256": "08c34a9b0f9ea1def203e6e402cd59c6fcb745ddfbae5667273a91770ad1a535",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 12,
+            "total_tokens": 13,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-ff039c75813548f8",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.1275036484003067,
+                "stage_0_gen_ms": 35235.85510253906
+              },
+              "peak_memory_mb": 65652.0
+            }
+          ]
+        },
+        {
+          "height": 512,
+          "width": 512,
+          "num_inference_steps": 20,
+          "index": 20,
+          "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+          "seed": 6731,
+          "dispatch_offset_ms": 102886.56191714108,
+          "client_wait_ms": 102885.89197397232,
+          "status": 200,
+          "e2e_ms": 16321.342058479786,
+          "response_bytes": 323856,
+          "response_sha256": "9a2872febb2590b6c6af922b60292f7d132d98fcf863117cdd140016c5819c85",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 11,
+            "total_tokens": 12,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-15bb6cc0411e4331",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.35343505442142487,
+                "stage_0_gen_ms": 16219.758033752441
+              },
+              "peak_memory_mb": 65652.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 21,
+          "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+          "seed": 6732,
+          "dispatch_offset_ms": 105949.8697258532,
+          "client_wait_ms": 105949.19732399285,
+          "status": 200,
+          "e2e_ms": 26914.14320282638,
+          "response_bytes": 1416719,
+          "response_sha256": "658f98b64467466973ae0b0cd1eb5d9c12e30bfe630806a9f791b561ed1fc473",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 15,
+            "total_tokens": 16,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-6b0e4c966cd24e79",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.2585873007774353,
+                "stage_0_gen_ms": 26166.727542877197
+              },
+              "peak_memory_mb": 65652.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 22,
+          "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+          "seed": 6733,
+          "dispatch_offset_ms": 109096.3866636157,
+          "client_wait_ms": 109095.71292437613,
+          "status": 200,
+          "e2e_ms": 23784.886680543423,
+          "response_bytes": 1473867,
+          "response_sha256": "8949a61fff5fe91767c343da15a992f48cc401490f61e4b6cce1376196d68ed6",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 13,
+            "total_tokens": 14,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-520fedfda4d2428d",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.3164559602737427,
+                "stage_0_gen_ms": 23020.654439926147
+              },
+              "peak_memory_mb": 65652.0
+            }
+          ]
+        },
+        {
+          "height": 512,
+          "width": 512,
+          "num_inference_steps": 20,
+          "index": 23,
+          "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+          "seed": 6734,
+          "dispatch_offset_ms": 115639.34025354683,
+          "client_wait_ms": 115638.66506516933,
+          "status": 200,
+          "e2e_ms": 20416.92928224802,
+          "response_bytes": 510448,
+          "response_sha256": "7772bd6a4a14ec36f745bec015f188c445ea45f0178face40ac9d5a65f68b6c6",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 12,
+            "total_tokens": 13,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-1e56b885db23441e",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.24730898439884186,
+                "stage_0_gen_ms": 20315.208196640015
+              },
+              "peak_memory_mb": 65652.0
+            }
+          ]
+        },
+        {
+          "height": 1536,
+          "width": 1536,
+          "num_inference_steps": 35,
+          "index": 24,
+          "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+          "seed": 6735,
+          "dispatch_offset_ms": 119219.59465928376,
+          "client_wait_ms": 119218.91814284027,
+          "status": 200,
+          "e2e_ms": 40522.13513664901,
+          "response_bytes": 2523282,
+          "response_sha256": "69230f5216256ef2fdff9940645385e8077709fdea3dcc71be7be7bbb2fd1330",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 11,
+            "total_tokens": 12,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-81cf9f02dded4a7b",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.2314690500497818,
+                "stage_0_gen_ms": 39663.07973861694
+              },
+              "peak_memory_mb": 65652.0
+            }
+          ]
+        },
+        {
+          "height": 512,
+          "width": 512,
+          "num_inference_steps": 20,
+          "index": 25,
+          "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+          "seed": 6736,
+          "dispatch_offset_ms": 132878.4154560417,
+          "client_wait_ms": 132877.73725017905,
+          "status": 200,
+          "e2e_ms": 29923.205975443125,
+          "response_bytes": 424015,
+          "response_sha256": "527e4890a1dbae7987456d53efdb390178d3885319d2e523fc1be1eb706b1afb",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 15,
+            "total_tokens": 16,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-53ef167e4ee54434",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.3287866711616516,
+                "stage_0_gen_ms": 29827.335834503174
+              },
+              "peak_memory_mb": 65652.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 26,
+          "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+          "seed": 6737,
+          "dispatch_offset_ms": 132894.00713518262,
+          "client_wait_ms": 132893.32754723728,
+          "status": 200,
+          "e2e_ms": 36541.11662879586,
+          "response_bytes": 1359195,
+          "response_sha256": "895669a54e52a9e4c73f36e14441b0e6ba5494cc447eb6cd2991705040785ef3",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 13,
+            "total_tokens": 14,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-942c81c62d9940f0",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.14900974929332733,
+                "stage_0_gen_ms": 36157.86933898926
+              },
+              "peak_memory_mb": 65652.0
+            }
+          ]
+        },
+        {
+          "height": 1536,
+          "width": 1536,
+          "num_inference_steps": 35,
+          "index": 27,
+          "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+          "seed": 6738,
+          "dispatch_offset_ms": 136068.21078434587,
+          "client_wait_ms": 136067.5295777619,
+          "status": 200,
+          "e2e_ms": 56646.50001935661,
+          "response_bytes": 4121139,
+          "response_sha256": "67965512dea993e9dcaa2e422fce8731b89e5d13918099491b976a19b83d7031",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 12,
+            "total_tokens": 13,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-906959924d6e4d15",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.26704370975494385,
+                "stage_0_gen_ms": 55941.80464744568
+              },
+              "peak_memory_mb": 65652.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 28,
+          "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+          "seed": 6739,
+          "dispatch_offset_ms": 159755.57827949524,
+          "client_wait_ms": 159754.8955604434,
+          "status": 200,
+          "e2e_ms": 35574.55102354288,
+          "response_bytes": 634906,
+          "response_sha256": "48819b179d9b24e79c46a3e89c6a5f48049d1bca0a587f6efbecefa0ae6686cb",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 11,
+            "total_tokens": 12,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-7baff80aadc24074",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.4277210682630539,
+                "stage_0_gen_ms": 35357.27310180664
+              },
+              "peak_memory_mb": 65652.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 25,
+          "index": 29,
+          "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+          "seed": 6740,
+          "dispatch_offset_ms": 162812.99516931176,
+          "client_wait_ms": 162812.31091357768,
+          "status": 200,
+          "e2e_ms": 39081.339282914996,
+          "response_bytes": 1642145,
+          "response_sha256": "db68eedcd50e3ecc62cb172c24e7559b328d44d1200375f8c17d612bde35268b",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 15,
+            "total_tokens": 16,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-060e688e129d4498",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.2348572015762329,
+                "stage_0_gen_ms": 38660.9103679657
+              },
+              "peak_memory_mb": 65652.0
+            }
+          ]
+        },
+        {
+          "height": 512,
+          "width": 512,
+          "num_inference_steps": 20,
+          "index": 30,
+          "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+          "seed": 6741,
+          "dispatch_offset_ms": 169447.68657535315,
+          "client_wait_ms": 169447.00072333217,
+          "status": 200,
+          "e2e_ms": 36226.717280223966,
+          "response_bytes": 404412,
+          "response_sha256": "c68c62249489b5d99c516107a2c993c6b2ade198dc624dc64afcc4c8824362bd",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 13,
+            "total_tokens": 14,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-8f2b73c596264c38",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.24642981588840485,
+                "stage_0_gen_ms": 36115.182876586914
+              },
+              "peak_memory_mb": 65652.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 20,
+          "index": 31,
+          "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+          "seed": 6742,
+          "dispatch_offset_ms": 192732.88257047534,
+          "client_wait_ms": 192732.19503089786,
+          "status": 200,
+          "e2e_ms": 16154.272846877575,
+          "response_bytes": 1200359,
+          "response_sha256": "3833ca641f54387d755bb50052fdd3c7235a7a2986bb06138535b63ab1e3a3c1",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 12,
+            "total_tokens": 13,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-9ea94ad25cd84373",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.25372207164764404,
+                "stage_0_gen_ms": 15967.66185760498
+              },
+              "peak_memory_mb": 65652.0
+            }
+          ]
+        }
+      ],
+      "warmup": [
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 2,
+          "index": 0,
+          "prompt": "A red ceramic teapot on a wooden table in soft sunlight.",
+          "seed": 6711,
+          "dispatch_offset_ms": 0.05500391125679016,
+          "client_wait_ms": 0.01329183578491211,
+          "status": 200,
+          "e2e_ms": 1112.446878105402,
+          "response_bytes": 1229962,
+          "response_sha256": "5b3b6518cd019605fbe9418a489643b34987640349f08e2b15eebb604b028281",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 11,
+            "total_tokens": 12,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-2bc6ee74f7d34879",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.7552206516265869,
+                "stage_0_gen_ms": 666.5501594543457
+              },
+              "peak_memory_mb": 58722.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 2,
+          "index": 1,
+          "prompt": "A portrait of a small brown dog wearing a blue scarf, detailed fur, studio light.",
+          "seed": 6712,
+          "dispatch_offset_ms": 0.24299323558807373,
+          "client_wait_ms": 0.002464279532432556,
+          "status": 200,
+          "e2e_ms": 1916.0361997783184,
+          "response_bytes": 872994,
+          "response_sha256": "66eb58cf98da7391a5d88538c4611404777d0c1fb3b3a24328deabf21f1a291a",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 15,
+            "total_tokens": 16,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-2fda3406a2ce4ca2",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 1.0525844991207123,
+                "stage_0_gen_ms": 1464.296579360962
+              },
+              "peak_memory_mb": 58724.0
+            }
+          ]
+        },
+        {
+          "height": 768,
+          "width": 768,
+          "num_inference_steps": 2,
+          "index": 2,
+          "prompt": "A tranquil mountain lake at sunrise with pine trees and a wooden pier.",
+          "seed": 6713,
+          "dispatch_offset_ms": 0.3776419907808304,
+          "client_wait_ms": 0.0017657876014709473,
+          "status": 200,
+          "e2e_ms": 1928.7581946700811,
+          "response_bytes": 681332,
+          "response_sha256": "035e84314675d3276124fff171e990e2c0d487fcf6367eb7b1109cabfaa3c934",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 13,
+            "total_tokens": 14,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-fbaf2b3899d44248",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.26514939963817596,
+                "stage_0_gen_ms": 1463.1123542785645
+              },
+              "peak_memory_mb": 58724.0
+            }
+          ]
+        },
+        {
+          "height": 1024,
+          "width": 1024,
+          "num_inference_steps": 2,
+          "index": 3,
+          "prompt": "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
+          "seed": 6714,
+          "dispatch_offset_ms": 0.4733167588710785,
+          "client_wait_ms": 0.0015832483768463135,
+          "status": 200,
+          "e2e_ms": 2322.9953795671463,
+          "response_bytes": 935460,
+          "response_sha256": "04ebca211dc9c521d666900083aafff634f53155766c2c182c917e3623ff6eb1",
+          "metrics": null,
+          "usage": {
+            "prompt_tokens": 12,
+            "total_tokens": 13,
+            "completion_tokens": 1,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": null
+          },
+          "image_data_urls": 1,
+          "choice_count": 1,
+          "error": null,
+          "response_id": "chatcmpl-6676b7a6e9db4b47",
+          "image_metadata": [
+            {
+              "type": "image_url",
+              "stage_durations": {
+                "queue_wait_ms": 0.24526752531528473,
+                "stage_0_gen_ms": 2068.8517093658447
+              },
+              "peak_memory_mb": 58724.0
+            }
+          ]
+        }
+      ],
+      "startup_ms": 67085.85180528462,
+      "measurement_window_ms": 208899.52192083,
+      "server_exit": 0
+    }
+  ],
+  "completed": true
+}

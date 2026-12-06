@@ -1,0 +1,655 @@
+{
+  "http": [
+    {
+      "name": "round0-dense",
+      "requests_per_second": 0.153251567080863,
+      "measurement_window_s": 208.80700021237135,
+      "e2e_s": {
+        "count": 32,
+        "min": 6.711315210908651,
+        "p50": 22.749801248311996,
+        "p99": 51.690014602933104,
+        "max": 56.71629433520138
+      },
+      "by_resolution": {
+        "512": {
+          "count": 5,
+          "min": 16.39768219180405,
+          "p50": 29.951525701209903,
+          "p99": 39.58048846811056,
+          "max": 39.73042927496135
+        },
+        "768": {
+          "count": 10,
+          "min": 12.003720631822944,
+          "p50": 17.392840713262558,
+          "p99": 35.06328501906246,
+          "max": 35.63428636267781
+        },
+        "1024": {
+          "count": 14,
+          "min": 6.711315210908651,
+          "p50": 23.35604259558022,
+          "p99": 38.764583175648,
+          "max": 39.08916234970093
+        },
+        "1536": {
+          "count": 3,
+          "min": 39.48662598244846,
+          "p50": 40.50248874723911,
+          "p99": 56.392018223442136,
+          "max": 56.71629433520138
+        }
+      },
+      "stage_fields_native_units": {
+        "QwenImagePipeline.text_encoder.forward": {
+          "count": 32,
+          "min": 0.03077191859483719,
+          "p50": 0.04333809856325388,
+          "p99": 0.07862271595746279,
+          "max": 0.0787473451346159
+        },
+        "QwenImagePipeline.diffuse": {
+          "count": 32,
+          "min": 2.936678174883127,
+          "p50": 6.179605837911367,
+          "p99": 22.61603070722893,
+          "max": 22.62912386097014
+        },
+        "QwenImagePipeline.vae.decode": {
+          "count": 32,
+          "min": 0.019467316567897797,
+          "p50": 0.0710863908752799,
+          "p99": 0.1719105881638825,
+          "max": 0.17301884479820728
+        },
+        "queue_wait_ms": {
+          "count": 32,
+          "min": 0.149531289935112,
+          "p50": 0.30046701431274414,
+          "p99": 2.350926585495472,
+          "max": 2.394920215010643
+        },
+        "stage_0_gen_ms": {
+          "count": 32,
+          "min": 6345.279693603516,
+          "p50": 22151.387214660645,
+          "p99": 50928.11157703402,
+          "max": 56005.82957267761
+        }
+      },
+      "peak_reserved_gib_max": 64.11328125
+    },
+    {
+      "name": "round0-mixfusion",
+      "requests_per_second": 0.16228949883853708,
+      "measurement_window_s": 197.17850032821298,
+      "e2e_s": {
+        "count": 32,
+        "min": 10.008264131844044,
+        "p50": 21.046138735488057,
+        "p99": 50.398049731999635,
+        "max": 50.51875496841967
+      },
+      "by_resolution": {
+        "512": {
+          "count": 5,
+          "min": 18.44785305671394,
+          "p50": 19.909446109086275,
+          "p99": 28.316026198863984,
+          "max": 28.51652162708342
+        },
+        "768": {
+          "count": 10,
+          "min": 10.008264131844044,
+          "p50": 16.696927251294255,
+          "p99": 27.435550658293067,
+          "max": 27.866878744214773
+        },
+        "1024": {
+          "count": 14,
+          "min": 19.939454052597284,
+          "p50": 24.257513566873968,
+          "p99": 38.12066230600699,
+          "max": 39.249561849981546
+        },
+        "1536": {
+          "count": 3,
+          "min": 43.10620568320155,
+          "p50": 50.12938323803246,
+          "p99": 50.51096753381193,
+          "max": 50.51875496841967
+        }
+      },
+      "stage_fields_native_units": {
+        "QwenImagePipeline.text_encoder.forward": {
+          "count": 32,
+          "min": 0.03231064975261688,
+          "p50": 0.0342938182875514,
+          "p99": 0.04989036789163948,
+          "max": 0.05263461358845234
+        },
+        "QwenImagePipeline.diffuse": {
+          "count": 32,
+          "min": 8.671861305832863,
+          "p50": 19.80463612731546,
+          "p99": 48.36470407333225,
+          "max": 48.51002771407366
+        },
+        "QwenImagePipeline.vae.decode": {
+          "count": 32,
+          "min": 0.02065030112862587,
+          "p50": 0.0717274658381939,
+          "p99": 0.1709774151444435,
+          "max": 0.1717803291976452
+        },
+        "queue_wait_ms": {
+          "count": 32,
+          "min": 0.1234784722328186,
+          "p50": 0.27208682149648666,
+          "p99": 1.3199272938072695,
+          "max": 1.6758795827627182
+        },
+        "stage_0_gen_ms": {
+          "count": 32,
+          "min": 9822.932958602905,
+          "p50": 20578.936219215393,
+          "p99": 49597.013211250305,
+          "max": 49677.043437957764
+        }
+      },
+      "peak_reserved_gib_max": 64.34375
+    },
+    {
+      "name": "round1-mixfusion",
+      "requests_per_second": 0.16229092715548193,
+      "measurement_window_s": 197.17676496692002,
+      "e2e_s": {
+        "count": 32,
+        "min": 9.902622925117612,
+        "p50": 21.1590568786487,
+        "p99": 50.32056603597477,
+        "max": 50.43227674625814
+      },
+      "by_resolution": {
+        "512": {
+          "count": 5,
+          "min": 18.36964498832822,
+          "p50": 19.84552713111043,
+          "p99": 28.251039752438665,
+          "max": 28.446172643452883
+        },
+        "768": {
+          "count": 10,
+          "min": 9.902622925117612,
+          "p50": 16.75856563076377,
+          "p99": 27.41324885118753,
+          "max": 27.83714293129742
+        },
+        "1024": {
+          "count": 14,
+          "min": 20.016890604048967,
+          "p50": 24.22867606487125,
+          "p99": 38.05547417076304,
+          "max": 39.17349919676781
+        },
+        "1536": {
+          "count": 3,
+          "min": 43.12597479112446,
+          "p50": 50.07191961631179,
+          "p99": 50.42506960365921,
+          "max": 50.43227674625814
+        }
+      },
+      "stage_fields_native_units": {
+        "QwenImagePipeline.text_encoder.forward": {
+          "count": 32,
+          "min": 0.03150860592722893,
+          "p50": 0.03293693996965885,
+          "p99": 0.049314121082425125,
+          "max": 0.05180433951318264
+        },
+        "QwenImagePipeline.diffuse": {
+          "count": 32,
+          "min": 8.580691395327449,
+          "p50": 19.866250082850456,
+          "p99": 48.27828833309933,
+          "max": 48.40554110519588
+        },
+        "QwenImagePipeline.vae.decode": {
+          "count": 32,
+          "min": 0.020764043554663658,
+          "p50": 0.0717852907255292,
+          "p99": 0.1708073009736836,
+          "max": 0.17119573429226875
+        },
+        "queue_wait_ms": {
+          "count": 32,
+          "min": 0.13880617916584015,
+          "p50": 0.34399982541799545,
+          "p99": 2.809882331639529,
+          "max": 3.0464865267276764
+        },
+        "stage_0_gen_ms": {
+          "count": 32,
+          "min": 9718.34945678711,
+          "p50": 20652.709245681763,
+          "p99": 49509.49034452438,
+          "max": 49578.0291557312
+        }
+      },
+      "peak_reserved_gib_max": 64.34375
+    },
+    {
+      "name": "round1-dense",
+      "requests_per_second": 0.15093984114453413,
+      "measurement_window_s": 212.00499323010445,
+      "e2e_s": {
+        "count": 32,
+        "min": 6.698556534945965,
+        "p50": 22.970122278667986,
+        "p99": 52.0894620710239,
+        "max": 57.108184427022934
+      },
+      "by_resolution": {
+        "512": {
+          "count": 5,
+          "min": 17.045059451833367,
+          "p50": 30.544375771656632,
+          "p99": 39.88859564617276,
+          "max": 40.02629912085831
+        },
+        "768": {
+          "count": 10,
+          "min": 12.241067714989185,
+          "p50": 17.873672895133495,
+          "p99": 35.598998089395465,
+          "max": 36.18325385451317
+        },
+        "1024": {
+          "count": 14,
+          "min": 6.698556534945965,
+          "p50": 23.70473655126989,
+          "p99": 39.09917309809476,
+          "max": 39.38368592783809
+        },
+        "1536": {
+          "count": 3,
+          "min": 39.85810184292495,
+          "p50": 40.91875747218728,
+          "p99": 56.78439588792622,
+          "max": 57.108184427022934
+        }
+      },
+      "stage_fields_native_units": {
+        "QwenImagePipeline.text_encoder.forward": {
+          "count": 32,
+          "min": 0.034190673381090164,
+          "p50": 0.051682970486581326,
+          "p99": 0.08201277405023576,
+          "max": 0.08413618989288807
+        },
+        "QwenImagePipeline.diffuse": {
+          "count": 32,
+          "min": 3.062574891373515,
+          "p50": 6.164619065821171,
+          "p99": 22.694877972695977,
+          "max": 22.715015897527337
+        },
+        "QwenImagePipeline.vae.decode": {
+          "count": 32,
+          "min": 0.019800592213869095,
+          "p50": 0.07119621150195599,
+          "p99": 0.17129593623802067,
+          "max": 0.17204021848738194
+        },
+        "queue_wait_ms": {
+          "count": 32,
+          "min": 0.13363920152187347,
+          "p50": 0.35686977207660675,
+          "p99": 2.795786317437888,
+          "max": 2.9586851596832275
+        },
+        "stage_0_gen_ms": {
+          "count": 32,
+          "min": 6326.5087604522705,
+          "p50": 22367.38908290863,
+          "p99": 51326.3509654999,
+          "max": 56386.63172721863
+        }
+      },
+      "peak_reserved_gib_max": 64.11328125
+    }
+  ],
+  "trace": [
+    {
+      "name": "round0-dense",
+      "covered_requests": 12,
+      "scheduled_request_steps": 300,
+      "schedule_calls": 245,
+      "batch_size_histogram": {
+        "1": 190,
+        "2": 55
+      },
+      "mean_batch_size_per_step": 1.2244897959183674,
+      "mixed_resolution_calls": 0,
+      "calls_with_waiting_requests": 211,
+      "new_requests_joining_inflight": 0,
+      "scheduler_queue_wait_ms": {
+        "count": 12,
+        "min": 0.18711388111114502,
+        "p50": 14331.193176098168,
+        "p99": 52354.57114556804,
+        "max": 53077.7690038085
+      },
+      "per_request": [
+        {
+          "index": 0,
+          "request_id": "chatcmpl-00e521ee693a40c6-a9026a5d",
+          "height": 768,
+          "width": 768,
+          "steps": 20,
+          "queue_wait_ms": 0.18711388111114502,
+          "current_step": 0,
+          "packed": false,
+          "joined_inflight": false
+        },
+        {
+          "index": 1,
+          "request_id": "chatcmpl-01366d30fb074dab-854e1c81",
+          "height": 1536,
+          "width": 1536,
+          "steps": 35,
+          "queue_wait_ms": 3232.129167765379,
+          "current_step": 0,
+          "packed": false,
+          "joined_inflight": false
+        },
+        {
+          "index": 2,
+          "request_id": "chatcmpl-23059973923e43fd-b1a51732",
+          "height": 512,
+          "width": 512,
+          "steps": 20,
+          "queue_wait_ms": 26092.1036824584,
+          "current_step": 0,
+          "packed": false,
+          "joined_inflight": false
+        },
+        {
+          "index": 3,
+          "request_id": "chatcmpl-cccdfadd75f84597-b3bdd098",
+          "height": 768,
+          "width": 768,
+          "steps": 20,
+          "queue_wait_ms": 30205.24015650153,
+          "current_step": 0,
+          "packed": false,
+          "joined_inflight": false
+        },
+        {
+          "index": 4,
+          "request_id": "chatcmpl-13ee857a5b3a41d3-8ebf9b25",
+          "height": 1024,
+          "width": 1024,
+          "steps": 25,
+          "queue_wait_ms": 29901.840541511774,
+          "current_step": 0,
+          "packed": false,
+          "joined_inflight": false
+        },
+        {
+          "index": 5,
+          "request_id": "chatcmpl-3b1f88717a024424-9d256a64",
+          "height": 768,
+          "width": 768,
+          "steps": 20,
+          "queue_wait_ms": 12881.755167618394,
+          "current_step": 0,
+          "packed": false,
+          "joined_inflight": false
+        },
+        {
+          "index": 6,
+          "request_id": "chatcmpl-8e0f3cfcdc5543c7-9f44edcd",
+          "height": 1024,
+          "width": 1024,
+          "steps": 25,
+          "queue_wait_ms": 12688.562048599124,
+          "current_step": 0,
+          "packed": false,
+          "joined_inflight": false
+        },
+        {
+          "index": 7,
+          "request_id": "chatcmpl-4add5a58cf35402f-be6c714a",
+          "height": 1536,
+          "width": 1536,
+          "steps": 35,
+          "queue_wait_ms": 15780.631184577942,
+          "current_step": 0,
+          "packed": false,
+          "joined_inflight": false
+        },
+        {
+          "index": 8,
+          "request_id": "chatcmpl-52118a2bd6d549cb-bfc6b5dd",
+          "height": 1536,
+          "width": 1536,
+          "steps": 35,
+          "queue_wait_ms": 9177.812850102782,
+          "current_step": 0,
+          "packed": false,
+          "joined_inflight": false
+        },
+        {
+          "index": 9,
+          "request_id": "chatcmpl-1dbdd459f11543e2-ab3b2c03",
+          "height": 512,
+          "width": 512,
+          "steps": 20,
+          "queue_wait_ms": 53077.7690038085,
+          "current_step": 0,
+          "packed": false,
+          "joined_inflight": false
+        },
+        {
+          "index": 10,
+          "request_id": "chatcmpl-84cb07d1d97d4e0c-ad5b80e0",
+          "height": 512,
+          "width": 512,
+          "steps": 20,
+          "queue_wait_ms": 46503.24301980436,
+          "current_step": 0,
+          "packed": false,
+          "joined_inflight": false
+        },
+        {
+          "index": 11,
+          "request_id": "chatcmpl-cd18e7e9fcfd42b5-83ec17e0",
+          "height": 1024,
+          "width": 1024,
+          "steps": 25,
+          "queue_wait_ms": 2509.893635287881,
+          "current_step": 0,
+          "packed": false,
+          "joined_inflight": false
+        }
+      ],
+      "plan_calls": 0,
+      "plan_hits": 0,
+      "plan_rebuilds": 0,
+      "plan_by_cfg": {}
+    },
+    {
+      "name": "round0-mixfusion",
+      "covered_requests": 12,
+      "scheduled_request_steps": 300,
+      "schedule_calls": 93,
+      "batch_size_histogram": {
+        "1": 16,
+        "2": 6,
+        "3": 12,
+        "4": 59
+      },
+      "mean_batch_size_per_step": 3.225806451612903,
+      "mixed_resolution_calls": 77,
+      "calls_with_waiting_requests": 0,
+      "new_requests_joining_inflight": 11,
+      "scheduler_queue_wait_ms": {
+        "count": 12,
+        "min": 2.8082728385925293,
+        "p50": 633.0080339685082,
+        "p99": 1288.7782766669989,
+        "max": 1296.2615676224232
+      },
+      "per_request": [
+        {
+          "index": 0,
+          "request_id": "chatcmpl-50d0067b208a4613-912d44fe",
+          "height": 768,
+          "width": 768,
+          "steps": 20,
+          "queue_wait_ms": 2.8082728385925293,
+          "current_step": 0,
+          "packed": true,
+          "joined_inflight": false
+        },
+        {
+          "index": 1,
+          "request_id": "chatcmpl-f62acf2bf0734270-a98f2a7f",
+          "height": 1536,
+          "width": 1536,
+          "steps": 35,
+          "queue_wait_ms": 253.4717358648777,
+          "current_step": 0,
+          "packed": true,
+          "joined_inflight": true
+        },
+        {
+          "index": 2,
+          "request_id": "chatcmpl-bba3393c5fe443eb-bd064f0a",
+          "height": 512,
+          "width": 512,
+          "steps": 20,
+          "queue_wait_ms": 253.4176129847765,
+          "current_step": 0,
+          "packed": true,
+          "joined_inflight": true
+        },
+        {
+          "index": 3,
+          "request_id": "chatcmpl-4a16fc235f814310-b5914b40",
+          "height": 768,
+          "width": 768,
+          "steps": 20,
+          "queue_wait_ms": 253.15361469984055,
+          "current_step": 0,
+          "packed": true,
+          "joined_inflight": true
+        },
+        {
+          "index": 4,
+          "request_id": "chatcmpl-f45b928ba97843ba-af8412a3",
+          "height": 1024,
+          "width": 1024,
+          "steps": 25,
+          "queue_wait_ms": 667.7391789853573,
+          "current_step": 0,
+          "packed": true,
+          "joined_inflight": true
+        },
+        {
+          "index": 5,
+          "request_id": "chatcmpl-6844438a0ee9496f-958008f9",
+          "height": 768,
+          "width": 768,
+          "steps": 20,
+          "queue_wait_ms": 641.0513762384653,
+          "current_step": 0,
+          "packed": true,
+          "joined_inflight": true
+        },
+        {
+          "index": 6,
+          "request_id": "chatcmpl-3f80ac5daac1471b-a26afff6",
+          "height": 1024,
+          "width": 1024,
+          "steps": 25,
+          "queue_wait_ms": 624.9646916985512,
+          "current_step": 0,
+          "packed": true,
+          "joined_inflight": true
+        },
+        {
+          "index": 7,
+          "request_id": "chatcmpl-90d2734c49944538-8541e9b3",
+          "height": 1536,
+          "width": 1536,
+          "steps": 35,
+          "queue_wait_ms": 429.76774275302887,
+          "current_step": 0,
+          "packed": true,
+          "joined_inflight": true
+        },
+        {
+          "index": 8,
+          "request_id": "chatcmpl-3303b4f4ad2c4329-8150f9ce",
+          "height": 1536,
+          "width": 1536,
+          "steps": 35,
+          "queue_wait_ms": 926.5458714216948,
+          "current_step": 0,
+          "packed": true,
+          "joined_inflight": true
+        },
+        {
+          "index": 9,
+          "request_id": "chatcmpl-139483d50018439a-a01e799c",
+          "height": 512,
+          "width": 512,
+          "steps": 20,
+          "queue_wait_ms": 1228.2316498458385,
+          "current_step": 0,
+          "packed": true,
+          "joined_inflight": true
+        },
+        {
+          "index": 10,
+          "request_id": "chatcmpl-251f3f70bfae4068-b4cbc724",
+          "height": 512,
+          "width": 512,
+          "steps": 20,
+          "queue_wait_ms": 1018.7919475138187,
+          "current_step": 0,
+          "packed": true,
+          "joined_inflight": true
+        },
+        {
+          "index": 11,
+          "request_id": "chatcmpl-337b192cb5284a8a-9358f05b",
+          "height": 1024,
+          "width": 1024,
+          "steps": 25,
+          "queue_wait_ms": 1296.2615676224232,
+          "current_step": 0,
+          "packed": true,
+          "joined_inflight": true
+        }
+      ],
+      "plan_calls": 186,
+      "plan_hits": 142,
+      "plan_rebuilds": 44,
+      "plan_by_cfg": {
+        "negative": {
+          "calls": 93,
+          "hits": 71
+        },
+        "positive": {
+          "calls": 93,
+          "hits": 71
+        }
+      }
+    }
+  ]
+}

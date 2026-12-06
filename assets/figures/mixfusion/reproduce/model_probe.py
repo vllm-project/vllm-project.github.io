@@ -83,6 +83,19 @@ def main():
     parser.add_argument("--dense-singletons", action="store_true")
     parser.add_argument("--skip-profile", action="store_true")
     parser.add_argument("--review-controls", action="store_true")
+    parser.add_argument(
+        "--extended",
+        choices=[
+            "quality",
+            "localize",
+            "attention",
+            "projection",
+            "compile",
+            "compile_dense",
+            "compile_mixfusion",
+            "turnover",
+        ],
+    )
     args = parser.parse_args()
     if args.review_controls and (args.disable_joint_qk_fusion or args.dense_singletons):
         parser.error(
@@ -163,6 +176,7 @@ def main():
     metadata["diagnostic_disable_joint_qk_fusion"] = args.disable_joint_qk_fusion
     metadata["diagnostic_dense_singletons"] = args.dense_singletons
     metadata["review_controls"] = args.review_controls
+    metadata["extended"] = args.extended
     metadata["cudnn"] = torch.backends.cudnn.version()
     metadata["parameter_dtypes"] = {
         name: str(next(getattr(pipeline, name).parameters()).dtype)
@@ -184,7 +198,7 @@ def main():
         "A street market at night, colorful fruit stalls, warm lanterns, wet cobblestones.",
     ]
 
-    def prepare(shapes):
+    def prepare(shapes, *, prompt_override=None, seed_base=6711):
         result = []
         for i, (h, w) in enumerate(shapes):
             sampling = OmniDiffusionSamplingParams(
@@ -192,13 +206,13 @@ def main():
                 width=w,
                 num_inference_steps=args.steps,
                 true_cfg_scale=4.0,
-                generator=torch.Generator(device="cuda").manual_seed(6711 + i),
+                generator=torch.Generator(device="cuda").manual_seed(seed_base + i),
             )
             state = StepRequestState(
                 request_id=str(i),
                 sampling=sampling,
                 prompt={
-                    "prompt": prompts[i],
+                    "prompt": (prompt_override or prompts)[i],
                     "negative_prompt": "blurry, low quality, distorted",
                 },
             )
@@ -455,6 +469,17 @@ def main():
                 args.output / f"control-{i}-latents.pt",
             )
             save()
+
+    if args.extended:
+        from extended_probe import run_suite
+
+        run_suite(
+            args, pipeline, context, prepare, step, error, tensor_hash, report, save
+        )
+        destroy_model_parallel()
+        destroy_distributed_environment()
+        print("extended validation complete", flush=True)
+        return
 
     for scenario, shapes in [
         ("mixed", [(512, 512), (1024, 768), (768, 1024), (1024, 1024)]),

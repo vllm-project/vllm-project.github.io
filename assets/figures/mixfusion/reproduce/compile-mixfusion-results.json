@@ -1,0 +1,666 @@
+{
+  "environment": {
+    "source_sha": "f56cd7103dfbded4c39e1ffb5404b484fed376fa",
+    "torch": "2.14.0+cu130",
+    "cuda": "13.0",
+    "python": "3.12.13",
+    "device": "NVIDIA L20X",
+    "device_capability": [
+      9,
+      0
+    ],
+    "memory_total_bytes": 150121283584,
+    "dtype": "bfloat16",
+    "backend": "FLASH_ATTN",
+    "tp": 1,
+    "eager": true,
+    "true_cfg_scale": 4.0,
+    "steps": 20,
+    "timing_scope": "synchronized wall clock, InputBatch construction + driver + CFG DiT forwards; excludes prompt encoding, scheduler update, VAE, HTTP and queueing",
+    "checkpoint_config_sha256": "1bd1ef23f159b4eb3c894eaecc2ac2b9ab5ad31ca1bf8ecc0b0f71081f0730b5",
+    "vllm": "0.33.0",
+    "diagnostic_disable_joint_qk_fusion": false,
+    "diagnostic_dense_singletons": false,
+    "review_controls": false,
+    "extended": "compile_mixfusion",
+    "cudnn": 92400,
+    "parameter_dtypes": {
+      "transformer": "torch.bfloat16",
+      "text_encoder": "torch.bfloat16",
+      "vae": "torch.bfloat16"
+    }
+  },
+  "scenarios": [
+    {
+      "name": "mixed",
+      "eager": {
+        "mixfusion": [
+          677.2728562355042,
+          669.7231195867062,
+          688.877034932375,
+          677.3056276142597,
+          673.8774180412292,
+          684.292258694768
+        ]
+      },
+      "compiled": {
+        "mixfusion": {
+          "status": "completed",
+          "warmup_ms": [
+            64936.88893318176,
+            751.8707197159529,
+            744.6695826947689
+          ],
+          "milliseconds": [
+            729.1546911001205,
+            748.9613741636276,
+            748.2801117002964,
+            740.1352245360613,
+            742.2842346131802,
+            743.6862234026194
+          ],
+          "error_vs_same_mode_eager": [
+            {
+              "max_abs": 0.125,
+              "rmse": 0.01763317920267582,
+              "relative_rmse": 0.0164538212120533
+            },
+            {
+              "max_abs": 0.140625,
+              "rmse": 0.017424022778868675,
+              "relative_rmse": 0.016538294032216072
+            },
+            {
+              "max_abs": 0.125,
+              "rmse": 0.017380241304636,
+              "relative_rmse": 0.01643095538020134
+            },
+            {
+              "max_abs": 0.125,
+              "rmse": 0.013528896495699883,
+              "relative_rmse": 0.01253612618893385
+            }
+          ],
+          "compiler_after_warmup": {
+            "counters": {
+              "frames": {
+                "total": 31,
+                "ok": 30
+              },
+              "unimplemented": {
+                "can't handle functions not implemented in python \n  Explanation: Dynamo can only handle functions defined in python\n  Hint: Move usage of this function out of `torch.compile` region\n  Hint: Avoid using `tensor.is_inference()` and `torch.is_inference_mode_enabled()` in your compile code. This is primarily used in conjunction with `torch.inference_mode`. Consider using `torch.no_grad` instead because `torch.no_grad` leads to same improvements as `inference_mode` when `torch.compile` is used.\n\n  Developer debug context: <functools._lru_cache_wrapper object at 0x7f471cd816f0>\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb0177.html": 18,
+                "call to a callable object with no traceable __call__\n  Explanation: Dynamo could not trace a Python `__call__` method on this object.\n  Hint: It may be possible to write Dynamo tracing rules for this code. Please report an issue to PyTorch if you encounter this graph break often and it is causing performance issues.\n\n  Developer debug context: object=<_FuncPtr object at 0x7f471ce75910>\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb4818.html": 18,
+                "Dynamo recompile limit exceeded\n  Explanation: Dynamo attempted to recompile the code object too many times, exceeding the recompile_limit cache size limit (currently set to 8). Excessive recompilations can degrade performance due to the compilation overhead of each recompilation.\n  Hint: To monitor recompilations, enable TORCH_LOGS=recompiles. If recompilations are expected, consider increasing torch._dynamo.config.recompile_limit to an appropriate value.\n  Hint: See https://docs.pytorch.org/docs/main/user_guide/torch_compiler/compile/programming_model.recompilation.html for tips on dealing with recompilations.\n\n  Developer debug context: Limit type: recompile_limit\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb0039.html": 1
+              },
+              "graph_break": {
+                "call to a callable object with no traceable __call__\n  Explanation: Dynamo could not trace a Python `__call__` method on this object.\n  Hint: It may be possible to write Dynamo tracing rules for this code. Please report an issue to PyTorch if you encounter this graph break often and it is causing performance issues.\n\n  Developer debug context: object=<_FuncPtr object at 0x7f471ce75910>\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb4818.html\n\nSkipping frame due to graph break in a generator's next() call.": 18,
+                "Operator does not support running with fake tensors\n  Explanation: \n  Hint: see https://docs.google.com/document/d/1GgvOe7C8_NVOMLOCwDaYV1mXXyHMXY7ExoewHqooxrs/edit#heading=h.64r4npvq0w0 for how to fix\n\n  Developer debug context: unsupported operator: _vllm_fa3_C.fwd.default\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb0090.html": 2
+              },
+              "stats": {
+                "calls_captured": 954,
+                "unique_graphs": 20
+              },
+              "aot_autograd": {
+                "total": 32,
+                "autograd_cache_miss": 26,
+                "autograd_cache_saved": 11,
+                "ok": 20,
+                "autograd_cache_hit": 6
+              },
+              "inductor": {
+                "fxgraph_cache_miss": 11,
+                "extern_calls": 33,
+                "async_compile_cache_miss": 75,
+                "triton_bundler_save_kernel": 384,
+                "triton_bundler_save_static_autotuner": 6,
+                "benchmarking.InductorBenchmarker.benchmark": 40,
+                "benchmarking.InductorBenchmarker.benchmark_gpu": 40,
+                "pattern_matcher_count": 66,
+                "pattern_matcher_nodes": 70,
+                "triton_bundler_load_static_autotuner": 24,
+                "async_compile_cache_hit": 24,
+                "fxgraph_cache_hit": 6
+              },
+              "aten_mm_info": {
+                "aten.addmm_s62_18432_3072": 4,
+                "aten.addmm_s47*s87_9216_3072": 1,
+                "aten.addmm_s31*s74_9216_3072": 1,
+                "aten.addmm_s28*s36_3072_s74*s98": 1,
+                "aten.addmm_s11*s83_3072_s67*s81": 1,
+                "aten.addmm_s10*s31_12288_3072": 1,
+                "aten.addmm_s10*s31_3072_12288": 1,
+                "aten.addmm_s40*s47_12288_3072": 1,
+                "aten.addmm_s40*s47_3072_12288": 1
+              },
+              "resumes": {
+                "torch_dynamo_resume_in_forward_at_1183": 8,
+                "torch_dynamo_resume_in_forward_at_967": 1,
+                "torch_dynamo_resume_in_run_mixfusion_packed_attention_at_227": 1,
+                "torch_dynamo_resume_in_forward_packed_at_1030": 1,
+                "torch_dynamo_resume_in__forward_impl_at_1330": 1,
+                "torch_dynamo_resume_in__forward_varlen_packed_at_567": 1,
+                "torch_dynamo_resume_in__forward_varlen_packed_at_557": 1,
+                "torch_dynamo_resume_in_flash_attn_varlen_func_at_388": 1
+              }
+            },
+            "generated_kernel_count": 49
+          },
+          "compiler_after_timing": {
+            "counters": {
+              "frames": {
+                "total": 31,
+                "ok": 30
+              },
+              "unimplemented": {
+                "can't handle functions not implemented in python \n  Explanation: Dynamo can only handle functions defined in python\n  Hint: Move usage of this function out of `torch.compile` region\n  Hint: Avoid using `tensor.is_inference()` and `torch.is_inference_mode_enabled()` in your compile code. This is primarily used in conjunction with `torch.inference_mode`. Consider using `torch.no_grad` instead because `torch.no_grad` leads to same improvements as `inference_mode` when `torch.compile` is used.\n\n  Developer debug context: <functools._lru_cache_wrapper object at 0x7f471cd816f0>\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb0177.html": 18,
+                "call to a callable object with no traceable __call__\n  Explanation: Dynamo could not trace a Python `__call__` method on this object.\n  Hint: It may be possible to write Dynamo tracing rules for this code. Please report an issue to PyTorch if you encounter this graph break often and it is causing performance issues.\n\n  Developer debug context: object=<_FuncPtr object at 0x7f471ce75910>\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb4818.html": 18,
+                "Dynamo recompile limit exceeded\n  Explanation: Dynamo attempted to recompile the code object too many times, exceeding the recompile_limit cache size limit (currently set to 8). Excessive recompilations can degrade performance due to the compilation overhead of each recompilation.\n  Hint: To monitor recompilations, enable TORCH_LOGS=recompiles. If recompilations are expected, consider increasing torch._dynamo.config.recompile_limit to an appropriate value.\n  Hint: See https://docs.pytorch.org/docs/main/user_guide/torch_compiler/compile/programming_model.recompilation.html for tips on dealing with recompilations.\n\n  Developer debug context: Limit type: recompile_limit\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb0039.html": 1
+              },
+              "graph_break": {
+                "call to a callable object with no traceable __call__\n  Explanation: Dynamo could not trace a Python `__call__` method on this object.\n  Hint: It may be possible to write Dynamo tracing rules for this code. Please report an issue to PyTorch if you encounter this graph break often and it is causing performance issues.\n\n  Developer debug context: object=<_FuncPtr object at 0x7f471ce75910>\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb4818.html\n\nSkipping frame due to graph break in a generator's next() call.": 18,
+                "Operator does not support running with fake tensors\n  Explanation: \n  Hint: see https://docs.google.com/document/d/1GgvOe7C8_NVOMLOCwDaYV1mXXyHMXY7ExoewHqooxrs/edit#heading=h.64r4npvq0w0 for how to fix\n\n  Developer debug context: unsupported operator: _vllm_fa3_C.fwd.default\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb0090.html": 2
+              },
+              "stats": {
+                "calls_captured": 954,
+                "unique_graphs": 20
+              },
+              "aot_autograd": {
+                "total": 32,
+                "autograd_cache_miss": 26,
+                "autograd_cache_saved": 11,
+                "ok": 20,
+                "autograd_cache_hit": 6
+              },
+              "inductor": {
+                "fxgraph_cache_miss": 11,
+                "extern_calls": 33,
+                "async_compile_cache_miss": 75,
+                "triton_bundler_save_kernel": 384,
+                "triton_bundler_save_static_autotuner": 6,
+                "benchmarking.InductorBenchmarker.benchmark": 40,
+                "benchmarking.InductorBenchmarker.benchmark_gpu": 40,
+                "pattern_matcher_count": 66,
+                "pattern_matcher_nodes": 70,
+                "triton_bundler_load_static_autotuner": 24,
+                "async_compile_cache_hit": 24,
+                "fxgraph_cache_hit": 6
+              },
+              "aten_mm_info": {
+                "aten.addmm_s62_18432_3072": 4,
+                "aten.addmm_s47*s87_9216_3072": 1,
+                "aten.addmm_s31*s74_9216_3072": 1,
+                "aten.addmm_s28*s36_3072_s74*s98": 1,
+                "aten.addmm_s11*s83_3072_s67*s81": 1,
+                "aten.addmm_s10*s31_12288_3072": 1,
+                "aten.addmm_s10*s31_3072_12288": 1,
+                "aten.addmm_s40*s47_12288_3072": 1,
+                "aten.addmm_s40*s47_3072_12288": 1
+              },
+              "resumes": {
+                "torch_dynamo_resume_in_forward_at_1183": 8,
+                "torch_dynamo_resume_in_forward_at_967": 1,
+                "torch_dynamo_resume_in_run_mixfusion_packed_attention_at_227": 1,
+                "torch_dynamo_resume_in_forward_packed_at_1030": 1,
+                "torch_dynamo_resume_in__forward_impl_at_1330": 1,
+                "torch_dynamo_resume_in__forward_varlen_packed_at_567": 1,
+                "torch_dynamo_resume_in__forward_varlen_packed_at_557": 1,
+                "torch_dynamo_resume_in_flash_attn_varlen_func_at_388": 1
+              }
+            },
+            "generated_kernel_count": 49
+          }
+        }
+      },
+      "compiler_before_alternating_timing": {
+        "counters": {
+          "frames": {
+            "total": 31,
+            "ok": 30
+          },
+          "unimplemented": {
+            "can't handle functions not implemented in python \n  Explanation: Dynamo can only handle functions defined in python\n  Hint: Move usage of this function out of `torch.compile` region\n  Hint: Avoid using `tensor.is_inference()` and `torch.is_inference_mode_enabled()` in your compile code. This is primarily used in conjunction with `torch.inference_mode`. Consider using `torch.no_grad` instead because `torch.no_grad` leads to same improvements as `inference_mode` when `torch.compile` is used.\n\n  Developer debug context: <functools._lru_cache_wrapper object at 0x7f471cd816f0>\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb0177.html": 18,
+            "call to a callable object with no traceable __call__\n  Explanation: Dynamo could not trace a Python `__call__` method on this object.\n  Hint: It may be possible to write Dynamo tracing rules for this code. Please report an issue to PyTorch if you encounter this graph break often and it is causing performance issues.\n\n  Developer debug context: object=<_FuncPtr object at 0x7f471ce75910>\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb4818.html": 18,
+            "Dynamo recompile limit exceeded\n  Explanation: Dynamo attempted to recompile the code object too many times, exceeding the recompile_limit cache size limit (currently set to 8). Excessive recompilations can degrade performance due to the compilation overhead of each recompilation.\n  Hint: To monitor recompilations, enable TORCH_LOGS=recompiles. If recompilations are expected, consider increasing torch._dynamo.config.recompile_limit to an appropriate value.\n  Hint: See https://docs.pytorch.org/docs/main/user_guide/torch_compiler/compile/programming_model.recompilation.html for tips on dealing with recompilations.\n\n  Developer debug context: Limit type: recompile_limit\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb0039.html": 1
+          },
+          "graph_break": {
+            "call to a callable object with no traceable __call__\n  Explanation: Dynamo could not trace a Python `__call__` method on this object.\n  Hint: It may be possible to write Dynamo tracing rules for this code. Please report an issue to PyTorch if you encounter this graph break often and it is causing performance issues.\n\n  Developer debug context: object=<_FuncPtr object at 0x7f471ce75910>\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb4818.html\n\nSkipping frame due to graph break in a generator's next() call.": 18,
+            "Operator does not support running with fake tensors\n  Explanation: \n  Hint: see https://docs.google.com/document/d/1GgvOe7C8_NVOMLOCwDaYV1mXXyHMXY7ExoewHqooxrs/edit#heading=h.64r4npvq0w0 for how to fix\n\n  Developer debug context: unsupported operator: _vllm_fa3_C.fwd.default\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb0090.html": 2
+          },
+          "stats": {
+            "calls_captured": 954,
+            "unique_graphs": 20
+          },
+          "aot_autograd": {
+            "total": 32,
+            "autograd_cache_miss": 26,
+            "autograd_cache_saved": 11,
+            "ok": 20,
+            "autograd_cache_hit": 6
+          },
+          "inductor": {
+            "fxgraph_cache_miss": 11,
+            "extern_calls": 33,
+            "async_compile_cache_miss": 75,
+            "triton_bundler_save_kernel": 384,
+            "triton_bundler_save_static_autotuner": 6,
+            "benchmarking.InductorBenchmarker.benchmark": 40,
+            "benchmarking.InductorBenchmarker.benchmark_gpu": 40,
+            "pattern_matcher_count": 66,
+            "pattern_matcher_nodes": 70,
+            "triton_bundler_load_static_autotuner": 24,
+            "async_compile_cache_hit": 24,
+            "fxgraph_cache_hit": 6
+          },
+          "aten_mm_info": {
+            "aten.addmm_s62_18432_3072": 4,
+            "aten.addmm_s47*s87_9216_3072": 1,
+            "aten.addmm_s31*s74_9216_3072": 1,
+            "aten.addmm_s28*s36_3072_s74*s98": 1,
+            "aten.addmm_s11*s83_3072_s67*s81": 1,
+            "aten.addmm_s10*s31_12288_3072": 1,
+            "aten.addmm_s10*s31_3072_12288": 1,
+            "aten.addmm_s40*s47_12288_3072": 1,
+            "aten.addmm_s40*s47_3072_12288": 1
+          },
+          "resumes": {
+            "torch_dynamo_resume_in_forward_at_1183": 8,
+            "torch_dynamo_resume_in_forward_at_967": 1,
+            "torch_dynamo_resume_in_run_mixfusion_packed_attention_at_227": 1,
+            "torch_dynamo_resume_in_forward_packed_at_1030": 1,
+            "torch_dynamo_resume_in__forward_impl_at_1330": 1,
+            "torch_dynamo_resume_in__forward_varlen_packed_at_567": 1,
+            "torch_dynamo_resume_in__forward_varlen_packed_at_557": 1,
+            "torch_dynamo_resume_in_flash_attn_varlen_func_at_388": 1
+          }
+        },
+        "generated_kernel_count": 49
+      },
+      "compiler_after_alternating_timing": {
+        "counters": {
+          "frames": {
+            "total": 31,
+            "ok": 30
+          },
+          "unimplemented": {
+            "can't handle functions not implemented in python \n  Explanation: Dynamo can only handle functions defined in python\n  Hint: Move usage of this function out of `torch.compile` region\n  Hint: Avoid using `tensor.is_inference()` and `torch.is_inference_mode_enabled()` in your compile code. This is primarily used in conjunction with `torch.inference_mode`. Consider using `torch.no_grad` instead because `torch.no_grad` leads to same improvements as `inference_mode` when `torch.compile` is used.\n\n  Developer debug context: <functools._lru_cache_wrapper object at 0x7f471cd816f0>\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb0177.html": 18,
+            "call to a callable object with no traceable __call__\n  Explanation: Dynamo could not trace a Python `__call__` method on this object.\n  Hint: It may be possible to write Dynamo tracing rules for this code. Please report an issue to PyTorch if you encounter this graph break often and it is causing performance issues.\n\n  Developer debug context: object=<_FuncPtr object at 0x7f471ce75910>\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb4818.html": 18,
+            "Dynamo recompile limit exceeded\n  Explanation: Dynamo attempted to recompile the code object too many times, exceeding the recompile_limit cache size limit (currently set to 8). Excessive recompilations can degrade performance due to the compilation overhead of each recompilation.\n  Hint: To monitor recompilations, enable TORCH_LOGS=recompiles. If recompilations are expected, consider increasing torch._dynamo.config.recompile_limit to an appropriate value.\n  Hint: See https://docs.pytorch.org/docs/main/user_guide/torch_compiler/compile/programming_model.recompilation.html for tips on dealing with recompilations.\n\n  Developer debug context: Limit type: recompile_limit\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb0039.html": 1
+          },
+          "graph_break": {
+            "call to a callable object with no traceable __call__\n  Explanation: Dynamo could not trace a Python `__call__` method on this object.\n  Hint: It may be possible to write Dynamo tracing rules for this code. Please report an issue to PyTorch if you encounter this graph break often and it is causing performance issues.\n\n  Developer debug context: object=<_FuncPtr object at 0x7f471ce75910>\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb4818.html\n\nSkipping frame due to graph break in a generator's next() call.": 18,
+            "Operator does not support running with fake tensors\n  Explanation: \n  Hint: see https://docs.google.com/document/d/1GgvOe7C8_NVOMLOCwDaYV1mXXyHMXY7ExoewHqooxrs/edit#heading=h.64r4npvq0w0 for how to fix\n\n  Developer debug context: unsupported operator: _vllm_fa3_C.fwd.default\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb0090.html": 2
+          },
+          "stats": {
+            "calls_captured": 954,
+            "unique_graphs": 20
+          },
+          "aot_autograd": {
+            "total": 32,
+            "autograd_cache_miss": 26,
+            "autograd_cache_saved": 11,
+            "ok": 20,
+            "autograd_cache_hit": 6
+          },
+          "inductor": {
+            "fxgraph_cache_miss": 11,
+            "extern_calls": 33,
+            "async_compile_cache_miss": 75,
+            "triton_bundler_save_kernel": 384,
+            "triton_bundler_save_static_autotuner": 6,
+            "benchmarking.InductorBenchmarker.benchmark": 40,
+            "benchmarking.InductorBenchmarker.benchmark_gpu": 40,
+            "pattern_matcher_count": 66,
+            "pattern_matcher_nodes": 70,
+            "triton_bundler_load_static_autotuner": 24,
+            "async_compile_cache_hit": 24,
+            "fxgraph_cache_hit": 6
+          },
+          "aten_mm_info": {
+            "aten.addmm_s62_18432_3072": 4,
+            "aten.addmm_s47*s87_9216_3072": 1,
+            "aten.addmm_s31*s74_9216_3072": 1,
+            "aten.addmm_s28*s36_3072_s74*s98": 1,
+            "aten.addmm_s11*s83_3072_s67*s81": 1,
+            "aten.addmm_s10*s31_12288_3072": 1,
+            "aten.addmm_s10*s31_3072_12288": 1,
+            "aten.addmm_s40*s47_12288_3072": 1,
+            "aten.addmm_s40*s47_3072_12288": 1
+          },
+          "resumes": {
+            "torch_dynamo_resume_in_forward_at_1183": 8,
+            "torch_dynamo_resume_in_forward_at_967": 1,
+            "torch_dynamo_resume_in_run_mixfusion_packed_attention_at_227": 1,
+            "torch_dynamo_resume_in_forward_packed_at_1030": 1,
+            "torch_dynamo_resume_in__forward_impl_at_1330": 1,
+            "torch_dynamo_resume_in__forward_varlen_packed_at_567": 1,
+            "torch_dynamo_resume_in__forward_varlen_packed_at_557": 1,
+            "torch_dynamo_resume_in_flash_attn_varlen_func_at_388": 1
+          }
+        },
+        "generated_kernel_count": 49
+      }
+    },
+    {
+      "name": "homogeneous",
+      "eager": {
+        "mixfusion": [
+          541.283268481493,
+          544.6836873888969,
+          543.2134121656418,
+          544.9887737631798,
+          547.3491102457047,
+          544.4517116993666
+        ]
+      },
+      "compiled": {
+        "mixfusion": {
+          "status": "completed",
+          "warmup_ms": [
+            540.6640730798244,
+            545.1112687587738,
+            540.2536913752556
+          ],
+          "milliseconds": [
+            539.9764720350504,
+            540.1885285973549,
+            541.8946444988251,
+            540.4481887817383,
+            539.5566001534462,
+            544.207900762558
+          ],
+          "error_vs_same_mode_eager": [
+            {
+              "max_abs": 0.109375,
+              "rmse": 0.01553192175924778,
+              "relative_rmse": 0.014619594439864159
+            },
+            {
+              "max_abs": 0.15625,
+              "rmse": 0.03196738660335541,
+              "relative_rmse": 0.030230393633246422
+            },
+            {
+              "max_abs": 0.203125,
+              "rmse": 0.03683165833353996,
+              "relative_rmse": 0.03461144492030144
+            },
+            {
+              "max_abs": 0.09375,
+              "rmse": 0.013222339563071728,
+              "relative_rmse": 0.012154932133853436
+            }
+          ],
+          "compiler_after_warmup": {
+            "counters": {
+              "frames": {
+                "total": 31,
+                "ok": 30
+              },
+              "unimplemented": {
+                "can't handle functions not implemented in python \n  Explanation: Dynamo can only handle functions defined in python\n  Hint: Move usage of this function out of `torch.compile` region\n  Hint: Avoid using `tensor.is_inference()` and `torch.is_inference_mode_enabled()` in your compile code. This is primarily used in conjunction with `torch.inference_mode`. Consider using `torch.no_grad` instead because `torch.no_grad` leads to same improvements as `inference_mode` when `torch.compile` is used.\n\n  Developer debug context: <functools._lru_cache_wrapper object at 0x7f471cd816f0>\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb0177.html": 18,
+                "call to a callable object with no traceable __call__\n  Explanation: Dynamo could not trace a Python `__call__` method on this object.\n  Hint: It may be possible to write Dynamo tracing rules for this code. Please report an issue to PyTorch if you encounter this graph break often and it is causing performance issues.\n\n  Developer debug context: object=<_FuncPtr object at 0x7f471ce75910>\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb4818.html": 18,
+                "Dynamo recompile limit exceeded\n  Explanation: Dynamo attempted to recompile the code object too many times, exceeding the recompile_limit cache size limit (currently set to 8). Excessive recompilations can degrade performance due to the compilation overhead of each recompilation.\n  Hint: To monitor recompilations, enable TORCH_LOGS=recompiles. If recompilations are expected, consider increasing torch._dynamo.config.recompile_limit to an appropriate value.\n  Hint: See https://docs.pytorch.org/docs/main/user_guide/torch_compiler/compile/programming_model.recompilation.html for tips on dealing with recompilations.\n\n  Developer debug context: Limit type: recompile_limit\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb0039.html": 1
+              },
+              "graph_break": {
+                "call to a callable object with no traceable __call__\n  Explanation: Dynamo could not trace a Python `__call__` method on this object.\n  Hint: It may be possible to write Dynamo tracing rules for this code. Please report an issue to PyTorch if you encounter this graph break often and it is causing performance issues.\n\n  Developer debug context: object=<_FuncPtr object at 0x7f471ce75910>\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb4818.html\n\nSkipping frame due to graph break in a generator's next() call.": 18,
+                "Operator does not support running with fake tensors\n  Explanation: \n  Hint: see https://docs.google.com/document/d/1GgvOe7C8_NVOMLOCwDaYV1mXXyHMXY7ExoewHqooxrs/edit#heading=h.64r4npvq0w0 for how to fix\n\n  Developer debug context: unsupported operator: _vllm_fa3_C.fwd.default\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb0090.html": 2
+              },
+              "stats": {
+                "calls_captured": 954,
+                "unique_graphs": 20
+              },
+              "aot_autograd": {
+                "total": 32,
+                "autograd_cache_miss": 26,
+                "autograd_cache_saved": 11,
+                "ok": 20,
+                "autograd_cache_hit": 6
+              },
+              "inductor": {
+                "fxgraph_cache_miss": 11,
+                "extern_calls": 33,
+                "async_compile_cache_miss": 75,
+                "triton_bundler_save_kernel": 384,
+                "triton_bundler_save_static_autotuner": 6,
+                "benchmarking.InductorBenchmarker.benchmark": 40,
+                "benchmarking.InductorBenchmarker.benchmark_gpu": 40,
+                "pattern_matcher_count": 66,
+                "pattern_matcher_nodes": 70,
+                "triton_bundler_load_static_autotuner": 24,
+                "async_compile_cache_hit": 24,
+                "fxgraph_cache_hit": 6
+              },
+              "aten_mm_info": {
+                "aten.addmm_s62_18432_3072": 4,
+                "aten.addmm_s47*s87_9216_3072": 1,
+                "aten.addmm_s31*s74_9216_3072": 1,
+                "aten.addmm_s28*s36_3072_s74*s98": 1,
+                "aten.addmm_s11*s83_3072_s67*s81": 1,
+                "aten.addmm_s10*s31_12288_3072": 1,
+                "aten.addmm_s10*s31_3072_12288": 1,
+                "aten.addmm_s40*s47_12288_3072": 1,
+                "aten.addmm_s40*s47_3072_12288": 1
+              },
+              "resumes": {
+                "torch_dynamo_resume_in_forward_at_1183": 8,
+                "torch_dynamo_resume_in_forward_at_967": 1,
+                "torch_dynamo_resume_in_run_mixfusion_packed_attention_at_227": 1,
+                "torch_dynamo_resume_in_forward_packed_at_1030": 1,
+                "torch_dynamo_resume_in__forward_impl_at_1330": 1,
+                "torch_dynamo_resume_in__forward_varlen_packed_at_567": 1,
+                "torch_dynamo_resume_in__forward_varlen_packed_at_557": 1,
+                "torch_dynamo_resume_in_flash_attn_varlen_func_at_388": 1
+              }
+            },
+            "generated_kernel_count": 49
+          },
+          "compiler_after_timing": {
+            "counters": {
+              "frames": {
+                "total": 31,
+                "ok": 30
+              },
+              "unimplemented": {
+                "can't handle functions not implemented in python \n  Explanation: Dynamo can only handle functions defined in python\n  Hint: Move usage of this function out of `torch.compile` region\n  Hint: Avoid using `tensor.is_inference()` and `torch.is_inference_mode_enabled()` in your compile code. This is primarily used in conjunction with `torch.inference_mode`. Consider using `torch.no_grad` instead because `torch.no_grad` leads to same improvements as `inference_mode` when `torch.compile` is used.\n\n  Developer debug context: <functools._lru_cache_wrapper object at 0x7f471cd816f0>\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb0177.html": 18,
+                "call to a callable object with no traceable __call__\n  Explanation: Dynamo could not trace a Python `__call__` method on this object.\n  Hint: It may be possible to write Dynamo tracing rules for this code. Please report an issue to PyTorch if you encounter this graph break often and it is causing performance issues.\n\n  Developer debug context: object=<_FuncPtr object at 0x7f471ce75910>\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb4818.html": 18,
+                "Dynamo recompile limit exceeded\n  Explanation: Dynamo attempted to recompile the code object too many times, exceeding the recompile_limit cache size limit (currently set to 8). Excessive recompilations can degrade performance due to the compilation overhead of each recompilation.\n  Hint: To monitor recompilations, enable TORCH_LOGS=recompiles. If recompilations are expected, consider increasing torch._dynamo.config.recompile_limit to an appropriate value.\n  Hint: See https://docs.pytorch.org/docs/main/user_guide/torch_compiler/compile/programming_model.recompilation.html for tips on dealing with recompilations.\n\n  Developer debug context: Limit type: recompile_limit\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb0039.html": 1
+              },
+              "graph_break": {
+                "call to a callable object with no traceable __call__\n  Explanation: Dynamo could not trace a Python `__call__` method on this object.\n  Hint: It may be possible to write Dynamo tracing rules for this code. Please report an issue to PyTorch if you encounter this graph break often and it is causing performance issues.\n\n  Developer debug context: object=<_FuncPtr object at 0x7f471ce75910>\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb4818.html\n\nSkipping frame due to graph break in a generator's next() call.": 18,
+                "Operator does not support running with fake tensors\n  Explanation: \n  Hint: see https://docs.google.com/document/d/1GgvOe7C8_NVOMLOCwDaYV1mXXyHMXY7ExoewHqooxrs/edit#heading=h.64r4npvq0w0 for how to fix\n\n  Developer debug context: unsupported operator: _vllm_fa3_C.fwd.default\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb0090.html": 2
+              },
+              "stats": {
+                "calls_captured": 954,
+                "unique_graphs": 20
+              },
+              "aot_autograd": {
+                "total": 32,
+                "autograd_cache_miss": 26,
+                "autograd_cache_saved": 11,
+                "ok": 20,
+                "autograd_cache_hit": 6
+              },
+              "inductor": {
+                "fxgraph_cache_miss": 11,
+                "extern_calls": 33,
+                "async_compile_cache_miss": 75,
+                "triton_bundler_save_kernel": 384,
+                "triton_bundler_save_static_autotuner": 6,
+                "benchmarking.InductorBenchmarker.benchmark": 40,
+                "benchmarking.InductorBenchmarker.benchmark_gpu": 40,
+                "pattern_matcher_count": 66,
+                "pattern_matcher_nodes": 70,
+                "triton_bundler_load_static_autotuner": 24,
+                "async_compile_cache_hit": 24,
+                "fxgraph_cache_hit": 6
+              },
+              "aten_mm_info": {
+                "aten.addmm_s62_18432_3072": 4,
+                "aten.addmm_s47*s87_9216_3072": 1,
+                "aten.addmm_s31*s74_9216_3072": 1,
+                "aten.addmm_s28*s36_3072_s74*s98": 1,
+                "aten.addmm_s11*s83_3072_s67*s81": 1,
+                "aten.addmm_s10*s31_12288_3072": 1,
+                "aten.addmm_s10*s31_3072_12288": 1,
+                "aten.addmm_s40*s47_12288_3072": 1,
+                "aten.addmm_s40*s47_3072_12288": 1
+              },
+              "resumes": {
+                "torch_dynamo_resume_in_forward_at_1183": 8,
+                "torch_dynamo_resume_in_forward_at_967": 1,
+                "torch_dynamo_resume_in_run_mixfusion_packed_attention_at_227": 1,
+                "torch_dynamo_resume_in_forward_packed_at_1030": 1,
+                "torch_dynamo_resume_in__forward_impl_at_1330": 1,
+                "torch_dynamo_resume_in__forward_varlen_packed_at_567": 1,
+                "torch_dynamo_resume_in__forward_varlen_packed_at_557": 1,
+                "torch_dynamo_resume_in_flash_attn_varlen_func_at_388": 1
+              }
+            },
+            "generated_kernel_count": 49
+          }
+        }
+      },
+      "compiler_before_alternating_timing": {
+        "counters": {
+          "frames": {
+            "total": 31,
+            "ok": 30
+          },
+          "unimplemented": {
+            "can't handle functions not implemented in python \n  Explanation: Dynamo can only handle functions defined in python\n  Hint: Move usage of this function out of `torch.compile` region\n  Hint: Avoid using `tensor.is_inference()` and `torch.is_inference_mode_enabled()` in your compile code. This is primarily used in conjunction with `torch.inference_mode`. Consider using `torch.no_grad` instead because `torch.no_grad` leads to same improvements as `inference_mode` when `torch.compile` is used.\n\n  Developer debug context: <functools._lru_cache_wrapper object at 0x7f471cd816f0>\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb0177.html": 18,
+            "call to a callable object with no traceable __call__\n  Explanation: Dynamo could not trace a Python `__call__` method on this object.\n  Hint: It may be possible to write Dynamo tracing rules for this code. Please report an issue to PyTorch if you encounter this graph break often and it is causing performance issues.\n\n  Developer debug context: object=<_FuncPtr object at 0x7f471ce75910>\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb4818.html": 18,
+            "Dynamo recompile limit exceeded\n  Explanation: Dynamo attempted to recompile the code object too many times, exceeding the recompile_limit cache size limit (currently set to 8). Excessive recompilations can degrade performance due to the compilation overhead of each recompilation.\n  Hint: To monitor recompilations, enable TORCH_LOGS=recompiles. If recompilations are expected, consider increasing torch._dynamo.config.recompile_limit to an appropriate value.\n  Hint: See https://docs.pytorch.org/docs/main/user_guide/torch_compiler/compile/programming_model.recompilation.html for tips on dealing with recompilations.\n\n  Developer debug context: Limit type: recompile_limit\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb0039.html": 1
+          },
+          "graph_break": {
+            "call to a callable object with no traceable __call__\n  Explanation: Dynamo could not trace a Python `__call__` method on this object.\n  Hint: It may be possible to write Dynamo tracing rules for this code. Please report an issue to PyTorch if you encounter this graph break often and it is causing performance issues.\n\n  Developer debug context: object=<_FuncPtr object at 0x7f471ce75910>\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb4818.html\n\nSkipping frame due to graph break in a generator's next() call.": 18,
+            "Operator does not support running with fake tensors\n  Explanation: \n  Hint: see https://docs.google.com/document/d/1GgvOe7C8_NVOMLOCwDaYV1mXXyHMXY7ExoewHqooxrs/edit#heading=h.64r4npvq0w0 for how to fix\n\n  Developer debug context: unsupported operator: _vllm_fa3_C.fwd.default\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb0090.html": 2
+          },
+          "stats": {
+            "calls_captured": 954,
+            "unique_graphs": 20
+          },
+          "aot_autograd": {
+            "total": 32,
+            "autograd_cache_miss": 26,
+            "autograd_cache_saved": 11,
+            "ok": 20,
+            "autograd_cache_hit": 6
+          },
+          "inductor": {
+            "fxgraph_cache_miss": 11,
+            "extern_calls": 33,
+            "async_compile_cache_miss": 75,
+            "triton_bundler_save_kernel": 384,
+            "triton_bundler_save_static_autotuner": 6,
+            "benchmarking.InductorBenchmarker.benchmark": 40,
+            "benchmarking.InductorBenchmarker.benchmark_gpu": 40,
+            "pattern_matcher_count": 66,
+            "pattern_matcher_nodes": 70,
+            "triton_bundler_load_static_autotuner": 24,
+            "async_compile_cache_hit": 24,
+            "fxgraph_cache_hit": 6
+          },
+          "aten_mm_info": {
+            "aten.addmm_s62_18432_3072": 4,
+            "aten.addmm_s47*s87_9216_3072": 1,
+            "aten.addmm_s31*s74_9216_3072": 1,
+            "aten.addmm_s28*s36_3072_s74*s98": 1,
+            "aten.addmm_s11*s83_3072_s67*s81": 1,
+            "aten.addmm_s10*s31_12288_3072": 1,
+            "aten.addmm_s10*s31_3072_12288": 1,
+            "aten.addmm_s40*s47_12288_3072": 1,
+            "aten.addmm_s40*s47_3072_12288": 1
+          },
+          "resumes": {
+            "torch_dynamo_resume_in_forward_at_1183": 8,
+            "torch_dynamo_resume_in_forward_at_967": 1,
+            "torch_dynamo_resume_in_run_mixfusion_packed_attention_at_227": 1,
+            "torch_dynamo_resume_in_forward_packed_at_1030": 1,
+            "torch_dynamo_resume_in__forward_impl_at_1330": 1,
+            "torch_dynamo_resume_in__forward_varlen_packed_at_567": 1,
+            "torch_dynamo_resume_in__forward_varlen_packed_at_557": 1,
+            "torch_dynamo_resume_in_flash_attn_varlen_func_at_388": 1
+          }
+        },
+        "generated_kernel_count": 49
+      },
+      "compiler_after_alternating_timing": {
+        "counters": {
+          "frames": {
+            "total": 31,
+            "ok": 30
+          },
+          "unimplemented": {
+            "can't handle functions not implemented in python \n  Explanation: Dynamo can only handle functions defined in python\n  Hint: Move usage of this function out of `torch.compile` region\n  Hint: Avoid using `tensor.is_inference()` and `torch.is_inference_mode_enabled()` in your compile code. This is primarily used in conjunction with `torch.inference_mode`. Consider using `torch.no_grad` instead because `torch.no_grad` leads to same improvements as `inference_mode` when `torch.compile` is used.\n\n  Developer debug context: <functools._lru_cache_wrapper object at 0x7f471cd816f0>\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb0177.html": 18,
+            "call to a callable object with no traceable __call__\n  Explanation: Dynamo could not trace a Python `__call__` method on this object.\n  Hint: It may be possible to write Dynamo tracing rules for this code. Please report an issue to PyTorch if you encounter this graph break often and it is causing performance issues.\n\n  Developer debug context: object=<_FuncPtr object at 0x7f471ce75910>\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb4818.html": 18,
+            "Dynamo recompile limit exceeded\n  Explanation: Dynamo attempted to recompile the code object too many times, exceeding the recompile_limit cache size limit (currently set to 8). Excessive recompilations can degrade performance due to the compilation overhead of each recompilation.\n  Hint: To monitor recompilations, enable TORCH_LOGS=recompiles. If recompilations are expected, consider increasing torch._dynamo.config.recompile_limit to an appropriate value.\n  Hint: See https://docs.pytorch.org/docs/main/user_guide/torch_compiler/compile/programming_model.recompilation.html for tips on dealing with recompilations.\n\n  Developer debug context: Limit type: recompile_limit\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb0039.html": 1
+          },
+          "graph_break": {
+            "call to a callable object with no traceable __call__\n  Explanation: Dynamo could not trace a Python `__call__` method on this object.\n  Hint: It may be possible to write Dynamo tracing rules for this code. Please report an issue to PyTorch if you encounter this graph break often and it is causing performance issues.\n\n  Developer debug context: object=<_FuncPtr object at 0x7f471ce75910>\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb4818.html\n\nSkipping frame due to graph break in a generator's next() call.": 18,
+            "Operator does not support running with fake tensors\n  Explanation: \n  Hint: see https://docs.google.com/document/d/1GgvOe7C8_NVOMLOCwDaYV1mXXyHMXY7ExoewHqooxrs/edit#heading=h.64r4npvq0w0 for how to fix\n\n  Developer debug context: unsupported operator: _vllm_fa3_C.fwd.default\n\n For more details about this graph break, please visit: https://meta-pytorch.github.io/compile-graph-break-site/gb/gb0090.html": 2
+          },
+          "stats": {
+            "calls_captured": 954,
+            "unique_graphs": 20
+          },
+          "aot_autograd": {
+            "total": 32,
+            "autograd_cache_miss": 26,
+            "autograd_cache_saved": 11,
+            "ok": 20,
+            "autograd_cache_hit": 6
+          },
+          "inductor": {
+            "fxgraph_cache_miss": 11,
+            "extern_calls": 33,
+            "async_compile_cache_miss": 75,
+            "triton_bundler_save_kernel": 384,
+            "triton_bundler_save_static_autotuner": 6,
+            "benchmarking.InductorBenchmarker.benchmark": 40,
+            "benchmarking.InductorBenchmarker.benchmark_gpu": 40,
+            "pattern_matcher_count": 66,
+            "pattern_matcher_nodes": 70,
+            "triton_bundler_load_static_autotuner": 24,
+            "async_compile_cache_hit": 24,
+            "fxgraph_cache_hit": 6
+          },
+          "aten_mm_info": {
+            "aten.addmm_s62_18432_3072": 4,
+            "aten.addmm_s47*s87_9216_3072": 1,
+            "aten.addmm_s31*s74_9216_3072": 1,
+            "aten.addmm_s28*s36_3072_s74*s98": 1,
+            "aten.addmm_s11*s83_3072_s67*s81": 1,
+            "aten.addmm_s10*s31_12288_3072": 1,
+            "aten.addmm_s10*s31_3072_12288": 1,
+            "aten.addmm_s40*s47_12288_3072": 1,
+            "aten.addmm_s40*s47_3072_12288": 1
+          },
+          "resumes": {
+            "torch_dynamo_resume_in_forward_at_1183": 8,
+            "torch_dynamo_resume_in_forward_at_967": 1,
+            "torch_dynamo_resume_in_run_mixfusion_packed_attention_at_227": 1,
+            "torch_dynamo_resume_in_forward_packed_at_1030": 1,
+            "torch_dynamo_resume_in__forward_impl_at_1330": 1,
+            "torch_dynamo_resume_in__forward_varlen_packed_at_567": 1,
+            "torch_dynamo_resume_in__forward_varlen_packed_at_557": 1,
+            "torch_dynamo_resume_in_flash_attn_varlen_func_at_388": 1
+          }
+        },
+        "generated_kernel_count": 49
+      }
+    }
+  ],
+  "mixfusion_hooks_mounted": true,
+  "production_denoise_graph": {
+    "requested": true,
+    "pipeline_has_runner": false,
+    "engaged": false
+  },
+  "compile_options": {
+    "dynamic": true,
+    "backend": "inductor",
+    "triton.cudagraphs": false,
+    "helper": "vllm_omni.diffusion.compile.regionally_compile"
+  },
+  "completed": true
+}
