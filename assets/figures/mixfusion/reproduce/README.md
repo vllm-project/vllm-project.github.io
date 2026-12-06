@@ -131,3 +131,55 @@ PYTHONPATH=. python model_probe.py --model /path/to/Qwen-Image --output precisio
 The QK/RoPE diagnostic forwards `qk_norm_rope_table=None` at each attention
 module, choosing the existing per-stream route. It changes no weights or
 sample boundaries. It is a test intervention, not a public runtime option.
+
+## Review controls: batch sensitivity, attention, and plan reuse
+
+```bash
+PYTHONPATH=. python model_probe.py --model /path/to/Qwen-Image \
+  --output review-controls --steps 20 --repeats 6 --review-controls
+```
+
+This supplemental experiment uses the same source, checkpoint and runtime.
+Its timings and profiles are a separate run; they do not replace the original
+performance table. After warmup, both workloads receive the same profiler
+boundaries. `attention_boundary` wraps the outer `Attention.forward` only,
+excluding recursive backend entry; it includes packing/restoration in the
+packed mode. `joint_attention_module` wraps the full Qwen-Image attention
+module in both modes, including projections and QK/RoPE work. All profiler
+times are inclusive, potentially nested, and affected by instrumentation.
+No sum of these ranges is an uninstrumented wall-time decomposition.
+
+The plan audit compares the returned plan's identity with the cached plan,
+and instruments `_build_plan` separately during profiling. Three paired
+probes alternate ordinary execution and a diagnostic synchronization just
+before `pack_inputs`. The latter reports the wait separately from the
+subsequent host duration. It changes execution timing and is not an
+optimization or a performance benchmark. The source computes
+`mask.sum(dim=1).tolist()` before checking the key even on cache hits, so
+that range can wait for queued GPU work rather than spend its duration
+constructing layout metadata.
+
+For four 768² images, five independent cloned state/scheduler sets run for
+20 steps: dense batch-4, a second dense batch-4 trajectory, four dense
+singletons, MixFusion, and a second MixFusion trajectory. Execution order
+reverses on alternating steps. Repeats are within one loaded process, not
+independent process restarts. All five arms share initial-latent hashes.
+The JSON records each step's prediction/latent errors, final float RGB PSNR,
+and plan hits. A null PSNR paired with `exactly_equal: true` means infinite
+PSNR from zero MSE. The historical 25 dB gate is unchanged. First-step error
+relative to the dense batch-size control is descriptive, not a new quality
+threshold; no SSIM/LPIPS acceptance threshold is selected from these images.
+
+The first supplemental attempt completed denoising but failed while writing
+image metrics because a NumPy boolean was not JSON serializable. The harness
+converts the gate to a Python boolean, and the complete rerun is the evidence
+used here. Partial-attempt measurements are excluded.
+
+Completed results: [review-controls.json](review-controls.json), process exit 0.
+Dense singleton versus batch-4 PSNR was 32.47/36.61/31.27/29.00 dB (4/4).
+Both same-configuration repeats were exactly equal at every step and in
+decoded RGB. MixFusion versus dense batch-4 remained 2/4 at the unchanged
+gate. The stable-layout plan audit hit on 12/12 calls per workload and all
+80 homogeneous trajectory forwards. Profiler ranges observed no plan builds
+after warmup. Moving synchronization before cache validation moved most of
+the long second-branch host wait outside `pack_inputs`; it did not remove work.

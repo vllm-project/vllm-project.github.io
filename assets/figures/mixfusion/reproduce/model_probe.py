@@ -82,7 +82,12 @@ def main():
     parser.add_argument("--disable-joint-qk-fusion", action="store_true")
     parser.add_argument("--dense-singletons", action="store_true")
     parser.add_argument("--skip-profile", action="store_true")
+    parser.add_argument("--review-controls", action="store_true")
     args = parser.parse_args()
+    if args.review_controls and (args.disable_joint_qk_fusion or args.dense_singletons):
+        parser.error(
+            "--review-controls requires the default QK/RoPE and dense batching paths"
+        )
     args.output.mkdir(parents=True, exist_ok=True)
     torch.set_num_threads(4)
     torch.set_default_dtype(torch.bfloat16)
@@ -157,6 +162,7 @@ def main():
     metadata["vllm"] = vllm.__version__
     metadata["diagnostic_disable_joint_qk_fusion"] = args.disable_joint_qk_fusion
     metadata["diagnostic_dense_singletons"] = args.dense_singletons
+    metadata["review_controls"] = args.review_controls
     metadata["cudnn"] = torch.backends.cudnn.version()
     metadata["parameter_dtypes"] = {
         name: str(next(getattr(pipeline, name).parameters()).dtype)
@@ -217,7 +223,7 @@ def main():
             for i, s in enumerate(states):
                 groups[
                     (
-                        i if args.dense_singletons else None,
+                        i if args.dense_singletons or mode == "singleton" else None,
                         s.sampling.height,
                         s.sampling.width,
                     )
@@ -237,6 +243,7 @@ def main():
         import vllm_omni.diffusion.mixfusion.packed_attention as packing
         import vllm_omni.diffusion.attention.layer as attention_layer
         from vllm_omni.diffusion.attention.layer import Attention
+        import vllm_omni.diffusion.mixfusion.chunked as chunked
 
         replaced = []
 
@@ -256,11 +263,34 @@ def main():
         )
         wrap(packing, "_stream_rows", "gather_sample_streams")
         wrap(Attention, "forward_packed", "backend_packed_attention")
+        # Count only the outer Attention.forward boundary; packed attention
+        # re-enters forward for its backend call. Use the same boundary in dense.
+        original_attention = Attention.forward
+        depth = 0
+
+        @functools.wraps(original_attention)
+        def outer_attention(*a, **kw):
+            nonlocal depth
+            if depth:
+                return original_attention(*a, **kw)
+            depth += 1
+            try:
+                with torch.profiler.record_function(
+                    "mixfusion_blog::attention_boundary"
+                ):
+                    return original_attention(*a, **kw)
+            finally:
+                depth -= 1
+
+        Attention.forward = outer_attention
+        replaced.append((Attention, "forward", original_attention))
+        wrap(chunked, "_build_plan", "actual_plan_build")
         wrap(pipeline.mixfusion_driver.adapter, "pack_inputs", "build_or_reuse_plan")
         wrap(pipeline.transformer.image_rope_prepare, "forward", "image_input_and_rope")
         for block in pipeline.transformer.transformer_blocks:
             wrap(block.img_mlp, "forward", "image_mlp")
             wrap(block.attn.to_qkv, "forward", "image_qkv_projection")
+            wrap(block.attn, "forward", "joint_attention_module")
         try:
             torch.cuda.synchronize()
             with torch.profiler.profile(
@@ -285,6 +315,146 @@ def main():
         finally:
             for owner, name, original in reversed(replaced):
                 setattr(owner, name, original)
+
+    @contextmanager
+    def audit_plans(records, *, sync_before=False):
+        adapter = pipeline.mixfusion_driver.adapter
+        original = adapter.pack_inputs
+
+        @functools.wraps(original)
+        def measured(module, bound, *, adapter_state):
+            wait_ms = 0.0
+            if sync_before:
+                start = time.perf_counter()
+                torch.cuda.synchronize()
+                wait_ms = (time.perf_counter() - start) * 1000
+            start = time.perf_counter()
+            result = original(module, bound, adapter_state=adapter_state)
+            records.append(
+                {
+                    "hit": adapter_state is not None
+                    and result.plan is adapter_state[1],
+                    "pack_inputs_host_ms": (time.perf_counter() - start) * 1000,
+                    "synchronize_before_ms": wait_ms,
+                    "text_lengths": list(result.adapter_state[0][2]),
+                }
+            )
+            return result
+
+        adapter.pack_inputs = measured
+        try:
+            yield
+        finally:
+            adapter.pack_inputs = original
+
+    def review_controls(states, row):
+        # Predeclared comparisons: exact repeatability, batch-shape sensitivity,
+        # and MixFusion differences. Keep the existing 25 dB image gate.
+        row["controls"] = {"plan_audit": [], "trajectory": [], "images": []}
+        control = row["controls"]
+        for repeat in range(3):
+            for sync_before in [False, True] if repeat % 2 == 0 else [True, False]:
+                calls = []
+                with audit_plans(calls, sync_before=sync_before):
+                    step(states, "mixfusion")
+                torch.cuda.synchronize()
+                control["plan_audit"].append(
+                    {
+                        "repeat": repeat,
+                        "sync_before": sync_before,
+                        "calls": calls,
+                    }
+                )
+        if row["name"] != "homogeneous":
+            return
+        modes = {
+            "dense": "dense",
+            "dense_repeat": "dense",
+            "singleton": "singleton",
+            "mixfusion": "mixfusion",
+            "mixfusion_repeat": "mixfusion",
+        }
+        arms = {name: copy.deepcopy(states) for name in modes}
+        pairs = [
+            ("dense_repeat", "dense"),
+            ("singleton", "dense"),
+            ("mixfusion", "dense"),
+            ("mixfusion_repeat", "mixfusion"),
+            ("mixfusion", "singleton"),
+        ]
+        control["comparisons"] = [{"candidate": a, "reference": b} for a, b in pairs]
+        control["initial_hashes_by_arm"] = {
+            k: [tensor_hash(s.latents) for s in group] for k, group in arms.items()
+        }
+        for n in range(args.steps):
+            predictions = {}
+            plan_calls = []
+            order = list(modes) if n % 2 == 0 else list(reversed(modes))
+            for name in order:
+                with audit_plans(plan_calls):
+                    predictions[name] = step(arms[name], modes[name])
+            metrics = {
+                f"{a}_vs_{b}": [
+                    error(x, y) for x, y in zip(predictions[a], predictions[b])
+                ]
+                for a, b in pairs
+            }
+            with context():
+                for name, group in arms.items():
+                    for s, p in zip(group, predictions[name]):
+                        pipeline.step_scheduler(s, p)
+            control["trajectory"].append(
+                {
+                    "step": n,
+                    "noise_prediction_error": metrics,
+                    "plan_calls": plan_calls,
+                    "latent_error": {
+                        f"{a}_vs_{b}": [
+                            error(x.latents, y.latents)
+                            for x, y in zip(arms[a], arms[b])
+                        ]
+                        for a, b in pairs
+                    },
+                }
+            )
+            assert all(
+                torch.isfinite(s.latents).all()
+                for group in arms.values()
+                for s in group
+            )
+            print("review controls step", n, flush=True)
+            save()
+        for i in range(len(states)):
+            decoded = {}
+            for name, group in arms.items():
+                with context():
+                    rgb = pipeline.post_decode(group[i]).output.float().cpu()
+                decoded[name] = ((rgb + 1) / 2).clamp(0, 1)
+                Image.fromarray(
+                    (decoded[name][0].permute(1, 2, 0).numpy() * 255)
+                    .round()
+                    .astype(np.uint8)
+                ).save(args.output / f"control-{i}-{name}.png")
+            for a, b in pairs:
+                mse = (decoded[a] - decoded[b]).square().mean().item()
+                control["images"].append(
+                    {
+                        "sample": i,
+                        "candidate": a,
+                        "reference": b,
+                        "psnr_db": None if mse == 0 else float(-10 * np.log10(mse)),
+                        "exactly_equal": mse == 0,
+                        "display_rmse": mse**0.5,
+                        "meets_prior_25db_gate": bool(
+                            mse == 0 or -10 * np.log10(mse) >= 25
+                        ),
+                    }
+                )
+            torch.save(
+                {name: group[i].latents.cpu() for name, group in arms.items()},
+                args.output / f"control-{i}-latents.pt",
+            )
+            save()
 
     for scenario, shapes in [
         ("mixed", [(512, 512), (1024, 768), (768, 1024), (1024, 1024)]),
@@ -338,6 +508,12 @@ def main():
                 m: profile_step(states, m) for m in ["dense", "mixfusion"]
             }
         save()
+        if args.review_controls:
+            review_controls(states, row)
+            save()
+            del states
+            torch.cuda.empty_cache()
+            continue
         # Clone the fully encoded state; do not rely on equal seeds in different layouts.
         dense = copy.deepcopy(states)
         packed = copy.deepcopy(states)
