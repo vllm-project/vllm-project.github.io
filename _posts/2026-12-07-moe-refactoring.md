@@ -103,7 +103,13 @@ adapter. If both components support precomputed routing, the runner can route
 externally in supported data-parallel padding cases so padding rows reach no
 expert.
 
-## Compatibility means more than matching tensor shapes
+## How oracles select and assemble kernels
+
+Fused MoE uses separate *oracles* for weight and activation quantization
+families such as FP8, NVFP4, and MXFP8. Unquantized execution has its own
+oracle. Some integrations use their own helpers for selection and assembly.
+For automatic selection, an oracle considers candidates in priority order.
+Explicit choices go through the family's compatibility and fallback rules.
 
 Oracles defer to the experts and dispatcher classes to determine whether a
 pairing supports the device, the quantization scheme for weights and
@@ -118,55 +124,29 @@ The experts must accept the layout produced by the prepare/finalize adapter.
 - `PaddedStandard` uses token-major order with padding rows that experts ignore.
 - `BatchedExperts` groups activations by expert and tracks valid rows per expert.
 
-Quantization has an ownership contract too. An experts implementation can
-request unquantized inputs because it performs input quantization itself.
-The prepare/finalize adapter must support deferring that work.
+The adapter and experts also share execution contracts. If the experts
+quantize their own inputs, prepare must support supplying unquantized
+activations. The adapter reports whether combine already performed the
+runner's tensor-parallel reduction. Prefill context-parallel collectives can
+also belong to the runner. Asynchronous adapters expose completion callbacks
+for communication overlap, including Dual Batch Overlap where supported.
 
-- **Cross-rank reduction.** The adapter's `output_is_reduced()` contract
-  tells the runner whether combine has already done the reduction it would
-  otherwise perform with a tensor-parallel all-reduce. The runner uses that
-  information when reducing routed and shared expert outputs. It manages
-  prefill context-parallel all-gather and reduce-scatter separately when the
-  deployment uses runner-owned collectives.
-- **Asynchronous completion.** Async prepare and finalize return a receiver
-  and, where needed, a separate completion hook. The runner and kernel can
-  schedule that work to overlap communication and computation, including with
-  Dual Batch Overlap where supported.
-
-For implementation details and example pairings, see the
-[modular kernel design][kernel-design] and
-[capability tables][kernel-features].
-
-## Oracles connect selection to usable weights
-
-Fused MoE uses separate *oracles* for different weight and activation
-quantization schemes. FP8, NVFP4, MXFP8, and unquantized execution each have
-their own oracle for kernel selection and assembly. Some integrations use
-their own helpers for these steps.
-
-Automatic selection uses declared capabilities to choose among prioritized
-candidates for the model, hardware, and deployment configuration. Explicit
-backend choices also go through compatibility checks under the family's
-mapping and fallback rules.
-
-The selected experts need weights in their expected representation and a
-matching runtime quantization configuration. The oracle interface connects
-four tasks.
+The quantization method connects the backend choice to the layer's
+initialization and weight loading through four oracle operations.
 
 1. Select a supported backend and experts class.
 2. Convert loaded weights and scales into the backend's required format.
 3. Construct the runtime quantization configuration where needed.
 4. Assemble compatible prepare/finalize and experts components into a kernel.
 
-The quantization method connects these tasks to the layer's loading lifecycle
-and execution entry points. It calls weight conversion before constructing the
-kernel.
-
-The proposed `MoEKernelOracle` interface defines these four operations for
-all oracle families. vLLM is adopting it incrementally, with class-based
-implementations and module-level entry points coexisting during the
-transition.
+The proposed `MoEKernelOracle` interface gives the oracle families a common
+set of operations. vLLM is adopting it incrementally, with class-based
+implementations and module-level entry points coexisting during the transition.
 [Oracle unification RFC][oracle-rfc]
+
+For implementation details and example pairings, see the
+[modular kernel design][kernel-design] and
+[capability tables][kernel-features].
 
 ## What adding a new implementation looks like
 
