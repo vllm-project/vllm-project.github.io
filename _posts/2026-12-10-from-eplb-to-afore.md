@@ -179,7 +179,7 @@ One mistake in many discussions is mixing two separate challenges:
 
 These are related but different.
 
-### Placement front
+### Placement level
 
 Given a typical Wide-EP setup of 128 experts and 64 GPUs:
 
@@ -194,7 +194,7 @@ Which experts should be replicated and on which GPUs?
 
 This is primarily what **EPLB** tries to solve.
 
-### Routing front
+### Routing level
 
 After replicas already exist:
 
