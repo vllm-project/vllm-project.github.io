@@ -1,7 +1,7 @@
 ---
 layout: post
 title: "From EPLB to AFORE: How AFD Changes MoE Load Balancing and Wide-EP GPU utilization"
-author: "Itai Guez, Ronen Kat, Itay Etelis, Shlomit Koyfman, Almog Tavor"
+author: "Itai Guez, Ronen Kat, Itay Etelis, Shlomit Koyfman, Almog Tavor, Sharon Keidar-barner"
 date: 2026-12-10 09:00:00 +0000
 summary: "Why AFD changes MoE load balancing: how AFORE uses upcoming microbatch demand and overlapped expert migration, and where it fits alongside EPLB, LPLB, and Wide-EP."
 image: /assets/figures/from-eplb-to-afore/afd-pipeline.png
