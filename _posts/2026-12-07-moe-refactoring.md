@@ -105,16 +105,18 @@ expert.
 
 ## Compatibility means more than matching tensor shapes
 
-`Standard` and `PaddedStandard` both use token-major tensors. A
-`PaddedStandard` adapter can return a buffer sized to an upper bound, with
-`-1` in every top-k ID slot of each inactive row. The activations in those
-rows may be uninitialized, so experts must ignore the rows completely.
-An experts kernel that declares `PaddedStandard` can also process
-`Standard` input.
+Oracles defer to the experts and dispatcher classes to determine whether a
+pairing supports the device, the quantization scheme for weights and
+activations, the activation function, the routing method, and the parallel
+configuration. An individual kernel can also require an activation dtype
+such as BF16 or restrict the hidden size. The experts' `is_supported_config()`
+check returns a reason when it rejects a candidate.
 
-`BatchedExperts` groups tokens into a buffer with capacity for each expert.
-The experts implementation uses the accompanying valid-token counts to
-identify the active rows.
+The experts must accept the layout produced by the prepare/finalize adapter.
+
+- `Standard` stores activations in token-major order.
+- `PaddedStandard` uses token-major order with padding rows that experts ignore.
+- `BatchedExperts` groups activations by expert and tracks valid rows per expert.
 
 Quantization has an ownership contract too. An experts implementation can
 request unquantized inputs because it performs input quantization itself.
@@ -131,18 +133,16 @@ The prepare/finalize adapter must support deferring that work.
   schedule that work to overlap communication and computation, including with
   Dual Batch Overlap where supported.
 
-Experts declare support for device capabilities, quantization schemes,
-activation formats, routing, and parallel configurations. The shared
-`is_supported_config()` checker combines these constraints and returns a
-rejection reason when a candidate does not fit. For implementation details
-and example pairings, see the [modular kernel design][kernel-design] and
+For implementation details and example pairings, see the
+[modular kernel design][kernel-design] and
 [capability tables][kernel-features].
 
 ## Oracles connect selection to usable weights
 
-Many quantization integrations use an *oracle* to select and assemble kernels
-for a quantization family. Some integrations carry out those steps in their
-own helpers.
+Fused MoE uses separate *oracles* for different weight and activation
+quantization schemes. FP8, NVFP4, MXFP8, and unquantized execution each have
+their own oracle for kernel selection and assembly. Some integrations use
+their own helpers for these steps.
 
 Automatic selection uses declared capabilities to choose among prioritized
 candidates for the model, hardware, and deployment configuration. Explicit
@@ -162,8 +162,10 @@ The quantization method connects these tasks to the layer's loading lifecycle
 and execution entry points. It calls weight conversion before constructing the
 kernel.
 
-vLLM is adopting the shared `MoEKernelOracle` class incrementally. Class-based
-helpers and module-level entry points coexist during the migration.
+The proposed `MoEKernelOracle` interface defines these four operations for
+all oracle families. vLLM is adopting it incrementally, with class-based
+implementations and module-level entry points coexisting during the
+transition.
 [Oracle unification RFC][oracle-rfc]
 
 ## What adding a new implementation looks like
