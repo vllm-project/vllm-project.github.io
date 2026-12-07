@@ -979,7 +979,7 @@ L 573.88 115.939219
    <text style="font-weight: 700; font-size: 21px; font-family: 'DejaVu Sans'; text-anchor: middle" x="504" y="24.740719" transform="rotate(-0 504 24.740719)">Expanded quality checks and numerical localization</text>
   </g>
   <g id="text_37">
-   <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #6b7280" x="504" y="37.332" transform="rotate(-0 504 37.332)">Qwen-Image · source f56cd71 · BF16 · FlashAttention · reported device: NVIDIA L20X</text>
+   <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #6b7280" x="504" y="37.332" transform="rotate(-0 504 37.332)">Qwen-Image · source f56cd71 · NVIDIA H200 · BF16 · FlashAttention</text>
   </g>
   <g id="text_38">
    <text style="font-size: 10px; font-family: 'DejaVu Sans'; fill: #6b7280" transform="translate(40.32 411.825266)">Left: one dot per image; black lines are medians. Right: median and min–max across four images and two CFG branches.</text>

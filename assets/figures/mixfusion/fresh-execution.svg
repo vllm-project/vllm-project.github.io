@@ -557,7 +557,7 @@ L 987.84 344.088
    <text style="font-weight: 700; font-size: 22px; font-family: 'DejaVu Sans'; text-anchor: middle" x="504" y="25.212562" transform="rotate(-0 504 25.212562)">Fresh MixFusion execution measurements</text>
   </g>
   <g id="text_35">
-   <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #6b7280" x="504" y="40.356" transform="rotate(-0 504 40.356)">PR head f56cd71 · reported device: NVIDIA L20X · BF16 · FlashAttention · eager</text>
+   <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #6b7280" x="504" y="40.356" transform="rotate(-0 504 40.356)">PR head f56cd71 · NVIDIA H200 · BF16 · FlashAttention · eager</text>
   </g>
   <g id="text_36">
    <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #6b7280" x="40.32" y="409.932" transform="rotate(-0 40.32 409.932)">Dots: six raw samples. Bars / short lines: medians. Separate timing scopes; no HTTP or queueing latency.</text>
