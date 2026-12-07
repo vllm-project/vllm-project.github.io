@@ -318,7 +318,7 @@ z
     <text style="font-weight: 700; font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: middle" x="364.186667" y="110.166" transform="rotate(-0 364.186667 110.166)">15/16 ≥ 25 dB</text>
    </g>
    <g id="text_15">
-    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #64748b" x="77.466667" y="240.54984" transform="rotate(-0 77.466667 240.54984)">Historical gate</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #64748b" x="77.466667" y="240.54984" transform="rotate(-0 77.466667 240.54984)">25 dB reference</text>
    </g>
    <g id="text_16">
     <text style="font-size: 13.2px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #2563eb" x="244.72" y="73.84" transform="rotate(-0 244.72 73.84)">8 prompts × 2 seeds × 2 layouts</text>
