@@ -531,7 +531,7 @@ body {
   <div class="fig-head">
     <p class="fig-kicker">Step 1 · DeepSeek-V4.1-Flash DP4EP4, one GPU</p>
     <h1 class="fig-title">What stays on the GPU during a level-1 sleep</h1>
-    <p class="fig-sub">After the two vLLM fixes in Figure 1 (second row). Level-1 sleep has already released the weights and KV cache, discarded the workspace (640 MiB) and moved the runtime state (438 MiB) to host. Each step handles one component.</p>
+    <p class="fig-sub">After the two vLLM fixes in Figure 1 (second row). Level-1 sleep has already moved the weights to host memory, dropped the KV cache, discarded the workspace (640 MiB) and moved the runtime state (438 MiB) to host. Each step handles one component.</p>
   </div>
   <div class="fig-frame"><span class="fig-corners"></span>
     <svg class="fig-stage" id="stage" viewBox="0 0 736 120" role="img" aria-label="Stacked bar of GPU memory while asleep"></svg>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GPU memory while vLLM sleeps</title>
+<title>Where each fix lives</title>
 <style>
 /* figkit.css — shared look for vLLM blog figures.
    Every figure page links this file; build.py inlines it. Do not restyle these
@@ -507,58 +507,69 @@ body {
 })();
 </script>
 <style>
-  .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
-  .panel h2 { font: 500 12px/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 2px; }
-  .panel .setup { font-size: 13px; color: var(--muted); margin: 0 0 14px; }
-  .row { margin-bottom: 16px; }
-  .lab { font-size: 13.5px; line-height: 1.35; margin-bottom: 5px; }
-  .track { display: flex; align-items: center; gap: 10px; }
-  .bar { height: 24px; background: var(--series-blue); flex: none; }
-  .bar.gold { background: var(--series-gold); }
-  .val { font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .val.gold { color: var(--gold-text); }
-  .scale { font: 400 11.5px/1 var(--mono); color: var(--faint); border-top: var(--hair) solid var(--rule); padding-top: 6px; display: flex; justify-content: space-between; width: calc(100% - 120px); }
-  .panels.one { grid-template-columns: 1fr; }
-  .delta { font: 500 12px/1 var(--mono); color: var(--muted); margin-left: 6px; white-space: nowrap; }
-  @media (max-width: 560px) { .panels { grid-template-columns: 1fr; gap: 22px; } }
+  .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .col { min-width: 0; }
+  .col h2 { font: 500 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 4px; }
+  .col .who { font-size: 13px; color: var(--ink); font-weight: 600; margin: 0 0 10px; }
+  .item { border: var(--hair) solid; padding: 7px 9px; margin-bottom: 6px; font-size: 13px; line-height: 1.35; }
+  .item small { display: block; font: 400 11.5px/1.4 var(--mono); color: var(--muted); margin-top: 2px; }
+  .item a { color: inherit; }
+  .merged { background: var(--blue-m); border-color: var(--blue-ms); }
+  .open { background: var(--blue-t); border-color: var(--blue-ts); }
+  .shim { background: var(--green-t); border-color: var(--green-ts); }
+  .blocked { background: var(--bg); border: var(--hair) dashed var(--slate); }
+  .fig-legend i.merged { background: var(--blue-m); border-color: var(--blue-ms); }
+  .fig-legend i.open { background: var(--blue-t); border-color: var(--blue-ts); }
+  .fig-legend i.shim { background: var(--green-t); border-color: var(--green-ts); }
+  .fig-legend i.blocked { background: var(--bg); border: var(--hair) dashed var(--slate); }
+  .rule { grid-column: 1 / -1; font-size: 13px; color: var(--muted); border-top: var(--hair) solid var(--rule); padding-top: 10px; margin: 4px 0 0; }
+  @media (max-width: 560px) { .cols { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
 <div class="fig" id="fig">
   <div class="fig-head">
-    <p class="fig-kicker">Sleep memory · DeepSeek-V4.1-Flash DP4EP4 on one GB300 node</p>
-    <h1 class="fig-title">GPU memory per GPU while the engine sleeps</h1>
-    <p class="fig-sub">Level-1 sleep, driver 610.43.02. Each row adds one change to the row above. Largest GPU of the node, first sleep.</p>
+    <p class="fig-kicker">CUDA checkpoint · beyond single-node TP</p>
+    <h1 class="fig-title">Where each fix lives</h1>
+    <p class="fig-sub">Most items started as a vLLM failure, reduced to a minimal CUDA driver API program.</p>
   </div>
   <div class="fig-frame"><span class="fig-corners"></span>
-    <div class="panels one" id="panels"></div>
-    <p class="fig-note">Already in the nightly baseline: the workspace (640 MiB) is discarded and the runtime state (438 MiB) is offloaded. After Step 2, a few GPUs keep 125–129 MiB: a 128 MiB driver allocation caused by GPU faults on pageable host memory during startup. Step 3 removes it.</p>
+    <div class="cols">
+      <div class="col">
+        <h2>vLLM</h2><p class="who">vLLM PRs and our fork (aoshen02/vllm)</p>
+        <div class="item merged">Multi-worker checkpoint executor<small><a href="https://github.com/vllm-project/vllm/pull/64186" target="_blank">vllm#64186</a> · @AlanFokCo (Alibaba Cloud)</small></div>
+        <div class="item open">DP + EP and IB in the executor<small><a href="https://github.com/aoshen02/vllm/pull/216" target="_blank">aoshen02/vllm#216</a> · single-node TP only before</small></div>
+        <div class="item open">300 s Restore deadline<small><a href="https://github.com/aoshen02/vllm/pull/215" target="_blank">aoshen02/vllm#215</a> · first Restore can exceed 30 s</small></div>
+        <div class="item open">Custom all-reduce on fd-shared cuMem<small><a href="https://github.com/aoshen02/vllm/pull/220" target="_blank">aoshen02/vllm#220</a> · legacy IPC: Checkpoint 304</small></div>
+        <div class="item open">Engram: all-to-all on vLLM's NCCL wrapper, peer exchange off<small><a href="https://github.com/aoshen02/vllm/pull/222" target="_blank">aoshen02/vllm#222</a> · stray NCCL comm + symmetric memory</small></div>
+        <div class="item open">NVLink multicast buffers and fused all-reduce/mHC<small><a href="https://github.com/aoshen02/vllm/pull/239" target="_blank">aoshen02/vllm#239</a> · Checkpoint hang</small></div>
+        <div class="item open">Release pinned host memory around checkpoint<small><a href="https://github.com/aoshen02/vllm/pull/221" target="_blank">aoshen02/vllm#221</a> · driver 580: Restore 801</small></div>
+      </div>
+      <div class="col">
+        <h2>NCCL</h2><p class="who">PRs to NVIDIA/nccl</p>
+        <div class="item open">NIC registrations on suspend<small><a href="https://github.com/NVIDIA/nccl/pull/2530" target="_blank">nccl#2530</a> · IB: wrong data or hang</small></div>
+        <div class="item open">FABRIC handle from the MNNVL check<small><a href="https://github.com/NVIDIA/nccl/pull/2533" target="_blank">nccl#2533</a> · Restore out of memory</small></div>
+        <div class="item open">Fail resume on a lost peer buffer<small><a href="https://github.com/NVIDIA/nccl/pull/2534" target="_blank">nccl#2534</a> · error instead of a silent fault</small></div>
+        <div class="item open">NCCL pinned memory, PXN (proxy over NVLink) peer imports<small><a href="https://github.com/NVIDIA/nccl/pull/2535" target="_blank">nccl#2535</a>, <a href="https://github.com/NVIDIA/nccl/pull/2536" target="_blank">#2536</a> · driver 580: Restore 801</small></div>
+        <div class="item merged">ncclCommSuspend(NCCL_SUSPEND_GPU)<small><a href="https://github.com/NVIDIA/nccl/commit/314a8723de1559a1b75e5296ad5c347ffd2ad1b9" target="_blank">NCCL dev branch</a> · peer mappings released and rebuilt by NCCL</small></div>
+        <div class="item open">NVLS multicast torn down and rebuilt<small><a href="https://github.com/NVIDIA/nccl/pull/2537" target="_blank">nccl#2537</a> · Checkpoint hang</small></div>
+      </div>
+      <div class="col">
+        <h2>CUDA driver</h2><p class="who">Reported to NVIDIA</p>
+        <div class="item shim">IMEX subscription lost on restore<small><a href="https://github.com/NVIDIA/cuda-checkpoint/issues/64" target="_blank">cuda-checkpoint#64</a> · experimental LD_PRELOAD shim</small></div>
+        <div class="item blocked">Driver 580: FABRIC create 800, multicast 101 after restore<small>MNNVL and NVLS need driver 610</small></div>
+        <div class="item blocked">FABRIC re-import after restore (400)<small>keeps cross-node NCCL symmetric memory off</small></div>
+        <div class="item blocked">FABRIC memory with peer access (Restore fails)<small>keeps cross-node NCCL symmetric memory off</small></div>
+      </div>
+      <p class="rule">Most fixes follow one rule: release what points outside the process before Checkpoint, keep its virtual address, and rebuild it at the same address after Restore.</p>
+    </div>
   </div>
   <div class="fig-legend">
-    <span><i class="s-blue"></i>without checkpoint</span>
-    <span><i class="s-gold"></i>with CUDA checkpoint</span>
+    <span><i class="merged"></i>merged (NCCL: in the dev branch)</span>
+    <span><i class="open"></i>open PR (aoshen02/vllm fork, NVIDIA/nccl)</span>
+    <span><i class="shim"></i>workaround</span>
+    <span><i class="blocked"></i>blocked in the driver</span>
   </div>
 </div>
-<script>
-(function () {
-  const VMAX = 16730;
-  const ROWS = [
-    { lab: "Nightly level-1 sleep", v: 16730, val: "16,730 MiB" },
-    { lab: "Step 1: + no CUDA contexts in API servers, locked host backups", v: 12951, val: "12,951 MiB", d: "−3,779" },
-    { lab: "Step 1: + NCCL suspend (--enable-nccl-comm-suspend)", v: 11801, val: "11,801 MiB", d: "−1,150" },
-    { lab: "Step 1: + release the CUDA graph pool", v: 4887, val: "4,887 MiB", d: "−6,914" },
-    { lab: "Step 2: + CUDA checkpoint of every worker", v: 129, val: "3 MiB, 125–129 on some GPUs", gold: true, d: "−4,758" },
-    { lab: "Step 3: + pinned staging, NUMA policy, driver setting", v: 3, val: "3 MiB on every GPU", gold: true, d: "−126" },
-  ];
-  const host = document.getElementById("panels");
-  host.innerHTML = '<div class="panel">' +
-    ROWS.map((r) =>
-      '<div class="row"><div class="lab">' + r.lab + (r.d ? ' <span class="delta">' + r.d + " MiB</span>" : "") +
-      '</div><div class="track"><div class="bar' + (r.gold ? " gold" : "") + '" style="width:calc((100% - 120px) * ' +
-      Math.max(0.006, r.v / VMAX).toFixed(4) + ')"></div>' +
-      '<span class="val' + (r.gold ? " gold" : "") + '">' + r.val + "</span></div></div>").join("") +
-    '<div class="scale"><span>0</span><span>16,730 MiB</span></div></div>';
-})();
-</script>
 </body>
 </html>

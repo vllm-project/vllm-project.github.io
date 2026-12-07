@@ -585,7 +585,7 @@ body {
       { label: "After Step 1", title: "4,887 MiB of CUDA state, plus links",
         text: "The links point into other processes, GPUs and NICs: peer memory, NVLink multicast, NIC registrations. A checkpoint cannot contain them." },
       { label: "Release links", title: "Release the links, keep their addresses",
-        text: "The libraries that own them (NCCL, custom all-reduce, NVLS) release them before Checkpoint. Their virtual addresses stay reserved." },
+        text: "The libraries that own them release them before Checkpoint: NCCL as part of its suspend, custom all-reduce and vLLM's NVLink multicast buffers through their own hooks. Their virtual addresses stay reserved." },
       { label: "Checkpoint", title: "Checkpoint: everything else goes to host memory",
         text: "The driver copies the worker's remaining GPU memory to host RAM. The GPU shows <span class='gold'>3 MiB</span>, the UVM driver's own state." },
       { label: "Restore", title: "Restore: back at the same addresses",

@@ -18,5 +18,5 @@
 <line x1="48" y1="460" x2="48" y2="504" stroke="#898781" stroke-width="1"/>
 <path d="M48,460 h1.50 a4,4 0 0 1 4,4 v36 a4,4 0 0 1 -4,4 h-1.50 z" fill="#b8860b"/>
 <text x="65.50" y="490" font-size="22" font-weight="600" fill="#8a6100">3 MiB</text>
-<text x="48" y="542" font-size="14" fill="#898781">Checkpoint alone leaves 125–129 MiB on some GPUs; pinned staging, a NUMA policy and a driver setting bring every GPU to 3 MiB.</text>
+<text x="48" y="542" font-size="14" fill="#898781">Checkpoint alone leaves 125–129 MiB on many GPUs; pinned staging, a NUMA policy and a driver setting bring every GPU to 3 MiB.</text>
 </svg>
