@@ -14,13 +14,13 @@ tags:
 
 ![MixFusion shares a regular chunk layout while preserving complete per-image attention.](/assets/figures/mixfusion/overview.svg)
 
-*Figure 1. Image tokens share a regular layout for token-wise operations. Joint attention preserves a complete sequence for each sample; this boundary repeats within transformer blocks.*
+*Figure 1. Follow image A (blue): its four chunks share token-wise computation with B and C, then rejoin A’s text for full attention. No token from B or C enters A’s attention. The outputs return to the chunk layout, and this conversion repeats within transformer blocks.
 
 ## TL;DR
 
-MixFusion lets compatible diffusion requests of different resolutions share a denoising step. The batching machinery is shared across models; Qwen-Image is the current model integration. **MixFusion is disabled by default.** We evaluated it on a single H200:
+MixFusion lets compatible diffusion requests of different resolutions share a denoising step: one update of their images during generation. The batching machinery is shared across models; Qwen-Image is the current model integration. **MixFusion is disabled by default.** For this article, we ran new experiments on a single H200:
 
-- In a twelve-request scheduler trace, mean batch size rose from **1.22 to 3.23**, and median admission wait fell from **14.33 s to 0.63 s**.
+- In our instrumented replay of the same **12 requests per mode**, mean batch size rose from **1.22 to 3.23**, and median wait to join the denoising batch fell from **14.33 s to 0.63 s**. Concurrency and batch cap were both four; twelve is the workload size.
 - In a separate unprofiled HTTP replay with the same batch cap and concurrency, throughput improved by **5.9–6.6%**. The benefit was uneven: the 1536² request median increased from about **40.6 s to 49.5 s**.
 - Layout checks passed, but some generated images changed with the execution layout. The numerical comparisons below help locate those differences; visual-quality acceptance remains open.
 
@@ -30,15 +30,17 @@ The most promising workload is mixed-resolution traffic that ordinary batching s
 
 An image-generation service may receive a square cover, a landscape illustration, and a portrait poster at the same time. The requests share model weights, but different image grids divide them into small execution groups. MixFusion divides image-token sequences into equal-length chunks to share token-wise computation, then restores each sample's complete text-and-image sequence at attention boundaries.
 
-Request admission, the execution driver, layout plans, boundary hooks and packed-attention routing live in shared modules. Each model supplies the integration points for its input preparation, positions, conditioning and attention. We use the Qwen-Image integration to explain those boundaries and measure the resulting execution path.
+The shared framework decides which requests can run together and how their tensors are arranged. A model adaptation identifies where that arrangement must change—for example, where its image tokens meet its text tokens in attention. Qwen-Image is the first integration; the framework and the model-specific work are described separately below.
 
 The implementation is [vLLM-Omni PR #6711](https://github.com/vllm-project/vllm-omni/pull/6711), measured at [`f56cd71`](https://github.com/vllm-project/vllm-omni/tree/f56cd7103dfbded4c39e1ffb5404b484fed376fa) and merged as [`24e8572`](https://github.com/vllm-project/vllm-omni/commit/24e85728aa75083ad31009cf25544ea6462c0aec). The PPoPP 2026 paper [MixFusion: A Patch-Level Parallel Serving System for Mixed-Resolution Diffusion Models](https://doi.org/10.1145/3774934.3786420) studies a broader system with SLO-aware scheduling, cache management and latency prediction. Here we focus on vLLM-Omni's chunk-based step batching and its own measurements.
+
+The explanation follows [three images through a denoising step](#worked-example). You can also jump to the [H200 results](#results) or [image-quality checks](#quality); implementation and measurement details follow the main discussion.
 
 ## Configuration
 
 [vLLM-Omni v0.34.0](https://github.com/vllm-project/vllm-omni/releases/tag/v0.34.0) includes the MixFusion merge; follow that release's installation instructions to try the command below. Our experiments use the earlier implementation snapshot `f56cd71` with a vLLM **0.33.0 dependency**. The [reproduction notes](https://github.com/Bounty-hunter/vllm-project.github.io/blob/916e314079642816d45f9c963f2026df94149723/README.md) record the exact environment.
 
-Throughout the measurements, **dense** means ordinary, unpacked batching by compatible image grid. We use **fixed-length attention** for the non-varlen backend route.
+Throughout the measurements, **dense** means ordinary, unpacked batching by compatible image grid. It is the baseline with MixFusion disabled.
 
 ```bash
 vllm serve Qwen/Qwen-Image --omni --port 8091 \
@@ -52,13 +54,15 @@ vllm serve Qwen/Qwen-Image --omni --port 8091 \
 
 A useful first test combines 1024×1024, 1024×768 and 768×1024 requests with otherwise compatible settings. Their token counts have a convenient common divisor, as the next example shows.
 
+<a id="worked-example"></a>
+
 ## How resolution fragments batching
 
 A diffusion model repeatedly executes denoising steps. Each step contains one or more transformer forwards, so the consequences of batch composition recur throughout generation.
 
 vLLM-Omni's step execution updates the running batch at step boundaries. Ordinary step batching uses a compatibility key that includes `height`, `width`, and `resolution`. Different sizes therefore form different compatibility groups even when the model weights are identical.
 
-Consider three requests, each generating one image. With a VAE scale factor of 8 and a latent patch size of 2, every 16 pixels along each spatial axis correspond to one image token:
+Consider three requests, each generating one image. Here an **image token** is a feature vector for a patch of the model’s latent grid. With a VAE scale factor of 8 and a latent patch size of 2, every 16 pixels along each spatial axis correspond to one image token:
 
 | Sample | Output H×W | Image-token grid | Image tokens |
 | --- | --- | --- | --- |
@@ -66,9 +70,9 @@ Consider three requests, each generating one image. With a VAE scale factor of 8
 | B | 1024×768 | 64×48 | 3072 |
 | C | 768×1024 | 48×64 | 3072 |
 
-A and B have different sequence lengths. B and C have equal lengths, but different spatial grids and rotary position embeddings (RoPE). Sequence length alone is insufficient to describe their model inputs.
+A and B have different sequence lengths. B and C have equal lengths, but one grid is tall and the other wide. Their rotary position embeddings (**RoPE**) encode those spatial positions, so equal token counts do not make their inputs interchangeable.
 
-Padding is a possible approach, but it requires correct valid-token masks and spatial positions while introducing extra work. MixFusion instead uses the different layout requirements of DiT operations. Linear layers, MLPs, and token-wise normalization can operate on a regular image-stream layout. Position preparation, conditioning, and joint attention retain the information associated with each sample.
+A diffusion transformer (**DiT**) contains two kinds of work. A linear projection or token-wise normalization transforms each token independently; attention lets tokens exchange information. MixFusion shares the first kind across resolutions and preserves each image’s full sequence for the second. Padding can also make lengths equal, but adds work and needs masks to keep padded positions out of attention.
 
 ## Equal-length chunks for shared computation
 
@@ -84,11 +88,20 @@ C -> C0, C1, C2
 
 The image stream becomes a tensor with shape `[10, 1024, D]`, where `D` is the feature dimension at the relevant layer. Each row is a chunk. Because the lengths divide exactly, splitting the image tokens requires no padding. Among exact common divisors, the GCD gives the largest chunk length and therefore the fewest chunks for this batch.
 
-The framework retains a mapping from chunks to samples: A owns four rows, B owns three, and C owns three. When one request generates multiple images, each image remains a separate sample, and outputs are collected back into the corresponding request.
+The framework retains a mapping from chunks to samples: A owns four rows, B owns three, and C owns three. These are ten pieces of three token sequences; the images are not resized or generated as separate crops. When one request generates multiple images, each image is a separate sample, and its output returns to the corresponding request.
 
 **All chunks of an image participate in that image's full attention.** The chunk boundary determines how token-wise work is laid out; the sample boundary determines which tokens can attend to one another.
 
-Spatial positions and conditioning remain sample-specific. RoPE is prepared from each image's original grid, so B and C retain different positions despite having the same token count. Modulation parameters computed per sample are expanded through the chunk mapping, giving every chunk its own sample's conditioning. At the end of the transformer, chunks are reassembled into each sample's output tensor.
+Positions and conditioning follow each sample through this rearrangement. RoPE comes from the original grid, so B and C keep their different spatial positions. If A’s per-sample condition is `sA`, its four rows all receive `sA`:
+
+```text
+chunks        conditions
+A0 A1 A2 A3 : sA sA sA sA
+B0 B1 B2    : sB sB sB
+C0 C1 C2    : sC sC sC
+```
+
+At the end of the transformer, the four A rows are reassembled into A’s output, and likewise for B and C.
 
 ### Why chunk before batching?
 
@@ -105,7 +118,7 @@ The alternatives differ in how much of the model they need to adapt:
 
 Flat packing is equally valid. Projections on `[sum(n_i), D]` and `[sum(n_i)/g, g, D]` apply the same weights to the same real tokens, so reshaping alone gives no arithmetic advantage. MixFusion itself uses a flat buffer at the variable-length (varlen) attention boundary. The reason to use chunks elsewhere is compatibility with the surrounding model operations.
 
-The common chunked adapter targets dual-stream DiTs whose blocks are token-local apart from joint attention and use per-row modulation. Qwen-Image provides the concrete example here: its image blocks consume batched sequences and broadcast per-row modulation across the sequence dimension. If sample `i` owns chunk `c`, the adapted normalization is:
+The shared chunked adapter targets dual-stream DiTs with token-wise operations outside joint attention and per-row modulation. Qwen-Image fits this layout: it keeps text and image tokens in separate streams until joint attention, and its image layers accept `[rows, tokens, features]` tensors with one set of conditioning parameters per row. Repeating A’s parameters over its four chunk rows lets those layers keep working as written. In the normalization below, `c` is a chunk, `t` a token within it, and `i` the sample that owns the chunk; `scale` and `shift` are that sample’s conditioning parameters:
 
 ```text
 y[c, t, :] = LayerNorm(x[c, t, :]) * (1 + scale[i, :]) + shift[i, :]
@@ -113,9 +126,7 @@ y[c, t, :] = LayerNorm(x[c, t, :]) * (1 + scale[i, :]) + shift[i, :]
 
 The framework computes modulation at sample granularity and expands the result to chunk rows. This preserves the model's `[B, S, D]` interface and its broadcast behavior. A flat implementation could instead use a segmented kernel or gather the condition per token; it need not materialize a full per-token condition tensor. The chunk design favors reuse of existing modules and kernels, with explicit adaptations at the boundaries that need sample information.
 
-Two concrete boundaries show what this reuse means. Each Qwen-Image block's `img_mod` produces sample-conditioned modulation parameters; declaring `MixFusionExpandRows()` repeats those output rows according to chunk ownership, so the existing scale/shift broadcasts still work. At the output, `norm_out` receives a `conditioning_embedding`; `MixFusionExpandArg` expands that argument to match the chunk rows. A flat path would need the equivalent sample-to-token segment mapping at both boundaries. The declaration below makes these adaptations explicit without rewriting the modules.
-
-Splitting and reassembly commute with token-local operations when positions and conditioning stay attached to each token. Attention couples tokens across the whole sample, so its complete sequence must be restored before the operation.
+For example, projecting A0 and A1 separately with the same weights gives the same mathematical operation as projecting them together. Attention is different: an A0 token may need information from A3. All four chunks must therefore remain in A’s attention sequence. Figure 1 follows exactly this change of layout.
 
 ### How much padding would this avoid?
 
@@ -139,9 +150,11 @@ Qwen-Image joint attention operates on text and image tokens. For sample A, the 
 [A's valid text tokens | A0 | A1 | A2 | A3]
 ```
 
-B and C each have their own sequence. Tokens within A retain the model's original attention relationships, while A cannot attend to B or C.
+B and C each have their own sequence. An A0 token can attend to A3 and A’s text, but never to B or C. This keeps the model’s full-image attention even though the earlier operations used chunks.
 
-MixFusion selects an execution route based on attention-backend capabilities:
+A variable-length (**varlen**) attention call can process several such sequences together. For a concrete example, give each image 128 text tokens: A’s joint sequence has 4,224 tokens, while B and C each have 3,200. Their cumulative boundaries are `cu_seqlens = [0, 4224, 7424, 10624]`. The intervals tell the backend which tokens belong together; placing the sequences in one buffer does not let them attend across those boundaries. The text length is illustrative, as in the padding calculation above.
+
+MixFusion selects a route based on what the attention backend supports. **Fixed-length attention** below means the non-varlen route:
 
 | Backend capability | Execution layout | Sample isolation |
 | --- | --- | --- |
@@ -155,7 +168,7 @@ These routes trade off grouping, text padding and gather/scatter work. They pres
 
 ## Checking the whole batch's chunk constraints
 
-Adding one request can reduce the GCD for every image already in a batch. Admission therefore evaluates the running packed requests together with each candidate.
+A request is **admitted** when the scheduler allows it to join the running denoising batch. That decision can change the layout of every image already running: adding one token length may shrink their common divisor. The check must therefore include the running batch and the candidate together.
 
 Let request `i` contain `b_i` images, each with `n_i` image tokens:
 
@@ -183,7 +196,7 @@ The scheduler also has a conditional step-phase check: a step-0 request cannot j
 
 ### From admission to execution
 
-At startup, the engine collects model capabilities, including the VAE scale factor, patch size, and default dimensions. The host can then estimate image-token shapes from request parameters before allocating latents.
+The host scheduler decides which requests to run; the worker prepares and executes their model inputs. At startup, the engine collects model capabilities, including the VAE scale factor, patch size, and default dimensions. The host can then estimate token shapes before allocating the latent tensors that represent the images being denoised.
 
 Only eligible requests that pass individual chunk checks receive a relaxed resolution key. Other compatibility settings, including guidance and LoRA, continue to participate in batching. Whether true classifier-free guidance (CFG) is enabled also distinguishes batches: true CFG combines positive- and negative/unconditional-prompt predictions to guide generation. Packed and ordinary dense requests keep separate batch identities.
 
@@ -195,28 +208,7 @@ Before admission, an unsupported request can retain its ordinary dense identity.
 
 The shared runtime owns the mechanics of packing. [`MixFusionDriver`](https://github.com/vllm-project/vllm-omni/blob/f56cd7103dfbded4c39e1ffb5404b484fed376fa/vllm_omni/diffusion/mixfusion/driver.py) validates the scheduled batch and scopes packed execution around the existing denoise step. The framework's [`ChunkedJointAdapter`](https://github.com/vllm-project/vllm-omni/blob/f56cd7103dfbded4c39e1ffb5404b484fed376fa/vllm_omni/diffusion/mixfusion/chunked.py) constructs or reuses the layout and restores outputs; shared hooks apply the declared boundary transformations. Qwen-Image reuses this adapter.
 
-Model adaptation supplies the semantics those mechanisms need. Qwen-Image declares `supports_mixfusion=True`, carries per-request latents through step batching, and connects joint attention to the packed path. Its `_mixfusion_plan` identifies root validation, image input and RoPE preparation, image modulation, and output conditioning:
-
-```python
-_mixfusion_plan = {
-    "": MixFusionRoot(
-        request=MixFusionImageRequest(default_true_cfg_scale=4.0),
-        disabled_if=("zero_cond_t",),
-        required_inputs=("img_shapes", "txt_seq_lens"),
-        unsupported_inputs=("image_latents",),
-    ),
-    "image_rope_prepare": MixFusionChunkOutputs(
-        per_request_args=("hidden_states", "img_shapes"),
-        outputs=(
-            ChunkedOutput(seq_dim=1),
-            ChunkedOutput(seq_dim=0),
-            PerRequestOutput(),
-        ),
-    ),
-    "transformer_blocks.*.img_mod": MixFusionExpandRows(),
-    "norm_out": MixFusionExpandArg(arg_name="conditioning_embedding"),
-}
-```
+The model tells the shared runtime three things: how to prepare each image and its positions, where per-sample conditions must expand to chunk rows, and where to restore complete samples for attention and output. Qwen-Image declares these boundaries in `_mixfusion_plan`, passes separate request latents through step batching, and connects its joint attention to the shared path. The [declaration and its two conditioning hooks](#model-declaration) are included at the end for readers adapting another model.
 
 At the joint-attention integration point, Qwen-Image supplies the execution plan and named text stream through attention metadata; the shared attention layer performs packed routing. The declaration identifies where layout transformations belong, while the common adapter and hooks implement those transformations.
 
@@ -224,36 +216,40 @@ Layout metadata can be reused across steps when its cache conditions, including 
 
 ### Two plans with different lifetimes
 
-The static `_mixfusion_plan` names model boundaries. The dynamic `PackedExecutionPlan` describes the current batch: chunk-to-sample mappings, stream lengths, cumulative sequence boundaries (`cu_seqlens`), and gather/scatter indices. It contains neither model weights nor predictions. Figure 2 shows how the scheduler, driver, adapter, and backend use these two plans.
+The two names refer to different information. **`_mixfusion_plan` describes the model:** which operations need a layout change. **`PackedExecutionPlan` describes this batch:** which chunks belong to A, B and C, where their sequences start, and how to gather and restore their tokens. It contains neither weights nor predictions.
+
+If B finishes and leaves, the model declaration stays the same. The batch plan changes from ten rows for A/B/C to seven for A/C, with new indices. This is the distinction shown in Figure 2.
 
 ![Model adaptation declares boundaries, with Qwen-Image currently integrated; the shared MixFusion runtime handles admission, execution, layout plans and packed-attention routing.](/assets/figures/mixfusion/design.svg)
 
-*Figure 2. The upper section is the model adaptation contract, currently supplied by Qwen-Image. The lower section is shared MixFusion machinery. Model declarations are static; execution plans describe the current layout. The existing pipeline owns denoising, CFG, and per-request scheduler updates.*
+*Figure 2. Read the upper box as the model’s integration instructions and the lower flow as one packed execution. Follow scheduler → driver → adapter, then the image-compute/attention loop. The green box holds the current batch layout. The existing pipeline still owns denoising, CFG and per-request scheduler updates.
 
 For another model in the same layout family, adaptation means exposing the corresponding preparation and conditioning boundaries, declaring their transformations, and connecting its pipeline and attention to the shared path. It can reuse the framework packer. A custom [`MixFusionAdapter`](https://github.com/vllm-project/vllm-omni/blob/f56cd7103dfbded4c39e1ffb5404b484fed376fa/vllm_omni/diffusion/mixfusion/adapter.py) is the extension point for layouts the declaration cannot express. Each adaptation still needs validation of positional encoding, conditioning, attention isolation and output restoration before its capability is enabled. Backend-specific attention decisions remain in the shared attention layer.
 
 Reuse is structural. The chunked adapter's key contains the ordered latent shapes, padded text shape, and real text lengths. Replacing a request with another of the same shapes and lengths may safely reuse its positional row mapping: the new tensors are supplied to the new forward. Changing text lengths or removing a sample rebuilds the plan. Conditional and unconditional CFG branches have separate cache entries because their text lengths can differ. The driver clears step-owned packed inputs on exit, including exceptional exit; retaining layout metadata must not retain completed requests' latents or embeddings.
 
+<a id="results"></a>
+
 ## Execution on a single H200
 
 We ran the single-GPU experiments on an **NVIDIA H200**, as confirmed by the host operator. The reproduction notes preserve the original runtime diagnostics.
 
-The experiment uses source `f56cd71`, PyTorch 2.14.0+cu130, vLLM 0.33.0, Diffusers 0.40.0, cuDNN 9.24, eager BF16, FlashAttention, TP=1 and sequential true CFG=4. Both modes use the same Qwen-Image weights; all 27 model-component files match revision `75e0b4be04f60ec59a75f475837eced720f823b6`. [Raw results and checkpoint hashes](https://github.com/Bounty-hunter/vllm-project.github.io/blob/916e314079642816d45f9c963f2026df94149723/README.md) are available separately.
+The mixed-resolution workload made a denoising step **13.7% faster**, while the same-resolution control gained no speed. Both modes used Qwen-Image, source `f56cd71`, eager BF16, FlashAttention, one GPU and a four-image cap. Sequential true CFG runs both positive and negative branches for each step. The [exact environment and timing method](#h200-method) are recorded below.
 
-Both modes allowed four images. The dense control grouped compatible requests by their original height and width: four groups for the mixed case and one group for the homogeneous case. After two warmup forwards per mode, we collected six samples with alternating execution order. Timing includes step-batch construction, driver validation and both CFG forwards, with device synchronization around the measurement. It excludes prompt encoding, scheduler updates, VAE decoding, HTTP and queueing. This is an execution experiment, not a serving-throughput result.
+In the mixed case, ordinary batching executes four resolution groups; MixFusion combines them. The table measures one denoising step, including both CFG forwards, across six samples per mode. Prompt encoding, VAE decoding, HTTP and queueing are outside this timing. These stages return in the service measurement that follows.
 
 | Four-image workload | Median denoise step, dense → MixFusion | Change in elapsed time | Peak allocated GPU memory, dense → MixFusion |
 | --- | --- | --- | --- |
 | 512², 1024×768, 768×1024, 1024² | 793.1 → 684.4 ms | −13.7% | 52.83 → 53.38 GiB |
 | Four 768² images | 543.3 → 547.3 ms | +0.7% | 53.22 → 53.22 GiB |
 
-Peak allocated memory includes resident weights and live tensors. Each timing is a repeat of the same inputs; the serving experiment below uses a mixed request sequence.
+Peak allocated memory includes resident weights and live tensors. Each timing repeats the same inputs. These results apply to eager execution; [compilation attempts](#compiler-notes) hit recompilation limits, and the pipeline did not install a denoise CUDA Graph runner.
 
 Homogeneous batches still use the packed route at this revision. Four 768² images become four rows of 2304 tokens and use varlen attention. They gain no consolidation of resolution groups, but still pay for layout conversion and take different attention and QK/RoPE paths. This makes a homogeneous dense fast path worth exploring, both for overhead and for numerical behavior.
 
 ![Measured denoise-step times for mixed and homogeneous requests, and raw measurements from the chunk-length ablation.](/assets/figures/mixfusion/fresh-execution.svg)
 
-*Figure 3. Fresh measurements at `f56cd71`. Left: real encoded prompts and four-image batches, including sequential CFG. Right: a separate pretrained-DiT experiment with fixed synthetic inputs and one forward, without CFG or VAE. Dots are individual measurements; both axes start at zero.*
+*Figure 3. Read the left panel for the mixed-resolution gain and the same-resolution overhead control. The right panel asks a different question: does chunk length alone change speed? Left: real prompts, four images and sequential CFG. Right: a separate pretrained-DiT experiment with fixed synthetic inputs and one forward, without CFG or VAE. Dots show individual measurements; both axes start at zero.
 
 ### Where can the speedup come from?
 
@@ -270,18 +266,6 @@ To measure attention on both sides, a [supplemental run](https://github.com/Boun
 
 The profile points to a tradeoff: fewer host-side calls, more work inside packed attention. These nested ranges must not be added. The supplemental uninstrumented medians were 796.2 → 692.3 ms for mixed grids and 546.0 → 553.7 ms for homogeneous grids, matching the direction of the original runs.
 
-### Compilation and graph coverage
-
-We also exercised the production regional-compilation helper with Inductor, dynamic shapes, and Inductor CUDA graphs disabled. Compilation generated kernels, but the attempt reached Dynamo's default recompile limit of eight; the reported guard involved the identity of an `img_mod.forward` hook wrapper. A fresh packed-only process captured 20 graph fragments, also recorded graph breaks, and reached the same per-code-object limit. The [raw compiler counters and timings](https://github.com/Bounty-hunter/vllm-project.github.io/blob/916e314079642816d45f9c963f2026df94149723/assets/figures/mixfusion/reproduce/compile-mixfusion-results.json) make this fallback visible. These measurements do not establish performance under complete compiled execution, so they are excluded from the speedup table. At this revision, capability-based model loading mounts the hooks even when requests retain dense admission.
-
-With `diffusion_use_graph=True`, `QwenImagePipeline` reports no denoise-graph support and stays in eager mode; no graph runner is installed. The speedup measurements in this post therefore apply to eager execution.
-
-### Plan reuse under batch turnover
-
-The supplemental profile recorded 92.9 ms of inclusive CPU time across two mixed-workload `pack_inputs` calls, with **zero actual plan builds**. The source reads `mask.sum(dim=1).tolist()` before checking the key, which can wait for preceding GPU work. Moving synchronization immediately before `pack_inputs` reduced cache-hit host time to **0.09–0.21 ms** and moved **92.5–111.0 ms** of waiting before the second CFG call. It moved the wait rather than removing computation.
-
-A separate [changing-layout experiment](https://github.com/Bounty-hunter/vllm-project.github.io/blob/916e314079642816d45f9c963f2026df94149723/assets/figures/mixfusion/reproduce/turnover-results.json) repeated nine transitions three times, with and without preceding synchronization. Same-layout value replacement reused both CFG plans. Changing one positive prompt's real length rebuilt only its branch; removing or restoring a request rebuilt both. Ordered text lengths matter even when image lengths agree. Returning to an earlier layout also rebuilt it: each CFG branch retains its last layout, not a multi-layout cache. With preceding GPU work synchronized, median host time was **0.13 ms/hit and 0.95 ms/miss**, including 0.85 ms in the actual builder. The serving trace below measures how often turnover occurs in a finite workload.
-
 ### Is the largest exact chunk always faster?
 
 We held pretrained DiT weights, synthetic latents, text tensors, and full sample attention fixed, then forced three exact divisors for image lengths 4096, 3072, and 3072. This is an internal adapter ablation, not a public chunk-size configuration. We excluded the first call after changing the layout and rotated the measurement order.
@@ -296,9 +280,9 @@ The outputs were identical for all three layouts. Timing ranges overlap and the 
 
 ## Serving on a single H200
 
-We extended the experiment to the actual HTTP path at `f56cd71`, using the same checkpoint and runtime, TP=1, batch cap four and client concurrency four in both modes. Each leg replays 32 requests: five at 512²/20 steps, ten at 768²/20, fourteen at 1024²/25, and three at 1536²/35. The request order is shuffled with seed 42; image seeds are 6711+i. We restart the server before every leg, exclude four two-step warmups, and reverse the mode order in the second round. E2E starts at HTTP dispatch, excluding the separately recorded client semaphore wait. Throughput divides completed requests by the whole replay window.
+We then replayed mixed-resolution requests through the actual HTTP service. Both modes kept batch cap and client concurrency at **four**, with the same checkpoint and runtime. Each mode handled 32 requests per round, across 512², 768², 1024² and 1536² sizes; we ran two rounds and reversed the mode order. This tests whether a faster shared step improves the experience of complete requests. The [workload and timing boundaries](#http-method) are recorded below.
 
-The [unprofiled replay](https://github.com/Bounty-hunter/vllm-project.github.io/blob/916e314079642816d45f9c963f2026df94149723/assets/figures/mixfusion/reproduce/serving-unprofiled-results.json) completed **128/128 measured requests**, each returning one image. Values below are **dense → MixFusion**. Percentiles use linear interpolation over each leg's 32 responses.
+The [unprofiled replay](https://github.com/Bounty-hunter/vllm-project.github.io/blob/916e314079642816d45f9c963f2026df94149723/assets/figures/mixfusion/reproduce/serving-unprofiled-results.json) completed **128/128 measured requests**, each returning one image. Values are **dense → MixFusion**. E2E is the time from HTTP dispatch through response parsing; P50 is the median, and P99 describes the slow end of these 32-response samples. Percentiles use linear interpolation.
 
 | Unprofiled HTTP replay | Throughput, requests/s | E2E P50, seconds | E2E P99, seconds |
 | --- | --- | --- | --- |
@@ -311,17 +295,11 @@ Throughput increased by 5.9–6.6% in these two replays. The resolution-specific
 
 *Figure 4. Left: unprofiled HTTP measurements, with one point per resolution and round. Right: batch sizes from the independent twelve-request trace described below. The panels use different experiments; execution counts are not time-weighted.*
 
-### What the stage measurements mean
-
-A separate [profiled replay](https://github.com/Bounty-hunter/vllm-project.github.io/blob/916e314079642816d45f9c963f2026df94149723/assets/figures/mixfusion/reproduce/serving-results.json) completed 128 requests, with throughput of 0.1533 → 0.1623 and 0.1509 → 0.1623 requests/s in the two rounds. Its profiler synchronizes around modules, so the unprofiled run above supplies the main serving comparison.
-
-Median denoise time credited to a request increased from 6.16–6.18 s to 19.80–19.87 s. Each batch member is credited with the full shared-step duration: a small image can wait less for admission yet spend longer executing beside large images. Summing these per-request durations would count shared work repeatedly. Median VAE decode stayed around 71–72 ms; peak **reserved** memory was 64.11 → 64.34 GiB, a different measure from the earlier allocated-memory table.
-
-The response's `queue_wait_ms` measures orchestrator enqueue-to-handling time, below 0.4 ms at the median here. The following trace measures diffusion-scheduler admission directly.
-
 ### Does the scheduler actually form mixed batches?
 
-An independent, instrumented replay uses three requests per resolution, twelve per mode, with the same concurrency and cap. An opt-in observer records every scheduled step and plan-cache lookup. Matching engine IDs to the measured HTTP responses excludes initialization and warmups. Both modes complete all twelve images and all **300 requested denoising steps**.
+To see what the scheduler actually did, we ran a separate instrumented replay on the same H200 setup: **12 requests per mode**, three at each of 512², 768², 1024² and 1536². The batch cap and concurrency stayed at four. Twelve is the total workload, not the batch size. Both modes completed all twelve images and all **300 requested denoising steps**.
+
+The observer records each scheduled step and plan-cache lookup; engine IDs are matched to HTTP responses to exclude initialization and warmups. Here **admission wait** is the time a request spends waiting to join the denoising batch. It is one part of request latency, not the full HTTP time or the orchestrator’s `queue_wait_ms`.
 
 | Observed in the twelve-request trace | Dense | MixFusion |
 | --- | --- | --- |
@@ -331,17 +309,17 @@ An independent, instrumented replay uses three requests per resolution, twelve p
 | Scheduler admission wait, median / maximum | 14.33 / 53.08 s | 0.63 / 1.30 s |
 | New requests joining older, in-flight requests | 0/12 | 11/12 |
 
-The dense trace has waiting requests on 211 scheduling passes; the packed trace has none after admission. New requests joined work already in flight, as Qwen-Image's default mixed-phase setting allows. The latency results above show the other side of that decision: an admitted small image may then execute alongside a larger one.
+Each batch execution advances its member requests by one step. The averages in the table are therefore `300 / 245 ≈ 1.22` and `300 / 93 ≈ 3.23`: the same total work is grouped into fewer executions. Throughput need not increase in the same proportion, because the executions have different costs.
 
-The packed trace hits **142 of 186 CFG plan lookups (76.3%)**, with 44 rebuilds. That is the cost of batch turnover compared with the fixed-layout probe's complete reuse. The [raw traces and summary](https://github.com/Bounty-hunter/vllm-project.github.io/blob/916e314079642816d45f9c963f2026df94149723/assets/figures/mixfusion/reproduce/serving-summary.json) record the memberships and per-request waits for this replay.
+The dense trace has waiting requests on 211 scheduling passes; the packed trace has none after admission. New requests joined work already in flight, as Qwen-Image’s default mixed-phase setting allows. Earlier admission can also mean sharing a step with a larger image; the HTTP replay above is where we measure the resulting end-to-end latency.
+
+The packed trace hits **142 of 186 CFG plan lookups (76.3%)**, with 44 rebuilds. The [cache timing experiment](#plan-reuse) measures the cost of those layout changes. The [raw traces and summary](https://github.com/Bounty-hunter/vllm-project.github.io/blob/916e314079642816d45f9c963f2026df94149723/assets/figures/mixfusion/reproduce/serving-summary.json) record batch membership and per-request waits. [Separate stage profiling](#stage-notes) explains how shared denoising time is attributed to each request.
 
 ## Earlier A100 results
 
 The tensor-parallel measurements [reported in PR #6711](https://github.com/vllm-project/vllm-omni/pull/6711) compare the MixFusion switch while retaining `--step-execution --max-num-seqs 8` in both modes. The disabled leg can still batch compatible same-resolution requests. The PR also contains an H200 comparison with different batch caps (one versus eight); it is excluded here.
 
-**Environment and scope.** The tensor-parallel runs used Qwen-Image on NVIDIA A100-SXM4-80GB GPUs, BF16, FlashAttention, sequential true CFG 4.0, and eager execution in both modes. TP=2 used two GPUs and TP=4 used four. The tested tree was [`4739d95`](https://github.com/vllm-project/vllm-omni/tree/4739d95ed9938361e4cb4bc6081d04bbf601fe70), preceding the final PR head. The environment used vLLM 0.29.0 with a local serving shim bridging the tree's 0.33 API imports. Because container shared memory was limited to 64 MB, the same shim also configured the diffusion MessageQueue to 1 MiB × 2 chunks and bounded its shared-memory wait to 2 seconds. These are measurements of that evaluation environment, not an unmodified release configuration.
-
-**Workload and method.** Each leg replayed 64 requests: 10 at 512²/20 steps, 20 at 768²/20 steps, 28 at 1024²/25 steps, and 6 at 1536²/35 steps. The official serving benchmark used HTTP `/v1/chat/completions`, client concurrency eight, an unlimited request rate, negative prompts, diffusion seed 1234, and workload seed 42. Eight two-step warmup requests at concurrency eight were excluded. MixFusion used a minimum chunk length of 256 and maximum chunk count of 128. The server restarted before each leg; the second round reversed the execution order. All legs completed 64/64 requests without failures.
+These earlier runs used two or four A100-SXM4-80GB GPUs, with batch cap and concurrency eight and 64 requests per mode per round. They used an older code snapshot and a local serving compatibility shim, so they are a separate dataset from our H200 runs. The [environment, shim and workload](#a100-method) are documented below.
 
 Values below are **MixFusion disabled → enabled**. Throughput is successful requests divided by the client measurement window. E2E latency runs from HTTP dispatch through response parsing and excludes client semaphore wait; percentiles use NumPy linear interpolation.
 
@@ -357,6 +335,8 @@ Values below are **MixFusion disabled → enabled**. Throughput is successful re
 *Figure 5. Reported results from PR #6711 at test snapshot `4739d95`, with batch cap eight in both modes and the same evaluation shim. These are the table's reported measurements, not new runs for this article.*
 
 Throughput improved by approximately 8.9% at TP=2 and 19.3–20.0% at TP=4, with lower median latency, but **P99 increased in all four comparisons**. The aggregate data cannot separate the effects of longer shared steps, long requests occupying slots, and FIFO blocking. The workload includes six 1536² requests with 35 steps, making per-resolution traces especially useful. Both rounds replayed the same workload.
+
+<a id="quality"></a>
 
 ## Correctness, numerical agreement and visual quality
 
@@ -381,7 +361,7 @@ The [raw layout results](https://github.com/Bounty-hunter/vllm-project.github.io
 
 We run independent clones of the same request states for 20 denoising steps, starting from identical encoded prompts and noise. PSNR is computed on decoded float32 RGB in [0,1], before PNG quantization, to measure pixelwise agreement.
 
-We retain **25 dB as the historical numerical reference** so these results can be compared with earlier PR checks. It has not been validated as a visual-quality threshold: PSNR alone does not tell us which image better follows the prompt or has fewer artifacts. The archive keeps every observation and its original `meets_prior_25db_gate` flag.
+Higher PSNR means closer pixel values; it does not rank prompt adherence or image quality. For example, rendering a storefront twice may produce different lettering or texture while keeping the scene recognizable. Whether that difference is acceptable needs a task-level assessment. We retain **25 dB as the historical numerical reference** for comparison with earlier PR checks, not as a validated visual-quality threshold. The archive keeps every observation and its original `meets_prior_25db_gate` flag.
 
 | Initial four-image layout | Final image PSNR, samples 0–3 | Samples ≥25 dB (reference) |
 | --- | --- | --- |
@@ -414,9 +394,7 @@ The dense control reaches 16.63 dB on one storefront/seed case that is also belo
 
 Instrumentation across all 60 blocks found identical first-block inputs, modulation, normalization and image/text QKV projections; the first differences appear inside joint attention. Supplying each packed block with the corresponding dense inputs greatly reduces later errors, showing how local differences propagate through the natural trajectory.
 
-In the [same-QKV replay](https://github.com/Bounty-hunter/vllm-project.github.io/blob/916e314079642816d45f9c963f2026df94149723/assets/figures/mixfusion/reproduce/attention-results.json), matching QK/RoPE paths makes valid Q/K/V tensors identical. Fixed-length and varlen FlashAttention then agree exactly on the positive CFG branch but differ by about 0.10% relative RMSE on the negative branch. Both differ from FP32 math SDPA by roughly 0.20–0.23%; this alone does not identify a faulty BF16 kernel.
-
-The [projection replay](https://github.com/Bounty-hunter/vllm-project.github.io/blob/916e314079642816d45f9c963f2026df94149723/assets/figures/mixfusion/reproduce/projection-results.json) reveals a second contribution. Identical positive-branch attention values enter the image projection with different strides: `[7151616, 3072, 1]` for dense slices containing a text-token gap and contiguous `[7077888, 3072, 1]` for restored packed images. Projection outputs differ by 0.278–0.281% relative RMSE; making both inputs contiguous removes that local difference. It is a diagnostic, not a validated full-trajectory correction.
+We also found that identical attention values can produce slightly different projection outputs when their memory layouts differ. The [attention and projection replays](#numerical-notes) isolate these effects. They locate numerical differences; they do not establish a full-generation quality fix.
 
 The next quality check is a blinded assessment of prompt adherence, artifacts and pairwise preference on representative traffic, alongside the numerical regression suite. We have not run that assessment or validated a perceptual metric against it. The forty paired images here are diagnostic evidence; [earlier snapshots and thresholds](https://github.com/Bounty-hunter/vllm-project.github.io/blob/916e314079642816d45f9c963f2026df94149723/README.md) remain in the archive.
 
@@ -436,6 +414,93 @@ At `f56cd71`, the Qwen-Image integration and the common [request admission](http
 To evaluate MixFusion for a service, hold the batch cap, concurrency and traffic mix fixed. Compare latency by resolution as well as total throughput, then assess the paired outputs against the service's quality requirements. The H200 results make that resolution breakdown worth doing: small images finished sooner, while large images became slower.
 
 The next implementation work is to stabilize numerical behavior across attention and projection layouts, make compilation reliable, and add a homogeneous dense fast path. The shared runtime is in place; extending model support now means adapting and validating each model's boundaries.
+
+## Implementation and measurement notes
+
+<a id="model-declaration"></a>
+
+### Qwen-Image’s model declaration
+
+This is the declaration used by the shared runtime. The root sets eligibility requirements; the remaining entries name input, position and conditioning boundaries.
+
+```python
+_mixfusion_plan = {
+    "": MixFusionRoot(
+        request=MixFusionImageRequest(default_true_cfg_scale=4.0),
+        disabled_if=("zero_cond_t",),
+        required_inputs=("img_shapes", "txt_seq_lens"),
+        unsupported_inputs=("image_latents",),
+    ),
+    "image_rope_prepare": MixFusionChunkOutputs(
+        per_request_args=("hidden_states", "img_shapes"),
+        outputs=(
+            ChunkedOutput(seq_dim=1),
+            ChunkedOutput(seq_dim=0),
+            PerRequestOutput(),
+        ),
+    ),
+    "transformer_blocks.*.img_mod": MixFusionExpandRows(),
+    "norm_out": MixFusionExpandArg(arg_name="conditioning_embedding"),
+}
+```
+
+Two concrete boundaries show what this reuse means. Each Qwen-Image block's `img_mod` produces sample-conditioned modulation parameters; declaring `MixFusionExpandRows()` repeats those output rows according to chunk ownership, so the existing scale/shift broadcasts still work. At the output, `norm_out` receives a `conditioning_embedding`; `MixFusionExpandArg` expands that argument to match the chunk rows. A flat path would need the equivalent sample-to-token segment mapping at both boundaries. This declaration makes these adaptations explicit without rewriting the modules.
+
+<a id="h200-method"></a>
+
+### H200 environment and step timing
+
+The experiment uses source `f56cd71`, PyTorch 2.14.0+cu130, vLLM 0.33.0, Diffusers 0.40.0, cuDNN 9.24, eager BF16, FlashAttention, TP=1 and sequential true CFG=4. Both modes use the same Qwen-Image weights; all 27 model-component files match revision `75e0b4be04f60ec59a75f475837eced720f823b6`. [Raw results and checkpoint hashes](https://github.com/Bounty-hunter/vllm-project.github.io/blob/916e314079642816d45f9c963f2026df94149723/README.md) are available separately.
+
+Both modes allowed four images. The dense control grouped compatible requests by their original height and width: four groups for the mixed case and one group for the homogeneous case. After two warmup forwards per mode, we collected six samples with alternating execution order. Timing includes step-batch construction, driver validation and both CFG forwards, with device synchronization around the measurement. It excludes prompt encoding, scheduler updates, VAE decoding, HTTP and queueing. This is an execution experiment, not a serving-throughput result.
+
+<a id="http-method"></a>
+
+### HTTP workload and timing
+
+We extended the experiment to the actual HTTP path at `f56cd71`, using the same checkpoint and runtime, TP=1, batch cap four and client concurrency four in both modes. Each leg replays 32 requests: five at 512²/20 steps, ten at 768²/20, fourteen at 1024²/25, and three at 1536²/35. The request order is shuffled with seed 42; image seeds are 6711+i. We restart the server before every leg, exclude four two-step warmups, and reverse the mode order in the second round. E2E starts at HTTP dispatch, excluding the separately recorded client semaphore wait. Throughput divides completed requests by the whole replay window.
+
+<a id="stage-notes"></a>
+
+### What the stage measurements mean
+
+A separate [profiled replay](https://github.com/Bounty-hunter/vllm-project.github.io/blob/916e314079642816d45f9c963f2026df94149723/assets/figures/mixfusion/reproduce/serving-results.json) completed 128 requests, with throughput of 0.1533 → 0.1623 and 0.1509 → 0.1623 requests/s in the two rounds. Its profiler synchronizes around modules, so the unprofiled run above supplies the main serving comparison.
+
+Median denoise time credited to a request increased from 6.16–6.18 s to 19.80–19.87 s. Each batch member is credited with the full shared-step duration: a small image can wait less for admission yet spend longer executing beside large images. Summing these per-request durations would count shared work repeatedly. Median VAE decode stayed around 71–72 ms; peak **reserved** memory was 64.11 → 64.34 GiB, a different measure from the earlier allocated-memory table.
+
+The response's `queue_wait_ms` measures orchestrator enqueue-to-handling time, below 0.4 ms at the median here. The twelve-request trace measures diffusion-scheduler admission directly.
+
+<a id="compiler-notes"></a>
+
+### Compilation and graph coverage
+
+We also exercised the production regional-compilation helper with Inductor, dynamic shapes, and Inductor CUDA graphs disabled. Compilation generated kernels, but the attempt reached Dynamo's default recompile limit of eight; the reported guard involved the identity of an `img_mod.forward` hook wrapper. A fresh packed-only process captured 20 graph fragments, also recorded graph breaks, and reached the same per-code-object limit. The [raw compiler counters and timings](https://github.com/Bounty-hunter/vllm-project.github.io/blob/916e314079642816d45f9c963f2026df94149723/assets/figures/mixfusion/reproduce/compile-mixfusion-results.json) make this fallback visible. These measurements do not establish performance under complete compiled execution, so they are excluded from the speedup table. At this revision, capability-based model loading mounts the hooks even when requests retain dense admission.
+
+With `diffusion_use_graph=True`, `QwenImagePipeline` reports no denoise-graph support and stays in eager mode; no graph runner is installed. The speedup measurements in this post therefore apply to eager execution.
+
+<a id="plan-reuse"></a>
+
+### Plan reuse under batch turnover
+
+The supplemental profile recorded 92.9 ms of inclusive CPU time across two mixed-workload `pack_inputs` calls, with **zero actual plan builds**. The source reads `mask.sum(dim=1).tolist()` before checking the key, which can wait for preceding GPU work. Moving synchronization immediately before `pack_inputs` reduced cache-hit host time to **0.09–0.21 ms** and moved **92.5–111.0 ms** of waiting before the second CFG call. It moved the wait rather than removing computation.
+
+A separate [changing-layout experiment](https://github.com/Bounty-hunter/vllm-project.github.io/blob/916e314079642816d45f9c963f2026df94149723/assets/figures/mixfusion/reproduce/turnover-results.json) repeated nine transitions three times, with and without preceding synchronization. Same-layout value replacement reused both CFG plans. Changing one positive prompt's real length rebuilt only its branch; removing or restoring a request rebuilt both. Ordered text lengths matter even when image lengths agree. Returning to an earlier layout also rebuilt it: each CFG branch retains its last layout, not a multi-layout cache. With preceding GPU work synchronized, median host time was **0.13 ms/hit and 0.95 ms/miss**, including 0.85 ms in the actual builder. The serving trace in the main text measures how often turnover occurs in a finite workload.
+
+<a id="a100-method"></a>
+
+### Earlier A100 setup
+
+**Environment and scope.** The tensor-parallel runs used Qwen-Image on NVIDIA A100-SXM4-80GB GPUs, BF16, FlashAttention, sequential true CFG 4.0, and eager execution in both modes. TP=2 used two GPUs and TP=4 used four. The tested tree was [`4739d95`](https://github.com/vllm-project/vllm-omni/tree/4739d95ed9938361e4cb4bc6081d04bbf601fe70), preceding the final PR head. The environment used vLLM 0.29.0 with a local serving shim bridging the tree's 0.33 API imports. Because container shared memory was limited to 64 MB, the same shim also configured the diffusion MessageQueue to 1 MiB × 2 chunks and bounded its shared-memory wait to 2 seconds. These are measurements of that evaluation environment, not an unmodified release configuration.
+
+**Workload and method.** Each leg replayed 64 requests: 10 at 512²/20 steps, 20 at 768²/20 steps, 28 at 1024²/25 steps, and 6 at 1536²/35 steps. The official serving benchmark used HTTP `/v1/chat/completions`, client concurrency eight, an unlimited request rate, negative prompts, diffusion seed 1234, and workload seed 42. Eight two-step warmup requests at concurrency eight were excluded. MixFusion used a minimum chunk length of 256 and maximum chunk count of 128. The server restarted before each leg; the second round reversed the execution order. All legs completed 64/64 requests without failures.
+
+<a id="numerical-notes"></a>
+
+### Attention and projection diagnostics
+
+In the [same-QKV replay](https://github.com/Bounty-hunter/vllm-project.github.io/blob/916e314079642816d45f9c963f2026df94149723/assets/figures/mixfusion/reproduce/attention-results.json), matching QK/RoPE paths makes valid Q/K/V tensors identical. Fixed-length and varlen FlashAttention then agree exactly on the positive CFG branch but differ by about 0.10% relative RMSE on the negative branch. Both differ from FP32 math SDPA by roughly 0.20–0.23%; this alone does not identify a faulty BF16 kernel.
+
+The [projection replay](https://github.com/Bounty-hunter/vllm-project.github.io/blob/916e314079642816d45f9c963f2026df94149723/assets/figures/mixfusion/reproduce/projection-results.json) reveals a second contribution. Identical positive-branch attention values enter the image projection with different strides: `[7151616, 3072, 1]` for dense slices containing a text-token gap and contiguous `[7077888, 3072, 1]` for restored packed images. Projection outputs differ by 0.278–0.281% relative RMSE; making both inputs contiguous removes that local difference. It is a diagnostic, not a validated full-trajectory correction.
 
 ## Related work
 
