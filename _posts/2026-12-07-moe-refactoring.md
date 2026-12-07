@@ -24,9 +24,9 @@ schemes and parallel configurations. The [MoERunner extraction][runner-extractio
 moved forward execution into its own component.
 
 The MoE refactor separates these implementations from layer execution, making
-individual components easier to test. Shared interfaces let dispatchers and
-expert kernels work together when their contracts match. They also let vLLM
-select a kernel automatically for a given model and deployment.
+individual components easier to test, maintain and extend. Shared interfaces let
+dispatchers and expert kernels work together when their contracts match. They
+also let vLLM select a kernel automatically for a given model and deployment.
 
 ## Why MoE needs more than a kernel interface
 
