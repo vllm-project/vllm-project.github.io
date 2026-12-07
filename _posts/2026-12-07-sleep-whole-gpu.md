@@ -3,7 +3,7 @@ layout: post
 title: "vLLM Sleep Now Gives the Trainer the Whole GPU, Leaving Just 3 MiB"
 date: 2026-12-07 09:00:00 +0000
 author: "Ao Shen (Inferact), NVIDIA Team, Zhixin Huo (Alibaba Cloud), and Pengrong Xie (SJTU)"
-summary: "A sleeping vLLM engine now leaves 3 MiB per GPU, down from 16,730 MiB on the busiest GPU, with sleep in 3–6 s and wake in 4–7 s after the first cycle and accuracy unchanged. Built with NVIDIA and Alibaba Cloud."
+summary: "A sleeping vLLM engine now leaves 3 MiB per GPU, down from 16,730 MiB, with sleep in 3–6 s and wake in 4–7 s after the first cycle and accuracy unchanged. Built with NVIDIA and Alibaba Cloud."
 image: /assets/figures/2026-12-07-sleep-whole-gpu/hero.png
 social_image: /assets/figures/2026-12-07-sleep-whole-gpu/hero.png
 tags:
@@ -25,7 +25,7 @@ The trainer gets every byte back. We trained a 46B dense model (Qwen3 architectu
 
 | vLLM asleep, per GPU | Micro-batch | Tokens/s per GPU |
 |---|---|---:|
-| 16.3 GiB (nightly, busiest GPU) | 1 | 3,041 |
+| 16.3 GiB (nightly) | 1 | 3,041 |
 | 12.6 GiB (part of Step 1) | 2 | 3,235 |
 | 4.8 GiB (after Step 1) | 2 | 3,236 |
 | 3–129 MiB (after Step 2) | 2 | 3,257 |
@@ -93,7 +93,7 @@ With the patches below, only driver limits remain:
 | NVLS | ❌ | ✅ prototype |
 | Custom all-reduce | – | ✅ |
 
-Patches, all open. On our vLLM fork: [aoshen02/vllm#216](https://github.com/aoshen02/vllm/pull/216) (DP + EP, cross-node IB), [aoshen02/vllm#215](https://github.com/aoshen02/vllm/pull/215) (copy-stage deadline that fits large models), [aoshen02/vllm#220](https://github.com/aoshen02/vllm/pull/220) (custom all-reduce), [aoshen02/vllm#239](https://github.com/aoshen02/vllm/pull/239) (NVLink multicast buffers, the fused all-reduce/mHC kernel; mHC is DeepSeek-V4.1's manifold-constrained hyper-connections), [aoshen02/vllm#221](https://github.com/aoshen02/vllm/pull/221) (driver 580) and [aoshen02/vllm#222](https://github.com/aoshen02/vllm/pull/222) (all-to-all of Engram, DeepSeek-V4.1's lookup-table memory module, with DP). In NCCL: [NVIDIA/nccl#2530](https://github.com/NVIDIA/nccl/pull/2530) (IB and GPUDirect RDMA), [NVIDIA/nccl#2533–#2536](https://github.com/NVIDIA/nccl/pulls?q=is%3Apr+author%3Aaoshen02) (MNNVL, peer imports, driver 580) and [NVIDIA/nccl#2537](https://github.com/NVIDIA/nccl/pull/2537) (NVLS), some of which `NCCL_SUSPEND_GPU` may replace. MNNVL also needs the IMEX shim above.
+Patches, all open. On our vLLM fork: [aoshen02/vllm#216](https://github.com/aoshen02/vllm/pull/216) (DP + EP, cross-node IB), [aoshen02/vllm#215](https://github.com/aoshen02/vllm/pull/215) (copy-stage deadline that fits large models), [aoshen02/vllm#220](https://github.com/aoshen02/vllm/pull/220) (custom all-reduce), [aoshen02/vllm#239](https://github.com/aoshen02/vllm/pull/239) (NVLink multicast buffers, fused all-reduce/mHC), [aoshen02/vllm#221](https://github.com/aoshen02/vllm/pull/221) (driver 580) and [aoshen02/vllm#222](https://github.com/aoshen02/vllm/pull/222) (Engram all-to-all with DP). In NCCL: [NVIDIA/nccl#2530](https://github.com/NVIDIA/nccl/pull/2530) (IB/GDR), [NVIDIA/nccl#2533–#2536](https://github.com/NVIDIA/nccl/pulls?q=is%3Apr+author%3Aaoshen02) (MNNVL, peer imports, driver 580) and [NVIDIA/nccl#2537](https://github.com/NVIDIA/nccl/pull/2537) (NVLS), some of which `NCCL_SUSPEND_GPU` may replace. MNNVL also needs the IMEX shim above.
 
 ### For library authors
 
@@ -116,7 +116,7 @@ DeepSeek-V4.1-Flash, DP4EP4 on one GB300 node, three sleep/wake cycles per run, 
 
 | Setup | Asleep, per GPU | Sleep (s) | Wake (s) | gsm8k before → after wakes |
 |---|---:|---|---|---|
-| Nightly, level 1 | 16,730 MiB (busiest GPU, first sleep) | 6.9 (first cycle) | 145 (first cycle) | 0.908 → 0.906 / 0.903 / 0.897 |
+| Nightly, level 1 | 16,730 MiB (first sleep) | 6.9 (first cycle) | 145 (first cycle) | 0.908 → 0.906 / 0.903 / 0.897 |
 | + Step 1 | 4,887 MiB | 8.5 / 2.0 / 1.8 | 4.4 / 2.3 / 2.2 | 0.912 → 0.911 / 0.904 / 0.904 |
 | + Step 2 (checkpoint) | **3 MiB** (125–129 on some GPUs) | 9.9 / 4.1 / 4.3 | 5.6 / 6.1 / 6.2 | 0.904 → 0.896 / 0.908 / 0.908 |
 | + Step 3: pinned staging, 10 runs | **3 MiB** (129 on 6 of 40 GPUs) | 10.8–14.7 / 3.6–5.6 | 4.9–14.0 / 4.6–6.7 | 0.894–0.913 |
@@ -187,7 +187,7 @@ Three things decide whether it happens:
 
 For 3 MiB on every GPU and a fast first wake, apply [vllm#72093](https://github.com/vllm-project/vllm/pull/72093), [vllm#67898](https://github.com/vllm-project/vllm/pull/67898), [vllm#67899](https://github.com/vllm-project/vllm/pull/67899) and [vllm#67900](https://github.com/vllm-project/vllm/pull/67900), plus the patches for your setup from [Step 4](#what-runs-with-checkpoint). Set `VLLM_WORKER_MULTIPROC_METHOD=spawn` so vLLM binds the workers to their NUMA node, and in Docker add `--cap-add SYS_NICE` and `--ulimit memlock=-1`. The log should show `numactl --cpunodebind=N --preferred=N`. If the host has swap, also run the container without it (`--memory X --memory-swap X`). Under heavy host memory pressure, load `nvidia_uvm` with `uvm_disable_sam_migration=1` as well.
 
-What runs on main today is single-node TP without expert parallelism, on driver 610 (driver 580 needs the Step 4 patches). For a large model, the first Restore can exceed main's 30 s deadline; [aoshen02/vllm#215](https://github.com/aoshen02/vllm/pull/215) raises it. The executor checks the NCCL and all-reduce settings below at startup and names any that are missing; NVLS stays off until [NVIDIA/nccl#2537](https://github.com/NVIDIA/nccl/pull/2537) lands:
+What runs on main today is single-node TP without expert parallelism, on driver 610. Large models may hit main's 30 s Restore deadline (see [aoshen02/vllm#215](https://github.com/aoshen02/vllm/pull/215)). The executor checks the NCCL and all-reduce settings below at startup and names any that are missing; NVLS stays off until [NVIDIA/nccl#2537](https://github.com/NVIDIA/nccl/pull/2537) lands:
 
 ```bash
 export VLLM_SERVER_DEV_MODE=1 NCCL_IB_DISABLE=1 NCCL_NVLS_ENABLE=0 \
@@ -224,7 +224,7 @@ Thanks to [@penguin-wwy](https://github.com/penguin-wwy) (Wizard Intelligence Le
 
 **Where the 128 MiB residue comes from.** We found the loader copies by intercepting `cudaMemcpyAsync`: routed-expert shards that `copy_` stages and the MXFP8 scale loader's `repeat_interleave` built pageable CPU temporaries that the allocator handed back at the same address for every layer. After pinned staging, the rest came from small pageable tensors in the worker's `malloc` heap: each worker took about 7,700 GPU faults on pageable memory during startup, and on the GPUs with the residue one of them took the 128 MiB. The exact amount, 125–129 MiB, is the 2.5 MiB of driver state plus 2 MiB for each unused chunk of the batch. Clearing the access bit on a test buffer (`madvise(MADV_COLD)`) reproduces it on 24 of 24 GPUs; moving its pages to the other NUMA node does not (0 of 24). Locking memory from process start does not help (2 of 8 GPUs), because NUMA balancing also scans locked memory. On two other heavily pressured nodes (630–670 GB of page cache), unbound workers left it on 5 of 24 GPUs, strict binding on 0 of 24 and soft binding on 1 of 24. With `uvm_disable_sam_migration=1`, a test program left it on 0 of 16 GPUs against 15 of 16, and the full setup was at 3 MiB in all 33 sleeps on two nodes, with no change in gsm8k or timing.
 
-**Why driver 580 has no residue.** Both drivers run Grace memory in CDMM (Coherent Driver-based Memory Management) mode, where the driver manages GPU memory instead of giving it to Linux as a NUMA node. In driver 580, UVM's fault path always picks the nearest CPU node for a faulting page (`uvm_ats_faults.c`); driver 610 can pick GPU memory.
+**Why driver 580 has no residue.** Both drivers run Grace memory in CDMM mode, where the driver manages GPU memory instead of giving it to Linux as a NUMA node. In driver 580, UVM's fault path always picks the nearest CPU node for a faulting page (`uvm_ats_faults.c`); driver 610 can pick GPU memory.
 
 **Slow first wake, measured.** Without locking either the host backups or worker memory, the first wake took 18–24 s with checkpoint and 145 s on the nightly. Sampling the driver's checkpoint threads with bpftrace at 499 Hz, two slow runs (16.9 and 15.9 s) spent about 10 s on the CPU, 66 % of the extra samples in the flag-reset and TLB-flush path (none in fast runs). In the 16 GiB test, invalidations went from 17.8 thousand to 280 thousand, about one per 64 KiB page. The same aging pass with swappiness 0, which is how the kernel behaves with full swap, left Restore at 0.42 s. The never-slow node had its 8 GB of swap full; the slow node had 7.6 GB free; no worker page was ever swapped out. Locking first and aging second gave 0.40 s; aging first and locking second gave 2.45 s. The first version of vllm#67898 locked at the first sleep and left 3 of 28 first wakes slow; locking at startup (`mlockall(MCL_CURRENT | MCL_FUTURE | MCL_ONFAULT)`, which also covers the checkpoint image) gave 4 of 4 fast runs on the slow node. Strict binding kept `numa_miss` near 0, so all reclaim happened on one node.
 
