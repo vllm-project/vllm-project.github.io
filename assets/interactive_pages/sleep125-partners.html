@@ -536,35 +536,37 @@ body {
   <div class="fig-frame"><span class="fig-corners"></span>
     <div class="cols">
       <div class="col">
-        <h2>vLLM</h2><p class="who">Inferact</p>
+        <h2>vLLM</h2><p class="who">vLLM PRs and our fork (aoshen02/vllm)</p>
         <div class="item merged">Multi-worker checkpoint executor<small><a href="https://github.com/vllm-project/vllm/pull/64186" target="_blank">vllm#64186</a> · @AlanFokCo (Alibaba Cloud)</small></div>
-        <div class="item open">DP + EP and IB in the executor<small><a href="https://github.com/aoshen02/vllm/pull/216" target="_blank">#216</a> · single-node TP only before</small></div>
-        <div class="item open">300 s Restore deadline<small><a href="https://github.com/aoshen02/vllm/pull/215" target="_blank">#215</a> · first Restore can exceed 30 s</small></div>
-        <div class="item open">Custom all-reduce on fd-shared cuMem<small><a href="https://github.com/aoshen02/vllm/pull/220" target="_blank">#220</a> · legacy IPC: Checkpoint 304</small></div>
-        <div class="item open">Engram: all-to-all on pynccl, peer exchange off<small><a href="https://github.com/aoshen02/vllm/pull/222" target="_blank">#222</a> · stray NCCL comm + symmetric memory</small></div>
-        <div class="item open">Release pinned host memory around checkpoint<small><a href="https://github.com/aoshen02/vllm/pull/221" target="_blank">#221</a> · driver 580: Restore 801</small></div>
+        <div class="item open">DP + EP and IB in the executor<small><a href="https://github.com/aoshen02/vllm/pull/216" target="_blank">aoshen02/vllm#216</a> · single-node TP only before</small></div>
+        <div class="item open">300 s Restore deadline<small><a href="https://github.com/aoshen02/vllm/pull/215" target="_blank">aoshen02/vllm#215</a> · first Restore can exceed 30 s</small></div>
+        <div class="item open">Custom all-reduce on fd-shared cuMem<small><a href="https://github.com/aoshen02/vllm/pull/220" target="_blank">aoshen02/vllm#220</a> · legacy IPC: Checkpoint 304</small></div>
+        <div class="item open">Engram: all-to-all on pynccl, peer exchange off<small><a href="https://github.com/aoshen02/vllm/pull/222" target="_blank">aoshen02/vllm#222</a> · stray NCCL comm + symmetric memory</small></div>
+        <div class="item open">NVLink multicast buffers and fused all-reduce/mHC<small><a href="https://github.com/aoshen02/vllm/pull/239" target="_blank">aoshen02/vllm#239</a> · Checkpoint hang</small></div>
+        <div class="item open">Release pinned host memory around checkpoint<small><a href="https://github.com/aoshen02/vllm/pull/221" target="_blank">aoshen02/vllm#221</a> · driver 580: Restore 801</small></div>
       </div>
       <div class="col">
         <h2>NCCL</h2><p class="who">PRs to NVIDIA/nccl</p>
         <div class="item open">NIC registrations on suspend<small><a href="https://github.com/NVIDIA/nccl/pull/2530" target="_blank">nccl#2530</a> · IB: wrong data or hang</small></div>
         <div class="item open">FABRIC handle from the MNNVL check<small><a href="https://github.com/NVIDIA/nccl/pull/2533" target="_blank">nccl#2533</a> · Restore out of memory</small></div>
         <div class="item open">Fail resume on a lost peer buffer<small><a href="https://github.com/NVIDIA/nccl/pull/2534" target="_blank">nccl#2534</a> · error instead of a silent fault</small></div>
-        <div class="item open">NCCL pinned memory, PXN peer imports<small><a href="https://github.com/NVIDIA/nccl/pull/2535" target="_blank">nccl#2535</a>, <a href="https://github.com/NVIDIA/nccl/pull/2536" target="_blank">#2536</a> · driver 580: Restore 801</small></div>
+        <div class="item open">NCCL pinned memory, PXN (proxy over NVLink) peer imports<small><a href="https://github.com/NVIDIA/nccl/pull/2535" target="_blank">nccl#2535</a>, <a href="https://github.com/NVIDIA/nccl/pull/2536" target="_blank">#2536</a> · driver 580: Restore 801</small></div>
+        <div class="item merged">ncclCommSuspend(NCCL_SUSPEND_GPU)<small><a href="https://github.com/NVIDIA/nccl/commit/314a8723de1559a1b75e5296ad5c347ffd2ad1b9" target="_blank">NCCL dev branch</a> · peer mappings released and rebuilt by NCCL</small></div>
         <div class="item open">NVLS multicast torn down and rebuilt<small><a href="https://github.com/NVIDIA/nccl/pull/2537" target="_blank">nccl#2537</a> · Checkpoint hang</small></div>
       </div>
       <div class="col">
         <h2>CUDA driver</h2><p class="who">Reported to NVIDIA</p>
         <div class="item shim">IMEX subscription lost on restore<small><a href="https://github.com/NVIDIA/cuda-checkpoint/issues/64" target="_blank">cuda-checkpoint#64</a> · experimental LD_PRELOAD shim</small></div>
         <div class="item blocked">Driver 580: FABRIC create 800, multicast 101 after restore<small>MNNVL and NVLS need driver 610</small></div>
-        <div class="item blocked">FABRIC re-import after restore (400)<small>no workaround yet</small></div>
+        <div class="item blocked">FABRIC re-import after restore (400)<small>keeps cross-node NCCL symmetric memory off</small></div>
         <div class="item blocked">FABRIC memory with peer access (Restore fails)<small>keeps cross-node NCCL symmetric memory off</small></div>
       </div>
       <p class="rule">Most fixes follow one rule: release what points outside the process before Checkpoint, keep its virtual address, and rebuild it at the same address after Restore.</p>
     </div>
   </div>
   <div class="fig-legend">
-    <span><i class="merged"></i>merged</span>
-    <span><i class="open"></i>open PR</span>
+    <span><i class="merged"></i>merged (NCCL: in the dev branch)</span>
+    <span><i class="open"></i>open PR (vllm-project, aoshen02/vllm fork, NVIDIA/nccl)</span>
     <span><i class="shim"></i>workaround</span>
     <span><i class="blocked"></i>blocked in the driver</span>
   </div>

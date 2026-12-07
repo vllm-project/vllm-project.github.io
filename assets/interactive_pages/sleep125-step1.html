@@ -531,7 +531,7 @@ body {
   <div class="fig-head">
     <p class="fig-kicker">Step 1 · DeepSeek-V4.1-Flash DP4EP4, one GPU</p>
     <h1 class="fig-title">What stays on the GPU during a level-1 sleep</h1>
-    <p class="fig-sub">Weights and KV cache are already released. Each step handles one component. Not counted here: the 3,779 MiB that the vLLM fixes in Figure 1 (second row) remove.</p>
+    <p class="fig-sub">After the two vLLM fixes in Figure 1 (second row). Level-1 sleep has already released the weights and KV cache, discarded the workspace (640 MiB) and moved the runtime state (438 MiB) to host. Each step handles one component.</p>
   </div>
   <div class="fig-frame"><span class="fig-corners"></span>
     <svg class="fig-stage" id="stage" viewBox="0 0 736 120" role="img" aria-label="Stacked bar of GPU memory while asleep"></svg>
@@ -541,10 +541,8 @@ body {
 </div>
 <script>
 (function () {
-  const W = 736, X0 = 0, BAR_Y = 52, BAR_H = 44, TOTAL0 = 14029;
+  const W = 736, X0 = 0, BAR_Y = 52, BAR_H = 44, TOTAL0 = 12951;
   const SEGS = [
-    { id: "ws", name: "Workspace", v: 640, cls: "m-skipped" },
-    { id: "rt", name: "Runtime state", v: 438, cls: "m-computed" },
     { id: "nccl", name: "NCCL communicator buffers", v: 1150, cls: "m-global" },
     { id: "pool", name: "CUDA graph pool", v: 6914, cls: "m-global-new" },
     { id: "rest", name: "CUDA context, graph executables, driver state", v: 4887, cls: "m-accent" },
@@ -554,8 +552,8 @@ body {
   const stage = document.getElementById("stage");
   FK.defs(stage);
   FK.svg("rect", { x: X0, y: BAR_Y, width: W, height: BAR_H, class: "m-ghost" }, stage);
-  const total = FK.text(stage, 0, 30, "14,029 MiB", "t-total");
-  const totalLab = FK.text(stage, 0, 112, "level-1 sleep, no handling", "t-mut");
+  const total = FK.text(stage, 0, 30, "12,951 MiB", "t-total");
+  const totalLab = FK.text(stage, 0, 112, "level-1 sleep, after the two fixes", "t-mut");
   const marks = SEGS.map((s) => {
     const g = FK.svg("g", {}, stage);
     const r = FK.svg("rect", { x: 0, y: BAR_Y, width: scale(s.v), height: BAR_H, class: s.cls }, g);
@@ -580,20 +578,16 @@ body {
       x += w; if (k >= gone) sum += m.s.v;
     });
     total.textContent = fmt(sum) + " MiB";
-    total.setAttribute("class", "t-total" + (gone >= 4 ? " gold" : ""));
-    totalLab.textContent = gone === 0 ? "level-1 sleep, no handling" : fmt(TOTAL0 - sum) + " MiB released";
+    total.setAttribute("class", "t-total" + (gone >= 2 ? " gold" : ""));
+    totalLab.textContent = gone === 0 ? "level-1 sleep, after the two fixes" : fmt(TOTAL0 - sum) + " MiB released";
   }
   layout(0, false);
   FK.player(document.getElementById("player"), {
     ms: 3600,
     render: (i) => layout(i, true),
     steps: [
-      { label: "Components", title: "14,029 MiB stay on the GPU",
-        text: "Level-1 sleep releases the weights and the KV cache. Five components are left." },
-      { label: "Workspace", title: "Workspace: discarded",
-        text: "Scratch memory with nothing worth keeping. Already merged in vLLM." },
-      { label: "Runtime state", title: "Runtime state: moved to host",
-        text: "Buffers built at startup, copied to host memory and back on wake. Already merged in vLLM." },
+      { label: "Components", title: "12,951 MiB stay on each GPU",
+        text: "Three components are left. The workspace and the runtime state are already handled by level-1 sleep in vLLM." },
       { label: "NCCL", title: "NCCL buffers: released",
         text: "<code>--enable-nccl-comm-suspend</code> frees the communicators' buffers while asleep and rebuilds them on wake." },
       { label: "Graph pool", title: "CUDA graph pool: released, not copied",

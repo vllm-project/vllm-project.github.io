@@ -575,7 +575,7 @@ body {
     moveCtx(i === 2, ms);
     ghost.setAttribute("opacity", i === 2 ? 1 : 0);
     ghostT.setAttribute("opacity", i === 2 ? 1 : 0);
-    gpuTotal.textContent = i === 2 ? "3 MiB on the GPU" : "4,887 MiB on the GPU";
+    gpuTotal.textContent = i === 2 ? "3 MiB on the GPU" : i === 4 ? "awake: weights and KV cache back" : "4,887 MiB on the GPU";
     gpuTotal.setAttribute("class", "t-gpu" + (i === 2 ? " gold" : ""));
   }
   FK.player(document.getElementById("player"), {
@@ -585,7 +585,7 @@ body {
       { label: "After Step 1", title: "4,887 MiB of CUDA state, plus links",
         text: "The links point into other processes, GPUs and NICs: peer memory, NVLink multicast, NIC registrations. A checkpoint cannot contain them." },
       { label: "Release links", title: "Release the links, keep their addresses",
-        text: "NCCL and the other owners release them before Checkpoint. Their virtual addresses stay reserved." },
+        text: "The libraries that own them (NCCL, custom all-reduce, NVLS) release them before Checkpoint. Their virtual addresses stay reserved." },
       { label: "Checkpoint", title: "Checkpoint: everything else goes to host memory",
         text: "The driver copies the worker's remaining GPU memory to host RAM. The GPU shows <span class='gold'>3 MiB</span>, the UVM driver's own state." },
       { label: "Restore", title: "Restore: back at the same addresses",

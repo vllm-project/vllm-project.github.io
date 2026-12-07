@@ -532,7 +532,7 @@ body {
   </div>
   <div class="fig-frame"><span class="fig-corners"></span>
     <div class="panels one" id="panels"></div>
-    <p class="fig-note">Already in the nightly baseline: the workspace (640 MiB) is discarded and the runtime state (438 MiB) is offloaded. With checkpoint, a GPU keeps 3 MiB, or 119–129 MiB when vLLM's weight load left a 128 MiB driver allocation on it.</p>
+    <p class="fig-note">Already in the nightly baseline: the workspace (640 MiB) is discarded and the runtime state (438 MiB) is offloaded. After Step 2, a few GPUs keep 125–129 MiB: a 128 MiB driver allocation caused by GPU faults on pageable host memory during startup. Step 3 removes it.</p>
   </div>
   <div class="fig-legend">
     <span><i class="s-blue"></i>without checkpoint</span>
@@ -544,10 +544,11 @@ body {
   const VMAX = 16730;
   const ROWS = [
     { lab: "Nightly level-1 sleep", v: 16730, val: "16,730 MiB" },
-    { lab: "+ vLLM fixes (part of Step 1)", v: 12951, val: "12,951 MiB", d: "−3,779" },
-    { lab: "+ NCCL suspend (--enable-nccl-comm-suspend)", v: 11801, val: "11,801 MiB", d: "−1,150" },
-    { lab: "+ release the CUDA graph pool (vllm#59909)", v: 4887, val: "4,887 MiB", d: "−6,914" },
-    { lab: "+ CUDA checkpoint of every worker", v: 129, val: "3 MiB (119–129)", gold: true, d: "−4,758" },
+    { lab: "Step 1: + no CUDA contexts in API servers, locked host backups", v: 12951, val: "12,951 MiB", d: "−3,779" },
+    { lab: "Step 1: + NCCL suspend (--enable-nccl-comm-suspend)", v: 11801, val: "11,801 MiB", d: "−1,150" },
+    { lab: "Step 1: + release the CUDA graph pool", v: 4887, val: "4,887 MiB", d: "−6,914" },
+    { lab: "Step 2: + CUDA checkpoint of every worker", v: 129, val: "3 MiB, 125–129 on some GPUs", gold: true, d: "−4,758" },
+    { lab: "Step 3: + pinned staging, NUMA policy, driver setting", v: 3, val: "3 MiB on every GPU", gold: true, d: "−126" },
   ];
   const host = document.getElementById("panels");
   host.innerHTML = '<div class="panel">' +
