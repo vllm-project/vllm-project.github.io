@@ -132,7 +132,7 @@ On two more nodes, with little host memory pressure, we alternated three NUMA po
 | strict, `--numa-bind` | 14 | **3 MiB** (all 56 GPUs) | 10.0–15.1 / 3.1–3.8 | 4.8–17.1 / 4.6–6.2 | 0.860–0.920 |
 | soft, automatic | 8 | **3 MiB** (all 32 GPUs) | 11.5–13.6 / 3.4–4.3 | 4.7–6.5 / 4.9–6.8 | 0.855–0.910 |
 
-On the full 1,319 questions, gsm8k moves by up to ±0.01 between any two runs of the same engine, with or without sleep. The 200-question runs vary more, with or without a NUMA policy. We read all of these as unchanged.
+On the full 1,319 questions, gsm8k moves by about ±0.01–0.02 between runs of the same engine, with or without sleep (one standard error is 0.008). The 200-question runs vary by about ±0.04, with or without a NUMA policy. We read all of these as unchanged.
 
 Other setups, with checkpoint:
 
