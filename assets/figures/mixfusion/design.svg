@@ -1,17 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1030" viewBox="0 0 1600 1030" role="img" aria-labelledby="title desc">
 <title id="title">MixFusion design and abstraction boundaries</title>
-<desc id="desc">A static model declaration configures boundary hooks. At runtime the scheduler admits a batch, the driver validates and arms a denoise step, and the adapter constructs or reuses a dynamic execution plan. The plan supplies sample mappings to chunk operations and complete sample boundaries to attention. The existing pipeline still owns denoising, CFG, and scheduler updates.</desc>
+<desc id="desc">Model adaptation supplies a static boundary declaration; Qwen-Image is the current integration. The shared MixFusion runtime admits a batch, validates and arms the denoise step, and constructs or reuses a dynamic execution plan through the common adapter. The plan supplies sample mappings to chunk operations and complete sample boundaries to attention. The existing pipeline owns denoising, CFG, and scheduler updates.</desc>
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6b7280"/></marker></defs>
 <rect width="1600" height="1030" fill="white"/>
 <text x="800" y="65" font-family="Arial,Helvetica,sans-serif" font-size="40" font-weight="700" fill="#111827" text-anchor="middle">MixFusion: Model Boundaries and Runtime Layout</text>
-<text x="800" y="110" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="400" fill="#6b7280" text-anchor="middle">Declare the adaptations once; build the layout for the active batch</text>
+<text x="800" y="110" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="400" fill="#6b7280" text-anchor="middle">Model-specific contracts connect to reusable execution machinery</text>
 <rect x="45" y="150" width="1510" height="170" rx="15" fill="none" stroke="#cbdcf0" stroke-width="2" stroke-dasharray="9 7"/>
-<text x="75" y="182" font-family="Arial,Helvetica,sans-serif" font-size="19" font-weight="700" fill="#2563eb" text-anchor="start">MODEL DEFINITION</text>
+<text x="75" y="182" font-family="Arial,Helvetica,sans-serif" font-size="19" font-weight="700" fill="#2563eb" text-anchor="start">MODEL ADAPTATION · QWEN-IMAGE TODAY</text>
 <rect x="80" y="201" width="1440" height="95" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
 <text x="800.0" y="243" font-family="Arial,Helvetica,sans-serif" font-size="29" font-weight="700" fill="#2563eb" text-anchor="middle">Static _mixfusion_plan</text>
 <text x="800.0" y="285" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="400" fill="#111827" text-anchor="middle">Root contract  ·  image / RoPE preparation  ·  modulation expansion  ·  output restoration</text>
 <rect x="45" y="360" width="1510" height="575" rx="15" fill="none" stroke="#cbdcf0" stroke-width="2" stroke-dasharray="9 7"/>
-<text x="75" y="395" font-family="Arial,Helvetica,sans-serif" font-size="19" font-weight="700" fill="#2563eb" text-anchor="start">EACH PACKED DENOISE STEP</text>
+<text x="75" y="395" font-family="Arial,Helvetica,sans-serif" font-size="19" font-weight="700" fill="#2563eb" text-anchor="start">SHARED MIXFUSION RUNTIME · EACH PACKED STEP</text>
 <rect x="80" y="430" width="400" height="150" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
 <text x="280.0" y="472" font-family="Arial,Helvetica,sans-serif" font-size="29" font-weight="700" fill="#2563eb" text-anchor="middle">Scheduler</text>
 <text x="280.0" y="514" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="400" fill="#111827" text-anchor="middle">Check eligible requests</text>

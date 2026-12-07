@@ -3,7 +3,7 @@ layout: post
 title: "MixFusion in vLLM-Omni: Early Results for Mixed-Resolution Batching"
 author: "Yunyang Deng"
 date: 2026-12-07
-summary: "How MixFusion organizes mixed-resolution Qwen-Image requests into a shared chunk layout while preserving per-image attention, spatial positions, and conditioning in vLLM-Omni."
+summary: "MixFusion separates reusable mixed-resolution batching machinery from model adaptation in vLLM-Omni. We explain the shared abstractions and evaluate the current Qwen-Image integration."
 image: /assets/figures/mixfusion/overview.png
 social_image: /assets/figures/mixfusion/overview.png
 tags:
@@ -18,7 +18,7 @@ tags:
 
 ## TL;DR
 
-**MixFusion is an opt-in way to reduce resolution-driven batch fragmentation in Qwen-Image serving. It is disabled by default.** This post explains its design and reports an early evaluation of the implementation in vLLM-Omni.
+**MixFusion is a reusable framework for mixed-resolution diffusion batching in vLLM-Omni. It is opt-in and disabled by default.** Qwen-Image is the only model adapted in the implementation evaluated here and supplies all model measurements in this post.
 
 - **More requests share each execution.** In a twelve-request instrumented trace, mean batch size rose from **1.22 to 3.23**, and median scheduler admission wait fell from **14.33 s to 0.63 s**. This measures admission wait in that trace; end-to-end performance is measured separately below.
 - **The serving benefit comes with a latency tradeoff.** A separate, unprofiled HTTP replay improved throughput by **5.9–6.6%** across two rounds at the same cap and concurrency. The 1536² request median increased from about **40.6 s to 49.5 s**.
@@ -33,6 +33,8 @@ tags:
 An image-generation service may receive a square cover, a landscape illustration, and a portrait poster at the same time. The requests share model weights, but different image grids divide them into small execution groups. MixFusion divides image-token sequences into equal-length chunks to share token-wise computation, then restores each sample's complete text-and-image sequence at attention boundaries.
 
 The design has three parts: a regular image-stream layout, explicit sample boundaries for positions and conditioning, and coordinated host admission and worker validation. A chunk is a layout unit; it never restricts attention to one region of an image.
+
+The implementation already separates **shared mechanisms from model adaptation**. Request admission, the execution driver, layout-plan construction, boundary hooks and packed-attention routing live in common modules. A model supplies the contracts and integration points needed to preserve its own input preparation, positions, conditioning and attention. Qwen-Image is the current adaptation; we use it to make these shared abstractions concrete and evaluate their behavior.
 
 We evaluate [vLLM-Omni PR #6711](https://github.com/vllm-project/vllm-omni/pull/6711) at [`f56cd71`](https://github.com/vllm-project/vllm-omni/tree/f56cd7103dfbded4c39e1ffb5404b484fed376fa), merged as [`24e8572`](https://github.com/vllm-project/vllm-omni/commit/24e85728aa75083ad31009cf25544ea6462c0aec). The same name appears in the PPoPP 2026 paper [MixFusion: A Patch-Level Parallel Serving System for Mixed-Resolution Diffusion Models](https://doi.org/10.1145/3774934.3786420). The vLLM-Omni path discussed here covers chunk-based step batching; it does not implement the paper's complete SLO-aware scheduling, cache-management and latency-prediction system. The measurements below belong to this implementation.
 
@@ -107,7 +109,7 @@ There are several valid ways to handle this obstacle:
 
 **Flat packing is a valid alternative.** A linear projection on `[sum(n_i), D]` and one on `[sum(n_i)/g, g, D]` apply the same weights to the same number of real tokens. Chunking alone does not reduce their arithmetic or establish a speed advantage over a well-implemented flat path. Indeed, MixFusion itself uses a flat representation at the variable-length (varlen) attention boundary, where sequence-boundary metadata allows unequal-length samples to share one call.
 
-The reason for the chunk representation is how it fits the surrounding model. Qwen-Image's image blocks consume batched sequences and broadcast per-row modulation across the sequence dimension. If sample `i` owns chunk `c`, the adapted normalization is:
+The common chunked adapter targets dual-stream DiTs whose blocks are token-local apart from joint attention and use per-row modulation. Qwen-Image provides the concrete example here: its image blocks consume batched sequences and broadcast per-row modulation across the sequence dimension. If sample `i` owns chunk `c`, the adapted normalization is:
 
 ```text
 y[c, t, :] = LayerNorm(x[c, t, :]) * (1 + scale[i, :]) + shift[i, :]
@@ -199,9 +201,11 @@ The worker receives separate latent tensors and checks actual image counts, toke
 
 Before admission, an unsupported request can retain its ordinary dense identity. After the scheduler dispatches a packed batch, a disagreement is an execution error: silently regrouping it would separate the scheduler's decision from the actual execution. Multi-rank validation coordinates failures so that one rank does not raise while another proceeds into a collective.
 
-### Declarative model boundaries
+### Shared runtime and model adaptation
 
-A model's `_mixfusion_plan` identifies the boundaries where the framework must prepare or transform layouts. Qwen-Image's declaration covers root validation, image input and RoPE preparation, image modulation, and output conditioning:
+The shared runtime owns the mechanics of packing. [`MixFusionDriver`](https://github.com/vllm-project/vllm-omni/blob/f56cd7103dfbded4c39e1ffb5404b484fed376fa/vllm_omni/diffusion/mixfusion/driver.py) validates the scheduled batch and scopes packed execution around the existing denoise step. The framework's [`ChunkedJointAdapter`](https://github.com/vllm-project/vllm-omni/blob/f56cd7103dfbded4c39e1ffb5404b484fed376fa/vllm_omni/diffusion/mixfusion/chunked.py) constructs or reuses the layout and restores outputs; shared hooks apply the declared boundary transformations. Qwen-Image reuses this adapter.
+
+Model adaptation supplies the semantics those mechanisms need. Qwen-Image declares `supports_mixfusion=True`, carries per-request latents through step batching, and connects joint attention to the packed path. Its `_mixfusion_plan` identifies root validation, image input and RoPE preparation, image modulation, and output conditioning:
 
 ```python
 _mixfusion_plan = {
@@ -224,7 +228,7 @@ _mixfusion_plan = {
 }
 ```
 
-Joint attention receives the execution plan through attention metadata. This keeps model-specific boundaries separate from general packing and scheduling machinery. Another model must still validate its own positional encoding, conditioning, and attention behavior.
+At the joint-attention integration point, Qwen-Image supplies the execution plan and named text stream through attention metadata; the shared attention layer performs packed routing. The declaration identifies where layout transformations belong, while the common adapter and hooks implement those transformations.
 
 Layout metadata can be reused across steps when its cache conditions, including shapes and text lengths, remain unchanged. Model computation still runs at each denoising step. Sequential CFG executes the conditional and unconditional forwards in sequence; CFG parallelism distributes those branches across devices. Our experiments use sequential CFG, with packing applied within each forward.
 
@@ -232,11 +236,11 @@ Layout metadata can be reused across steps when its cache conditions, including 
 
 The static `_mixfusion_plan` names model boundaries. The dynamic `PackedExecutionPlan` describes the current batch: chunk-to-sample mappings, stream lengths, cumulative sequence boundaries (`cu_seqlens`), and gather/scatter indices. It contains neither model weights nor predictions. Figure 2 shows how the scheduler, driver, adapter, and backend use these two plans.
 
-![Static model boundaries guide reusable adapters; the scheduler admits a batch, the driver validates it, and a dynamic plan connects chunk operations with complete per-sample attention.](/assets/figures/mixfusion/design.svg)
+![Model adaptation declares boundaries, with Qwen-Image currently integrated; the shared MixFusion runtime handles admission, execution, layout plans and packed-attention routing.](/assets/figures/mixfusion/design.svg)
 
-*Figure 2. Responsibility and lifetime boundaries. Model declarations are static; execution plans describe the current layout. The existing pipeline still owns denoising, CFG, and per-request scheduler updates.*
+*Figure 2. The upper section is the model adaptation contract, currently supplied by Qwen-Image. The lower section is shared MixFusion machinery. Model declarations are static; execution plans describe the current layout. The existing pipeline owns denoising, CFG, and per-request scheduler updates.*
 
-The framework-provided adapter means a model with the same layout family can declare its boundaries without writing a new packer. A custom `MixFusionAdapter` remains an extension point for layouts that the declaration cannot express. Backend-specific attention decisions stay below that interface.
+For another model in the same layout family, adaptation means exposing the corresponding preparation and conditioning boundaries, declaring their transformations, and connecting its pipeline and attention to the shared path. It can reuse the framework packer. A custom [`MixFusionAdapter`](https://github.com/vllm-project/vllm-omni/blob/f56cd7103dfbded4c39e1ffb5404b484fed376fa/vllm_omni/diffusion/mixfusion/adapter.py) is the extension point for layouts the declaration cannot express. Each adaptation still needs validation of positional encoding, conditioning, attention isolation and output restoration before its capability is enabled. Backend-specific attention decisions remain in the shared attention layer.
 
 Reuse is structural. The chunked adapter's key contains the ordered latent shapes, padded text shape, and real text lengths. Replacing a request with another of the same shapes and lengths may safely reuse its positional row mapping: the new tensors are supplied to the new forward. Changing text lengths or removing a sample rebuilds the plan. Conditional and unconditional CFG branches have separate cache entries because their text lengths can differ. The driver clears step-owned packed inputs on exit, including exceptional exit; retaining layout metadata must not retain completed requests' latents or embeddings.
 
@@ -432,11 +436,11 @@ The [projection replay](https://github.com/Bounty-hunter/vllm-project.github.io/
 
 ## Scope and next steps
 
-The [request admission](https://github.com/vllm-project/vllm-omni/blob/f56cd7103dfbded4c39e1ffb5404b484fed376fa/vllm_omni/diffusion/mixfusion/request.py) and [runtime capability checks](https://github.com/vllm-project/vllm-omni/blob/f56cd7103dfbded4c39e1ffb5404b484fed376fa/vllm_omni/diffusion/mixfusion/setup.py) at the referenced PR head establish these boundaries:
+The shared framework is already implemented; model support depends on completed adaptations. The following support boundaries at the referenced PR head combine the current Qwen-Image adaptation with the common [request admission](https://github.com/vllm-project/vllm-omni/blob/f56cd7103dfbded4c39e1ffb5404b484fed376fa/vllm_omni/diffusion/mixfusion/request.py) and [runtime capability checks](https://github.com/vllm-project/vllm-omni/blob/f56cd7103dfbded4c39e1ffb5404b484fed376fa/vllm_omni/diffusion/mixfusion/setup.py):
 
 | Area | Scope |
 | --- | --- |
-| Model and input | Qwen-Image text-to-image, including negative prompts and multiple images; reference-image, editing, and user-supplied-latent requests retain dense execution |
+| Current model adaptation and input | Qwen-Image text-to-image, including negative prompts and multiple images; reference-image, editing, and user-supplied-latent requests retain dense execution |
 | Execution mode | Step execution; a request-level switch does not enable mixed-resolution batching in request execution mode |
 | Parallelism | Sequence parallelism or CFG parallelism greater than one makes packing unavailable; sequential true CFG is distinct from CFG parallelism |
 | Runtime configuration | `zero_cond_t` (the model's separate zero-timestep conditioning path), pipeline `attention_kwargs`, or incompatible hooks on the packed path make packing unavailable |
