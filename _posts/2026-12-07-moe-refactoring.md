@@ -15,14 +15,18 @@ experts, checkpoint weights need to match the kernel's layout, and the results
 need to return to the right requests. Quantization, expert parallelism, shared
 experts, and different routing algorithms all affect those steps.
 
-For a contributor adding a kernel, the challenge is knowing how much of that
-machinery needs to change. For a maintainer, it is knowing which combinations
-are valid—and why.
+The earlier `FusedMoE` layer was largely monolithic. One class managed expert
+placement and weight loading, selected the quantization method, and ran
+routing, dispatch, expert computation, and output reduction. To add or modify
+a kernel, contributors had to trace its requirements through that shared
+loading and forward code, including the branches for different quantization
+schemes and parallel configurations. The [MoERunner extraction][runner-extraction]
+moved forward execution into its own component.
 
-The MoE refactor keeps these implementations separate from layer execution.
-Shared interfaces let dispatchers and expert kernels work together when
-their contracts match. They also let vLLM select a kernel automatically for
-a given model and deployment.
+The MoE refactor separates these implementations from layer execution, making
+individual components easier to test. Shared interfaces let dispatchers and
+expert kernels work together when their contracts match. They also let vLLM
+select a kernel automatically for a given model and deployment.
 
 ## Why MoE needs more than a kernel interface
 
@@ -37,12 +41,6 @@ batches for each local expert. A compute kernel might expect quantized inputs,
 or it might fuse input quantization into its own implementation. Different
 kernels can require different weight packing even when they support the same
 checkpoint quantization format.
-
-Treating each combination as a separate end-to-end implementation duplicates
-integration work. Treating all implementations as interchangeable hides
-important correctness constraints. The useful boundary is between components
-that can be developed separately, with explicit rules governing how they fit
-together.
 
 ## Separate the layer from the implementation
 
@@ -188,10 +186,6 @@ the hook on the selected class. Build the runtime quantization configuration
 from the prepared tensors and pass any additional constructor arguments
 through kernel assembly.
 
-Check backend selection, numerical correctness, and execution with weights
-loaded through the real layer path. Register the class separately in the
-modular-kernel test harness to exercise its supported combinations.
-
 | Contribution | Main work | Integration that must accompany it |
 | --- | --- | --- |
 | New experts kernel | Compute adapter and capability declarations | Oracle selection, weight conversion, and kernel construction |
@@ -207,38 +201,15 @@ The quantization method implements each execution mode it supports and
 forwards the prepared weights and routing inputs to `moe_kernel`.
 
 The [contribution guide][contributing] follows each of these paths through the
-relevant factories, configuration, loading hooks, and tests.
-
-## Test the boundaries as well as the kernel
-
-Selection tests check priorities, explicit choices, and rejection reasons.
-Numerical tests compare experts and dispatchers against a reference. Layer
-and model tests exercise real checkpoint loading, conversion, routing, and
-execution.
-
-Check which combinations actually run. The modular test harness filters by
-the registered layout and quantization metadata. For example, registering a
-padding-aware kernel as `Standard` filters out `PaddedStandard` pairs. Use
-targeted tests for combinations the harness cannot cover. In distributed
-tests, include empty ranks, uneven expert assignments, padding, capacity
-limits, and nontrivial expert mappings.
-
-Exercise optional features when the integration claims support for them.
-For Expert Parallel Load Balancing (EPLB), check that weights and scales
-remain valid after expert redistribution. Cover LoRA, Transformers-backed
-models, shared-expert overlap, and CUDA graphs with the corresponding tests.
-
-Before changing automatic backend priorities, measure performance on
-representative hardware, shapes, quantization schemes, and communication
-topologies.
+relevant factories, configuration, and loading hooks.
 
 ## A clearer path from kernel to serving
 
 For a new kernel or communication backend, start with the closest existing
-adapter. Identify the layout and quantization contracts your implementation
-needs, connect its production selection path, and validate it with the
-dispatcher, weights, and deployment it will use.
+adapter. Declare the layouts and quantization schemes your implementation
+supports and connect it to production selection.
 
+[runner-extraction]: https://github.com/vllm-project/vllm/pull/32344
 [layer-design]: https://github.com/vllm-project/vllm/blob/16a7c9deaa3eb3d664122d08bf786ec8eae64c9f/docs/design/fused_moe_design.md
 [kernel-design]: https://github.com/vllm-project/vllm/blob/16a7c9deaa3eb3d664122d08bf786ec8eae64c9f/docs/design/fused_moe_modular_kernel.md
 [kernel-features]: https://github.com/vllm-project/vllm/blob/16a7c9deaa3eb3d664122d08bf786ec8eae64c9f/docs/design/moe_kernel_features.md
