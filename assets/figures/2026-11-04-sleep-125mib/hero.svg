@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" width="1200" height="560" font-family="Inter, Helvetica, Arial, sans-serif">
+<rect width="1200" height="560" fill="#fcfcfb"/>
+<text x="48" y="44" font-size="26" font-weight="600" fill="#0b0b0b">GPU memory per GPU while a DeepSeek-V4.1 engine sleeps</text>
+<text x="48" y="74" font-size="17" fill="#52514e">MiB per GPU. DeepSeek-V4.1-Flash, DP4EP4 on one GB300 node, driver 610.</text>
+<text x="48" y="122" font-size="18" fill="#52514e">Level-1 sleep, nightly vLLM</text>
+<line x1="48" y1="136" x2="48" y2="180" stroke="#898781" stroke-width="1"/>
+<path d="M48,136 h896.00 a4,4 0 0 1 4,4 v36 a4,4 0 0 1 -4,4 h-896.00 z" fill="#2a78d6"/>
+<text x="960.00" y="166" font-size="22" font-weight="600" fill="#0b0b0b">16,730 MiB</text>
+<text x="48" y="230" font-size="18" fill="#52514e">+ vLLM fixes and NCCL communicator suspend</text>
+<line x1="48" y1="244" x2="48" y2="288" stroke="#898781" stroke-width="1"/>
+<path d="M48,244 h632.02 a4,4 0 0 1 4,4 v36 a4,4 0 0 1 -4,4 h-632.02 z" fill="#2a78d6"/>
+<text x="696.02" y="274" font-size="22" font-weight="600" fill="#0b0b0b">11,801 MiB</text>
+<text x="48" y="338" font-size="18" fill="#52514e">+ release the CUDA graph pool</text>
+<line x1="48" y1="352" x2="48" y2="396" stroke="#898781" stroke-width="1"/>
+<path d="M48,352 h261.73 a4,4 0 0 1 4,4 v36 a4,4 0 0 1 -4,4 h-261.73 z" fill="#2a78d6"/>
+<text x="325.73" y="382" font-size="22" font-weight="600" fill="#0b0b0b">4,887 MiB</text>
+<text x="48" y="446" font-size="18" fill="#52514e">+ CUDA checkpoint of each worker</text>
+<line x1="48" y1="460" x2="48" y2="504" stroke="#898781" stroke-width="1"/>
+<path d="M48,460 h1.50 a4,4 0 0 1 4,4 v36 a4,4 0 0 1 -4,4 h-1.50 z" fill="#b8860b"/>
+<text x="65.50" y="490" font-size="22" font-weight="600" fill="#8a6100">3 MiB</text>
+<text x="48" y="542" font-size="14" fill="#898781">Some GPUs keep 125–129 MiB after checkpoint; pinned staging and a NUMA policy bring every GPU to 3 MiB.</text>
+</svg>
