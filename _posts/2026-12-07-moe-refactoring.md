@@ -97,13 +97,14 @@ DeepGEMM kernels for FP8 or FP4 weights can read that buffer directly,
 skipping separate input permutation and output unpermutation steps.
 [Expanded DeepEP v2 support][expanded-layout]
 
-### Leave room for monolithic implementations
+### Kernels that route internally
 
-Monolithic experts usually receive router logits and select experts
-internally. `FusedMoEKernel` pairs them with a monolithic prepare/finalize
-adapter. If both components support precomputed routing, the runner can route
-externally in supported data-parallel padding cases so padding rows reach no
-expert.
+vLLM calls these *monolithic* kernels. They typically receive router logits
+(scores for the candidate experts) and select experts inside the kernel.
+The refactored framework supports this path through `FusedMoEKernel`, which
+pairs monolithic experts with a monolithic prepare/finalize adapter. This lets
+these kernels use the same backend selection, weight loading, and layer
+execution machinery.
 
 ## How oracles select and assemble kernels
 
@@ -126,12 +127,10 @@ The experts must accept the layout produced by the prepare/finalize adapter.
 - `PaddedStandard` uses token-major order with padding rows that experts ignore.
 - `BatchedExperts` stores a separate batch per expert and tracks its valid row count.
 
-The adapter and experts also share execution contracts. If the experts
-quantize their own inputs, prepare must support supplying unquantized
-activations. The adapter reports whether combine already performed the
-runner's tensor-parallel reduction. Prefill context-parallel collectives can
-also belong to the runner. Asynchronous adapters expose completion callbacks
-for communication overlap, including Dual Batch Overlap where supported.
+The pairing also determines which component quantizes the inputs. The adapter
+reports whether combine already reduced the routed outputs across ranks.
+If communication runs asynchronously, the adapter provides callbacks that
+tell the runner when the results are ready to use.
 
 The quantization method connects the backend choice to the layer's
 initialization and weight loading through four oracle operations.
@@ -170,6 +169,11 @@ the hook on the selected class. Build the runtime quantization configuration
 from the prepared tensors and pass any additional constructor arguments
 through kernel assembly.
 
+For a concrete reference, see how the FP8 oracle maps backend choices to
+candidate experts classes and how DeepGEMM prepares its FP8 weights and scales.
+[FP8 candidate mapping][fp8-candidate-mapping] ·
+[`DeepGemmExperts.prepare_fp8_weights()`][deepgemm-prepare-fp8]
+
 | Contribution | Main work | Integration that must accompany it |
 | --- | --- | --- |
 | New experts kernel | Compute adapter and capability declarations | Oracle selection, weight conversion, and kernel construction |
@@ -198,5 +202,7 @@ supports and connect it to production selection.
 [kernel-design]: https://github.com/vllm-project/vllm/blob/16a7c9deaa3eb3d664122d08bf786ec8eae64c9f/docs/design/fused_moe_modular_kernel.md
 [kernel-features]: https://github.com/vllm-project/vllm/blob/16a7c9deaa3eb3d664122d08bf786ec8eae64c9f/docs/design/moe_kernel_features.md
 [contributing]: https://github.com/vllm-project/vllm/blob/16a7c9deaa3eb3d664122d08bf786ec8eae64c9f/docs/contributing/fused_moe.md
+[fp8-candidate-mapping]: https://github.com/vllm-project/vllm/blob/16a7c9deaa3eb3d664122d08bf786ec8eae64c9f/vllm/model_executor/layers/fused_moe/oracle/fp8.py#L154
+[deepgemm-prepare-fp8]: https://github.com/vllm-project/vllm/blob/16a7c9deaa3eb3d664122d08bf786ec8eae64c9f/vllm/model_executor/layers/fused_moe/experts/deep_gemm_moe.py#L149
 [expanded-layout]: https://github.com/vllm-project/vllm/pull/68224
 [oracle-rfc]: https://github.com/vllm-project/vllm/issues/37753
