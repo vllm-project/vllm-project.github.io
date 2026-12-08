@@ -2,7 +2,7 @@
 layout: post
 title: "How vLLM and NVIDIA NIM Accelerate Open Model Inference"
 summary: "How vLLM Recipes, NVIDIA NIM, and NVIDIA Dynamo turn tested serving configurations into production deployments for open models."
-image: /assets/figures/2026-11-12-vllm-nim/vllm_nim_recipe_pipeline_nvidia.png
+image: /assets/figures/2026-12-07-vllm-nim/vllm_nim_recipe_pipeline_nvidia.png
 tags:
   - performance
 ---
@@ -15,7 +15,7 @@ Much of the performance those recipes encode comes from joint engineering effort
 
 Performance-optimized NVIDIA NIM microservices build on vLLM and its community recipes, turning tested serving configurations into defaults. An automated optimization workflow starts with vLLM engine defaults, existing NIM profiles, and published recipes, tunes each model and GPU combination, and ships the result as a validated NIM profile developers can use out of the box.
 
-![Diagram showing engine defaults, an existing NIM profile, and vLLM recipes feeding an optimization search that produces a validated NIM profile and tuned deployment, with findings contributed upstream](/assets/figures/2026-11-12-vllm-nim/vllm_nim_recipe_pipeline_nvidia.png)
+![Diagram showing engine defaults, an existing NIM profile, and vLLM recipes feeding an optimization search that produces a validated NIM profile and tuned deployment, with findings contributed upstream](/assets/figures/2026-12-07-vllm-nim/vllm_nim_recipe_pipeline_nvidia.png)
 
 Where a recipe tells a developer which settings to apply, NIM ships those settings already applied, validated across more than 37 NVIDIA hardware SKUs and packaged with [hardware-aware profile selection](https://docs.nvidia.com/nim/large-language-models/latest/reference/support-matrix.html). A team pulls the container, points it at a model, and gets a tuned configuration without assembling one. For supported models, NIM documents the [verified configurations](https://docs.nvidia.com/nim/large-language-models/2.1.4/reference/support-matrix.html) and the performance to expect from each.
 
