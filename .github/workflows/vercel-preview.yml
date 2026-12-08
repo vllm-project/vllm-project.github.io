@@ -15,6 +15,12 @@
 # safe only because the workflow never checks out or executes PR code: the PR
 # head SHA is written as a gitlink, and posts are rendered on Vercel as plain
 # markdown (`format: 'md'`, no MDX JS). Keep it that way.
+#
+# Vercel does build the PR content, though, with the site's Preview secrets,
+# so "Check PR content" refuses what could turn that build into running code
+# or reading files outside the repo: non-YAML front matter (gray-matter runs
+# `---js` through eval; vllm_website's src/lib/front-matter.cjs rejects it
+# too), symlinks, and submodules.
 name: Vercel Preview
 
 on:
@@ -66,6 +72,47 @@ jobs:
             path="/blog/$(basename "$posts" .md | tr '[:upper:]' '[:lower:]')"
           fi
           echo "PREVIEW_PATH=${path}" >> "$GITHUB_ENV"
+
+      - name: Check PR content
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Everything is read through the API at HEAD_SHA; nothing is checked out.
+          tree=$(gh api "repos/${GITHUB_REPOSITORY}/git/trees/${HEAD_SHA}?recursive=1")
+          if [ "$(jq -r .truncated <<<"$tree")" != false ]; then
+            echo "::error::The tree of ${HEAD_SHA} is too large to check."
+            exit 1
+          fi
+
+          # A symlink could point the build at a file outside the repo, and a
+          # submodule would pull in another repo. main has neither.
+          links=$(jq -r '.tree[] | select(.mode == "120000" or .mode == "160000") | .path' <<<"$tree")
+          if [ -n "$links" ]; then
+            while IFS= read -r p; do
+              echo "::error file=${p}::Symlinks and submodules are not allowed in this repo."
+            done <<<"$links"
+            exit 1
+          fi
+
+          # Only YAML front matter: the first line must be exactly "---"
+          # (trailing whitespace is fine). gray-matter ignores a leading BOM.
+          files=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${PR}/files" \
+            -q '.[] | select(.status != "removed") | .filename | select(startswith("_posts/") and endswith(".md"))')
+          bad=0
+          while IFS= read -r p; do
+            [ -n "$p" ] || continue
+            blob=$(jq -r --arg p "$p" '.tree[] | select(.path == $p and .type == "blob") | .sha' <<<"$tree")
+            [ -n "$blob" ] || continue
+            body=$(gh api -H "Accept: application/vnd.github.raw" "repos/${GITHUB_REPOSITORY}/git/blobs/${blob}")
+            first=${body%%$'\n'*}
+            first=${first#$'\xef\xbb\xbf'}
+            first=${first%$'\r'}
+            if [[ "$first" == ---* && ! "$first" =~ ^---[[:space:]]*$ ]]; then
+              echo "::error file=${p},line=1::Front matter must be YAML: the first line has to be just \"---\"."
+              bad=1
+            fi
+          done <<<"$files"
+          exit "$bad"
 
       - name: Create GitHub deployment
         env:
