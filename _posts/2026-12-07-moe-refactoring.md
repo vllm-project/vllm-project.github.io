@@ -32,8 +32,14 @@ also let vLLM select a kernel automatically for a given model and deployment.
 
 At a high level, a routed MoE layer selects a small number of experts for each
 token, runs their feed-forward networks, and combines their weighted outputs.
+The number of experts selected per token is called *top-k*.
 Under expert parallelism, those experts can live on different devices, so
 dispatch and combine also move data between ranks.
+
+![A token's activation reaches both routing and prepare. The router selects Expert A and Expert B, and finalization returns 0.75 times A's output plus 0.25 times B's output.](/assets/figures/2026-12-07-moe-refactoring/modular-flow.svg)
+
+*Figure 1. The routed path for one token with two selected experts. The experts
+run on separate GPUs, and finalization applies the routing weights.*
 
 Each stage has multiple implementations. One communication backend might
 produce a token-major tensor; another might group tokens into fixed-capacity
@@ -67,12 +73,7 @@ See the [companion layer architecture document][layer-design].
 ## Make communication and compute separate components
 
 `FusedMoEKernel` pairs an experts implementation with a prepare/finalize
-adapter. The modular path has three stages.
-
-![Modular MoE execution: the router supplies expert IDs and weights, then prepare, experts, and finalize cooperate inside FusedMoEKernel.](/assets/figures/2026-12-07-moe-refactoring/modular-flow.svg)
-
-*Figure 1. The modular execution path. Each box shows which component owns the
-work. A component can fuse several operations into one GPU kernel.*
+adapter. Figure 1 shows the three stages of the modular path.
 
 Preparation handles dispatch and, when appropriate, input quantization. It
 also supplies any updated routing IDs, weights, and valid-token metadata for
@@ -90,10 +91,11 @@ One prepare/finalize adapter can serve several compatible experts kernels,
 and one experts kernel can work with multiple adapters. Local execution also
 uses a prepare/finalize adapter.
 
-With the opt-in expanded DeepEP v2 layout, supported DeepGEMM kernels for FP8
-or FP4 weights can consume rows that dispatch already grouped and aligned by
-expert. That path skips separate input permutation and output unpermutation
-steps. [Expanded DeepEP v2 support][expanded-layout]
+With the opt-in expanded DeepEP v2 layout, dispatch groups and aligns rows
+by expert within a two-dimensional `PaddedStandard` buffer. Supported
+DeepGEMM kernels for FP8 or FP4 weights can read that buffer directly,
+skipping separate input permutation and output unpermutation steps.
+[Expanded DeepEP v2 support][expanded-layout]
 
 ### Leave room for monolithic implementations
 
@@ -122,7 +124,7 @@ The experts must accept the layout produced by the prepare/finalize adapter.
 
 - `Standard` stores activations in token-major order.
 - `PaddedStandard` uses token-major order with padding rows that experts ignore.
-- `BatchedExperts` groups activations by expert and tracks valid rows per expert.
+- `BatchedExperts` stores a separate batch per expert and tracks its valid row count.
 
 The adapter and experts also share execution contracts. If the experts
 quantize their own inputs, prepare must support supplying unquantized
