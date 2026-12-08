@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="800" viewBox="0 0 1100 800">
+<rect width="1100" height="800" fill="white"/>
+<text x="40" y="48" fill="#111827" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="700" text-anchor="start">Where does the gain come from?</text>
+<text x="40" y="82" fill="#6b7280" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" text-anchor="start">Separate unprofiled replay: 790.8 → 688.0 ms per step (12 pairs)</text>
+<text x="40" y="133" fill="#111827" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" text-anchor="start">A. Time recorded by Nsight</text>
+<text x="40" y="161" fill="#6b7280" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400" text-anchor="start">All three captures; bars aggregate durations, not event order</text>
+<rect x="40.000" y="180.000" width="16.000" height="12.000" fill="#2563eb"/>
+<text x="64" y="192" fill="#111827" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400" text-anchor="start">CUDA activity union</text>
+<rect x="290.000" y="180.000" width="16.000" height="12.000" fill="#ea580c"/>
+<text x="314" y="192" fill="#111827" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400" text-anchor="start">No traced CUDA work</text>
+<line x1="160.0" y1="216" x2="160.0" y2="465" stroke="#e5e7eb" stroke-width="1"/>
+<text x="160.0" y="493" fill="#6b7280" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" text-anchor="middle">0</text>
+<line x1="323.8095238095238" y1="216" x2="323.8095238095238" y2="465" stroke="#e5e7eb" stroke-width="1"/>
+<text x="323.8095238095238" y="493" fill="#6b7280" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" text-anchor="middle">200</text>
+<line x1="487.6190476190476" y1="216" x2="487.6190476190476" y2="465" stroke="#e5e7eb" stroke-width="1"/>
+<text x="487.6190476190476" y="493" fill="#6b7280" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" text-anchor="middle">400</text>
+<line x1="651.4285714285714" y1="216" x2="651.4285714285714" y2="465" stroke="#e5e7eb" stroke-width="1"/>
+<text x="651.4285714285714" y="493" fill="#6b7280" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" text-anchor="middle">600</text>
+<line x1="815.2380952380952" y1="216" x2="815.2380952380952" y2="465" stroke="#e5e7eb" stroke-width="1"/>
+<text x="815.2380952380952" y="493" fill="#6b7280" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" text-anchor="middle">800</text>
+<line x1="979.047619047619" y1="216" x2="979.047619047619" y2="465" stroke="#e5e7eb" stroke-width="1"/>
+<text x="979.047619047619" y="493" fill="#6b7280" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" text-anchor="middle">1000</text>
+<text x="148" y="245" fill="#111827" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400" text-anchor="end">Ordinary 1</text>
+<rect x="160.000" y="226.000" width="531.399" height="24.000" fill="#2563eb"/>
+<rect x="691.399" y="226.000" width="287.530" height="24.000" fill="#ea580c"/>
+<text x="986.9292199809523" y="244" fill="#6b7280" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" text-anchor="start">999.9</text>
+<text x="148" y="279" fill="#111827" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400" text-anchor="end">Ordinary 2</text>
+<rect x="160.000" y="260.000" width="540.054" height="24.000" fill="#2563eb"/>
+<rect x="700.054" y="260.000" width="174.473" height="24.000" fill="#ea580c"/>
+<text x="882.526867904762" y="278" fill="#6b7280" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" text-anchor="start">872.4</text>
+<text x="148" y="313" fill="#111827" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400" text-anchor="end">Ordinary 3</text>
+<rect x="160.000" y="294.000" width="541.501" height="24.000" fill="#2563eb"/>
+<rect x="701.501" y="294.000" width="173.665" height="24.000" fill="#ea580c"/>
+<text x="883.1666006095238" y="312" fill="#6b7280" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" text-anchor="start">873.2</text>
+<text x="148" y="377" fill="#111827" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400" text-anchor="end">MixFusion 1</text>
+<rect x="160.000" y="358.000" width="555.232" height="24.000" fill="#2563eb"/>
+<rect x="715.232" y="358.000" width="14.325" height="24.000" fill="#ea580c"/>
+<text x="737.5561175047619" y="376" fill="#6b7280" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" text-anchor="start">695.4</text>
+<text x="148" y="411" fill="#111827" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400" text-anchor="end">MixFusion 2</text>
+<rect x="160.000" y="392.000" width="538.476" height="24.000" fill="#2563eb"/>
+<rect x="698.476" y="392.000" width="16.191" height="24.000" fill="#ea580c"/>
+<text x="722.6668801714286" y="410" fill="#6b7280" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" text-anchor="start">677.2</text>
+<text x="148" y="445" fill="#111827" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400" text-anchor="end">MixFusion 3</text>
+<rect x="160.000" y="426.000" width="552.305" height="24.000" fill="#2563eb"/>
+<rect x="712.305" y="426.000" width="14.591" height="24.000" fill="#ea580c"/>
+<text x="734.8961948380953" y="444" fill="#6b7280" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" text-anchor="start">692.1</text>
+<text x="1040" y="493" fill="#6b7280" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" text-anchor="start">ms</text>
+<text x="40" y="535" fill="#111827" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" text-anchor="start">B. Isolated-operator elapsed-time reduction</text>
+<text x="40" y="562" fill="#6b7280" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400" text-anchor="start">Operator-only CUDA Graph replay; not full-pipeline graph execution</text>
+<line x1="160" y1="704.0" x2="860" y2="704.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="148" y="709.0" fill="#6b7280" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" text-anchor="end">0%</text>
+<line x1="160" y1="657.6" x2="860" y2="657.6" stroke="#e5e7eb" stroke-width="1"/>
+<text x="148" y="662.6" fill="#6b7280" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" text-anchor="end">20%</text>
+<line x1="160" y1="611.2" x2="860" y2="611.2" stroke="#e5e7eb" stroke-width="1"/>
+<text x="148" y="616.2" fill="#6b7280" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" text-anchor="end">40%</text>
+<line x1="160.0" y1="704" x2="160.0" y2="709" stroke="#6b7280" stroke-width="1"/>
+<text x="160.0" y="747" fill="#6b7280" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" text-anchor="middle">704</text>
+<line x1="440.0" y1="704" x2="440.0" y2="709" stroke="#6b7280" stroke-width="1"/>
+<text x="440.0" y="747" fill="#6b7280" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" text-anchor="middle">2,816</text>
+<line x1="720.0" y1="704" x2="720.0" y2="709" stroke="#6b7280" stroke-width="1"/>
+<text x="720.0" y="747" fill="#6b7280" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" text-anchor="middle">11,264</text>
+<line x1="860.0" y1="704" x2="860.0" y2="709" stroke="#6b7280" stroke-width="1"/>
+<text x="860.0" y="747" fill="#6b7280" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" text-anchor="middle">22,528</text>
+<polyline points="160.000,652.690 440.000,676.833 720.000,696.598 860.000,696.153" fill="none" stroke="#2563eb" stroke-width="2"/>
+<circle cx="160.000" cy="652.690" r="4" fill="#2563eb"/>
+<text x="160.0" y="642.6899832684835" fill="#2563eb" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" text-anchor="middle">22.1%</text>
+<circle cx="440.000" cy="676.833" r="4" fill="#2563eb"/>
+<text x="440.0" y="666.8328260213924" fill="#2563eb" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" text-anchor="middle">11.7%</text>
+<circle cx="720.000" cy="696.598" r="4" fill="#2563eb"/>
+<text x="720.0" y="686.598217273696" fill="#2563eb" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" text-anchor="middle">3.2%</text>
+<circle cx="860.000" cy="696.153" r="4" fill="#2563eb"/>
+<text x="860.0" y="686.1529585949864" fill="#2563eb" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" text-anchor="middle">3.4%</text>
+<polyline points="160.000,610.114 440.000,684.256 720.000,695.643 860.000,696.830" fill="none" stroke="#ea580c" stroke-width="2"/>
+<circle cx="160.000" cy="610.114" r="4" fill="#ea580c"/>
+<text x="160.0" y="631.1137002443074" fill="#ea580c" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" text-anchor="middle">40.5%</text>
+<circle cx="440.000" cy="684.256" r="4" fill="#ea580c"/>
+<text x="440.0" y="705.2564212855714" fill="#ea580c" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" text-anchor="middle">8.5%</text>
+<circle cx="720.000" cy="695.643" r="4" fill="#ea580c"/>
+<text x="720.0" y="716.6433154888623" fill="#ea580c" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" text-anchor="middle">3.6%</text>
+<circle cx="860.000" cy="696.830" r="4" fill="#ea580c"/>
+<text x="860.0" y="717.8300559772265" fill="#ea580c" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" text-anchor="middle">3.1%</text>
+<rect x="915.000" y="600.000" width="14.000" height="12.000" fill="#2563eb"/>
+<text x="937" y="612" fill="#111827" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" text-anchor="start">QKV</text>
+<rect x="915.000" y="631.000" width="14.000" height="12.000" fill="#ea580c"/>
+<text x="937" y="643" fill="#111827" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" text-anchor="start">MLP</text>
+<text x="510" y="785" fill="#6b7280" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400" text-anchor="middle">Total image tokens per forward (log scale)</text>
+</svg>

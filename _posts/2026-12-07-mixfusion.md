@@ -129,7 +129,7 @@ The alternatives differ in how much of the model they need to adapt, including *
 | Concatenate all real tokens into a flat stream | Carry sample boundaries, positions, and sample-specific modulation through the model | Padding-free, but requires flat/segmented equivalents of the affected model operations |
 | Stack equal-length image chunks | Map each row to its sample; reconstruct complete sequences for attention | Reuses row-based image operations, at the cost of layout conversion and chunk-admission constraints |
 
-Flat packing is equally valid. Projections on `[sum(n_i), D]` and `[sum(n_i)/g, g, D]` apply the same weights to the same real tokens, so reshaping alone gives no arithmetic advantage. MixFusion itself uses a flat buffer at the variable-length (varlen) attention boundary. The reason to use chunks elsewhere is compatibility with the surrounding model operations.
+Flat packing is equally valid. Projections on `[sum(n_i), D]` and `[sum(n_i)/g, g, D]` apply the same weights to the same real tokens, so reshaping alone does not reduce the arithmetic count. Equal FLOPs do not imply equal runtime: grouping and layout can change kernel selection, hardware efficiency and submission overhead. MixFusion itself uses a flat buffer at the variable-length (varlen) attention boundary. The reason to use chunks elsewhere is compatibility with the surrounding model operations.
 
 The shared chunked adapter targets dual-stream DiTs with token-wise operations outside joint attention and per-row modulation. Qwen-Image fits this layout: it keeps text and image tokens in separate streams until joint attention, and its image layers accept `[rows, tokens, features]` tensors with one set of conditioning parameters per row. Repeating A’s parameters over its four chunk rows lets those layers keep working as written. In the normalization below, `c` is a chunk, `t` a token within it, and `i` the sample that owns the chunk; `scale` and `shift` are that sample’s conditioning parameters:
 
@@ -248,18 +248,39 @@ Homogeneous batches still use the packed route at this revision. Four 768² imag
 
 #### Where can the speedup come from?
 
-Each resolution group repeats Python/module dispatch and GPU kernel launches through the transformer. Combining four groups into one reduces those calls while processing the same real image tokens. The original instrumented run shows the change (the supplemental attention run below was collected separately):
+Combining resolution groups may make matrix operations more efficient, reduce host submission gaps, or both. The original profile counts instrumented **module calls**, not individual CUDA kernel launches. It shows fewer calls while processing the same real image tokens (the supplemental attention run below was collected separately):
 
 | Mixed-workload range | Calls, dense → MixFusion | Inclusive CPU time | Accumulated device time |
 | --- | --- | --- | --- |
 | Image QKV projection | 480 → 120 | 39.4 → 8.4 ms | 102.6 → 102.2 ms |
 | Image MLP | 480 → 120 | 78.0 → 45.0 ms | 275.0 → 278.3 ms |
 
-The counts follow directly from 60 blocks × two CFG branches × four dense groups or one packed group. CPU time falls while device work stays similar, consistent with lower dispatch and launch overhead. Inclusive CPU ranges also contain waits, so they cannot apportion the approximately 109 ms reduction in uninstrumented step time.
+The counts follow directly from 60 blocks × two CFG branches × four dense groups or one packed group. QKV and MLP show no clear reduction in accumulated device time here. Fewer module calls suggest less submission work, but inclusive CPU ranges contain nested calls and waits. These totals cannot determine how much of the approximately 109 ms step-time reduction comes from matrix efficiency or reduced GPU waiting.
 
 A separate [supplemental run](https://github.com/Bounty-hunter/vllm-project.github.io/blob/916e314079642816d45f9c963f2026df94149723/assets/figures/mixfusion/reproduce/review-controls.json) measured the same outer `Attention.forward` boundary on both sides. Device time increased from **85.6 to 144.2 ms** for mixed grids, including packed gathering and restoration. The broader joint-attention module, including projections and QK/RoPE work, increased from **266.0 to 301.3 ms**. The homogeneous attention boundary also cost more: **73.9 → 99.3 ms**.
 
 The profile points to a tradeoff: fewer host-side calls, more work inside packed attention. These nested ranges must not be added. The supplemental uninstrumented medians were 796.2 → 692.3 ms for mixed grids and 546.0 → 553.7 ms for homogeneous grids, matching the direction of the original runs.
+
+#### Testing the two mechanisms directly
+
+In a December 8 follow-up, we used the actual block-0 QKV and image MLP weights, comparing four separate groups with one combined call at equal token counts and FLOPs. An **isolated-operator CUDA Graph replay** reduces Python submission gaps. At the workload's 11,264 image tokens, the combined operator interval was **3.2% shorter for QKV and 3.6% for MLP**; at 704 tokens, the reductions were **22.1% and 40.5%**. Larger matrix operations can help, especially at small sizes. These warm-operator measurements exclude the surrounding model and do not establish hardware saturation. [Methods and effective TFLOPS](#mechanism-method) follow below.
+
+We also collected three paired full-step traces with Nsight Systems. A separate process, without Nsight, measured **790.8 → 688.0 ms** over twelve pairs, a **13.0%** elapsed-time reduction consistent with the original result. The trace itself shows:
+
+| Nsight diagnostic, three steps per mode | Ordinary | MixFusion |
+| --- | --- | --- |
+| Actual CUDA kernels per step | 17,116 | 6,976–6,982 |
+| CUDA activity union, median | 659.4 ms | 674.3 ms |
+| Time without traced CUDA activity, median | 213.0 ms | 17.8 ms |
+| Traced wall time, median | 873.2 ms | 692.1 ms |
+
+Overlapping kernels, copies and memsets count once in the activity union. Matching GPU events to their CUDA submission APIs finds a median **155.6 → 4.5 ms** of internal gaps before the host even enters the API for the next GPU operation. Thus these traces show fewer kernels and less waiting for submission, despite slightly more GPU activity. Together with the operator tests, this supports both size-dependent operator gains and reduced submission gaps. It does not identify all remaining host work as Python dispatch.
+
+**Tracing changes the timing**, especially for ordinary batching: its median rises from 790.8 to 873.2 ms. The first ordinary capture is slower still, at 999.9 ms; all three are retained in Figure 5. We therefore do not subtract these diagnostic columns to explain the earlier 109 ms gain. Per-column medians also need not add up. The [paired samples, activity events and analysis](https://github.com/Bounty-hunter/vllm-project.github.io/tree/41f66e4388bdf8a0adc573d08b3bdc63d88ea14a/experiments/2026-12-08-mechanism) make the distinction reproducible.
+
+![Nsight activity and gaps for all three paired captures, plus isolated QKV and MLP timing reductions across token counts.](/assets/figures/mixfusion/mechanism.svg)
+
+*Figure 5. Top: CUDA activity and its complement within each synchronized step; bars summarize durations, not event order. Bottom: reduction in median isolated-operator graph-replay time, with equal FLOPs in both modes. This graph diagnostic does not imply full-pipeline CUDA Graph support.*
 
 ### Serving on a single H200
 
@@ -272,11 +293,11 @@ The [unprofiled replay](https://github.com/Bounty-hunter/vllm-project.github.io/
 | Round 1 | 0.1519 → 0.1620 | 22.90 → 21.30 | 51.78 → 49.77 |
 | Round 2 | 0.1532 → 0.1622 | 22.74 → 21.26 | 51.65 → 49.73 |
 
-Throughput increased by 5.9–6.6% in these two replays. The resolution-specific medians reveal the tradeoff: 512² requests changed from 29.9–30.3 s to 20.5–20.6 s, while 1536² requests changed from 40.5–40.7 s to 49.5–49.6 s. Figure 5 retains both rounds for every resolution. There are only three 1536² requests per leg, so neither their tails nor the aggregate P99 establish an SLO. This is a finite, closed-loop replay; its queue dispatches a new request when one of the four concurrency slots becomes available.
+Throughput increased by 5.9–6.6% in these two replays. The resolution-specific medians reveal the tradeoff: 512² requests changed from 29.9–30.3 s to 20.5–20.6 s, while 1536² requests changed from 40.5–40.7 s to 49.5–49.6 s. Figure 6 retains both rounds for every resolution. There are only three 1536² requests per leg, so neither their tails nor the aggregate P99 establish an SLO. This is a finite, closed-loop replay; its queue dispatches a new request when one of the four concurrency slots becomes available.
 
 ![Unprofiled HTTP median latency by resolution and batch-size frequencies in a separate instrumented scheduler trace.](/assets/figures/mixfusion/fresh-serving.svg)
 
-*Figure 5. Left: unprofiled HTTP measurements, with one point per resolution and round. Right: batch sizes from the independent twelve-request trace described below. The panels use different experiments; execution counts are not time-weighted.*
+*Figure 6. Left: unprofiled HTTP measurements, with one point per resolution and round. Right: batch sizes from the independent twelve-request trace described below. The panels use different experiments; execution counts are not time-weighted.*
 
 #### Does the scheduler actually form mixed batches?
 
@@ -334,7 +355,7 @@ Even when image sizes match, switching to the packed path can change the final o
 
 ![Dense and MixFusion outputs for examples above and below the historical numerical reference, with amplified differences.](/assets/figures/mixfusion/quality-pairs.webp)
 
-*Figure 6. Sample 0 from each layout, with the same prompt and initial noise. Differences are amplified four times for visibility. The figure does not assign visual-quality labels.*
+*Figure 7. Sample 0 from each layout, with the same prompt and initial noise. Differences are amplified four times for visibility. The figure does not assign visual-quality labels.*
 
 #### Separating repeatability, batch sensitivity and visual quality
 
@@ -352,7 +373,7 @@ The dense control reaches 16.63 dB on one storefront/seed case that is also belo
 
 ![Additional image PSNR distributions relative to 25 dB, and first-step block errors under natural and same-input replay.](/assets/figures/mixfusion/extended-validation.svg)
 
-*Figure 7. Left: individual samples and the historical numerical reference. Right: first-step image-stream error against dense; median and range across four images and two CFG branches. Supplying dense inputs to every block isolates local differences from propagation.*
+*Figure 8. Left: individual samples and the historical numerical reference. Right: first-step image-stream error against dense; median and range across four images and two CFG branches. Supplying dense inputs to every block isolates local differences from propagation.*
 
 #### Where the numerical differences enter
 
@@ -401,7 +422,7 @@ The next implementation work is to stabilize numerical behavior across attention
 
 ## Implementation and measurement notes
 
-The [measurement data package](/assets/figures/mixfusion/measurement-data.zip) keeps the original JSON results, the extended protocol and a SHA-256 manifest alongside this post. Detailed links below open individual files in the pinned author archive; the downloadable copy does not depend on that fork remaining available. Reproduction scripts and historical snapshots remain in the linked archive.
+The [measurement data package](/assets/figures/mixfusion/measurement-data.zip) keeps the original JSON results, the follow-up operator measurements and timeline events, experiment protocols and a SHA-256 manifest alongside this post. Detailed links below open individual files in the pinned author archive; the downloadable copy does not depend on that fork remaining available. Reproduction scripts and historical snapshots remain in the linked archive.
 
 <a id="model-declaration"></a>
 
@@ -470,6 +491,27 @@ We held pretrained DiT weights, synthetic latents, text tensors, and full sample
 
 The outputs were identical for all three layouts. Timing ranges overlap and the medians differ by less than 0.4%, giving no clear winner. GCD minimizes the number of rows without padding; choosing the fastest kernel shape would require a separate search. We have not benchmarked an optimized flat implementation.
 
+<a id="mechanism-method"></a>
+
+### Operator and timeline follow-up
+
+The independent operator test uses pretrained block-0 weights and fixed synthetic BF16 inputs. Its four groups contain `[1024, 3072, 3072, 4096]` tokens at the original scale; the sweep scales those lengths together. Contiguous input views are prepared outside timing. Each isolated graph repeats the operator four times; the table divides its CUDA-event interval by four and reports medians over twenty alternating pairs. These intervals still include device scheduling between kernels. Eager wall/event timings and output checks are in the data package.
+
+| Operator | Total image tokens | Isolated graph interval, separate → combined | Effective GEMM TFLOPS, separate → combined |
+| --- | --- | --- | --- |
+| QKV | 704 | 0.089 → 0.069 ms | 449.9 → 577.7 |
+| MLP | 704 | 0.269 → 0.160 ms | 394.8 → 663.1 |
+| QKV | 2,816 | 0.237 → 0.209 ms | 672.9 → 762.1 |
+| MLP | 2,816 | 0.730 → 0.668 ms | 582.7 → 636.9 |
+| QKV | 11,264 | 0.977 → 0.946 ms | 652.9 → 674.4 |
+| MLP | 11,264 | 2.758 → 2.659 ms | 616.6 → 639.6 |
+| QKV | 22,528 | 1.961 → 1.895 ms | 650.4 → 673.1 |
+| MLP | 22,528 | 5.547 → 5.375 ms | 613.3 → 632.8 |
+
+The larger gains at small token counts show why equal FLOPs cannot predict equal runtime. Effective GEMM FLOPs are `2 * total_tokens * sum(matrix_weight_elements)`; the MLP interval also includes GELU and bias, whose FLOPs are excluded from this numerator. Warm block-0 replay differs from traversing all 60 layers, so these values are not a decomposition of the full-step gain. Grouped and combined outputs were identical on these test inputs.
+
+The full-step follow-up reuses the original prompts, seeds, input hashes, BF16, eager execution, TP=1 and sequential CFG. It warms each mode three times, then reverses order across twelve unprofiled pairs. A second process collects three pairs with Nsight Systems 2026.1.3, CUDA/NVTX tracing and CPU sampling disabled. The published activity-only SQLite preserves all timestamps needed to recompute unions, gaps and kernel counts; the first capture is not discarded. Source, model and input metadata match between the two processes. No Nsight Compute counters were collected, so no Tensor Core or bandwidth-utilization claim follows from these tests.
+
 <a id="compiler-notes"></a>
 
 ### Compilation and graph coverage
@@ -503,7 +545,7 @@ Values below are **MixFusion disabled → enabled**. Throughput is successful re
 
 ![PR-reported A100 throughput and P99 latency for MixFusion disabled and enabled at TP=2 and TP=4, with two rounds each.](/assets/figures/mixfusion/a100-toggle.svg)
 
-*Figure 8. Reported results from PR #6711 at test snapshot `4739d95`, with batch cap eight in both modes and the same evaluation shim. These are the table's reported measurements, not new runs for this article.*
+*Figure 9. Reported results from PR #6711 at test snapshot `4739d95`, with batch cap eight in both modes and the same evaluation shim. These are the table's reported measurements, not new runs for this article.*
 
 Throughput improved by approximately 8.9% at TP=2 and 19.3–20.0% at TP=4, with lower median latency, but **P99 increased in all four comparisons**. The aggregate data cannot separate the effects of longer shared steps, long requests occupying slots, and FIFO blocking. The workload includes six 1536² requests with 35 steps, making per-resolution traces especially useful. Both rounds replayed the same workload.
 
