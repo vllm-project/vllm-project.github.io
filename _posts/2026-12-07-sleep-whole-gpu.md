@@ -227,6 +227,8 @@ curl -X POST 'localhost:8000/wake_up'
 
 ## Acknowledgments
 
+Authors are listed in alphabetical order.
+
 Thanks to [@penguin-wwy](https://github.com/penguin-wwy) (Wizard Intelligence Learning Lab, WILL) for opening the original issue ([vllm#59055](https://github.com/vllm-project/vllm/issues/59055)) and to the vLLM maintainers for reviews.
 
 ## Appendix: details
