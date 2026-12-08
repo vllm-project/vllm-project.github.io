@@ -2,7 +2,7 @@
 layout: post
 title: "vLLM Sleep Now Gives the Trainer the Whole GPU, Leaving Just 3 MiB"
 date: 2026-12-07 09:00:00 +0000
-author: "Ao Shen (Inferact), NVIDIA Team, Zhixin Huo (Alibaba Cloud), and Pengrong Xie (SJTU)"
+author: "Ao Shen (Inferact), Nils Matteson (Inferact), NVIDIA Team, Zhixin Huo (Alibaba Cloud), and Pengrong Xie (SJTU)"
 summary: "A sleeping vLLM engine now leaves 3 MiB per GPU, down from 16,730 MiB, with sleep in 3–6 s and wake in 4–7 s after the first cycle and accuracy unchanged. Built with NVIDIA and Alibaba Cloud."
 image: /assets/figures/2026-12-07-sleep-whole-gpu/hero.png
 social_image: /assets/figures/2026-12-07-sleep-whole-gpu/hero.png
@@ -144,6 +144,17 @@ Other setups, with checkpoint:
 | 580 | DP4EP4 | 3 MiB | 0.898 → 0.901 / 0.898 / 0.895 |
 
 **Speed.** Turning off custom all-reduce, as the merged executor requires, makes TP4 decode 41% slower at concurrency 1 (6.02 vs 4.26 ms per token). [aoshen02/vllm#220](https://github.com/aoshen02/vllm/pull/220) brings custom all-reduce back (5.03 ms), and [aoshen02/vllm#239](https://github.com/aoshen02/vllm/pull/239) keeps the fused all-reduce/mHC kernel too, matching the default (4.20 ms).
+
+### A second model on main: MiniMax-M3.1-Flash
+
+We also ran the merged executor on a second model: MiniMax-M3.1-Flash with TP4 on one GB300 node (driver 610.43.02), using the vLLM nightly `3d7020db` with three changes. `--disable-custom-all-reduce` now also turns off MiniMax's fused MoE-finalize kernel, whose NVLink multicast buffer otherwise makes Checkpoint hang ([vllm#71959](https://github.com/vllm-project/vllm/pull/71959), merged). We added the locked `cudaHostAlloc` backups from Step 1 ([vllm#72037](https://github.com/vllm-project/vllm/pull/72037), merged after that nightly, and [vllm#72093](https://github.com/vllm-project/vllm/pull/72093)). A fix in the sparse-attention warmup stops every worker from opening a CUDA context on GPU 0 ([vllm-project/MSA#54](https://github.com/vllm-project/MSA/pull/54), open). We used a BF16 KV cache instead of NVFP4, whose prefill needs a newer CUDA toolkit than that image ships.
+
+| Setup | Asleep, per GPU | Sleep (s) | Wake to first token (s) |
+|---|---:|---|---|
+| Nightly + the three changes | 3 MiB on one GPU, 127–129 MiB on three | 3.1–3.7 | 4.3–6.0 |
+| + [vllm#67898](https://github.com/vllm-project/vllm/pull/67898), [vllm#67900](https://github.com/vllm-project/vllm/pull/67900), [aoshen02/vllm#215](https://github.com/aoshen02/vllm/pull/215) | **3 MiB** on every GPU | 2.6–3.1 | 4.2–4.4 |
+
+Each row is five sleep/wake cycles with requests arriving at 0.5 per second. A normal start took 270–350 s on these nodes. After every wake, eight prompts gave the same tokens, chosen-token log-probabilities and top-5 tokens as before the first sleep, and KV cache capacity did not change. Every Checkpoint and Restore finished in 0.9–2.0 s per worker, well inside main's 30 s deadline. Turning off the fused finalize kernel costs 5.8–6.1% output throughput at concurrency 1, 8 and 32, on top of custom all-reduce being off. On main, a client that disconnects while the engine is asleep stops the engine, and [vllm#71958](https://github.com/vllm-project/vllm/pull/71958) fixes that.
 
 ### Where sleep and wake time goes
 
