@@ -2,7 +2,7 @@
 layout: post
 title: "vLLM Sleep Now Gives the Trainer the Whole GPU, Leaving Just 3 MiB"
 date: 2026-12-07 09:00:00 +0000
-author: "Zhixin Huo (Alibaba Cloud), Nils Matteson (Inferact), NVIDIA Team, Ao Shen (Inferact), and Pengrong Xie (SJTU)"
+author: "Zhixin Huo (Alibaba Cloud), Nils Matteson (Inferact), NVIDIA Team, Ao Shen (Inferact), and Pengrong Xie (SJTU) (alphabetical order)"
 summary: "A sleeping vLLM engine now leaves 3 MiB per GPU, down from 16,730 MiB, with sleep in 3–6 s and wake in 4–7 s after the first cycle and accuracy unchanged. Built with NVIDIA and Alibaba Cloud."
 image: /assets/figures/2026-12-07-sleep-whole-gpu/hero.png
 social_image: /assets/figures/2026-12-07-sleep-whole-gpu/hero.png
@@ -226,8 +226,6 @@ curl -X POST 'localhost:8000/wake_up'
 - **Next.** Land the vLLM PRs, move the NCCL side to `NCCL_SUSPEND_GPU`, validate the driver fix for the IMEX bug, and run DP8EP8 over IB on driver 580.
 
 ## Acknowledgments
-
-Authors are listed in alphabetical order.
 
 Thanks to [@penguin-wwy](https://github.com/penguin-wwy) (Wizard Intelligence Learning Lab, WILL) for opening the original issue ([vllm#59055](https://github.com/vllm-project/vllm/issues/59055)) and to the vLLM maintainers for reviews.
 
