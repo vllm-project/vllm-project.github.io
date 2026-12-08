@@ -8,7 +8,7 @@ tags:
   - performance
 ---
 
-vLLM powers NVIDIA NIM deployments for a wide range of open language and vision-language models, including NVIDIA Nemotron models and Cosmos Reason2 for image and video understanding. NVIDIA NIM packages vLLM with validated profiles for specific models and GPUs, so developers can start with a tuned serving configuration as soon as they run the container.
+vLLM powers NVIDIA NIM deployments for a wide range of open language and vision-language models, including NVIDIA Nemotron models and Cosmos Reason2 for image and video understanding. NVIDIA NIM packages vLLM with validated profiles for specific models and GPUs, so developers can start with a tuned serving configuration when a compatible optimized profile is available.
 
 When open model weights land, the hard question every team asks next is: how do I run and serve this model, on my hardware, for my workload efficiently? Answering it has traditionally meant reading a model card, guessing at engine flags, benchmarking, and repeating until the numbers look acceptable.
 
@@ -20,7 +20,7 @@ Performance-optimized NVIDIA NIM microservices build on vLLM and its community r
 
 ![Diagram showing engine defaults, an existing NIM profile, and vLLM recipes feeding an optimization search that produces a validated NIM profile and tuned deployment, with findings contributed upstream](/assets/figures/2026-12-07-vllm-nim/vllm_nim_recipe_pipeline_nvidia.png)
 
-When a team starts a vLLM-based NIM container with a supported model, NIM uses [hardware-aware profile selection](https://docs.nvidia.com/nim/large-language-models/latest/reference/support-matrix.html) to choose a profile and launch vLLM with the tuned settings. NVIDIA validates configurations across more than 37 NVIDIA hardware SKUs and documents the [verified configurations](https://docs.nvidia.com/nim/large-language-models/2.1.4/reference/support-matrix.html) for supported models.
+At startup, vLLM-based NIM uses [hardware-aware profile selection](https://docs.nvidia.com/nim/large-language-models/latest/reference/support-matrix.html) to choose a profile for the detected hardware and launch vLLM with that profile’s settings. When a compatible optimized profile is available, NIM can select it automatically. NVIDIA validates configurations across more than 37 NVIDIA hardware SKUs and documents the [verified configurations](https://docs.nvidia.com/nim/large-language-models/2.1.4/reference/support-matrix.html) for supported models.
 
 An interactive assistant and a batch generation service can need different vLLM settings for the same model. Disaggregated deployments also need to place and scale separate prefill and decode workers. NVIDIA Dynamo extends the approach to Kubernetes, where teams can start with [tuned deployment manifests](https://docs.nvidia.com/dynamo/kubernetes-deployment/deploy-models/model-deployment-guide) for their model, engine, and hardware. Dynamo can orchestrate vLLM workers across nodes and profile the model on the available cluster hardware to help generate a deployment configuration when no recipe matches.
 
