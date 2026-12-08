@@ -1,6 +1,6 @@
 ---
 layout: post
-title: "MixFusion in vLLM-Omni: Early Results for Mixed-Resolution Batching"
+title: "MixFusion in vLLM-Omni: Mixed-Resolution Batching for Diffusion Serving"
 author: "Yunyang Deng, Desen Sun, Yongxing Ren, Fuyin Wang"
 date: 2026-12-07 00:00:00 +0000
 summary: "MixFusion separates reusable mixed-resolution batching machinery from model adaptation in vLLM-Omni. We explain the shared abstractions and evaluate the current Qwen-Image integration."
