@@ -8,7 +8,7 @@ tags:
   - performance
 ---
 
-vLLM powers NVIDIA NIM deployments for a wide range of open language and vision-language models, including Llama, Nemotron, and Gemma. NVIDIA NIM packages vLLM with validated profiles for specific models and GPUs, so developers can start with a tuned serving configuration as soon as they run the container.
+vLLM powers NVIDIA NIM deployments for a wide range of open language and vision-language models, including NVIDIA Nemotron models. NVIDIA NIM packages vLLM with validated profiles for specific models and GPUs, so developers can start with a tuned serving configuration as soon as they run the container.
 
 When open model weights land, the hard question every team asks next is: how do I run and serve this model, on my hardware, for my workload efficiently? Answering it has traditionally meant reading a model card, guessing at engine flags, benchmarking, and repeating until the numbers look acceptable.
 
