@@ -20,11 +20,13 @@ The vLLM-GR announcement introduced the engine’s core design. Here, we share h
 
 ## 2. The Production Serving Architecture
 
-![Online SID retrieval architecture showing the proxy and nearline fallback, a C++ batcher dispatching work to GPU workers, local and shared caches, and a sidecar for model and catalog updates.](/assets/figures/vllm-gr-production-serving/online_serving.png)
+![Online SID retrieval architecture showing the proxy and nearline fallback, the Batcher dispatching work to GPU workers, local and shared caches, and a sidecar for model and catalog updates.](/assets/figures/vllm-gr-production-serving/online_serving.png)
 
-*Figure 1. The proxy routes each request to a serving replica. A result-cache hit at the C++ Batcher returns candidates and scores immediately. On a miss, an available GPU worker takes the batch. In the serving preview, workers can also restore prefix KV blocks from shared host memory.*
+*Figure 1. Online SID retrieval within a multi-GPU serving replica. The sidecar rolls out model checkpoints and refreshes the catalog trie, as described in Section 3.4.*
 
-- Explain the two routing decisions. The Proxy uses consistent hashing to preserve user affinity and bounded spillover to route around overloaded replicas. At the selected replica, available GPU workers take ready batches from the Batcher's queue. Explain the overload signal, eligible spillover destinations, and spillover budget alongside the request flow.
+The proxy uses consistent hashing on the user ID to select a serving replica. This gives repeat requests a chance to reuse cached results and prefixes on the same host. When the preferred replica’s in-flight request count is high relative to its peers, the proxy can select another replica within its spillover budget. If the Batcher returns an overload response or the RPC fails, the proxy can fall back to candidates precomputed by nearline jobs.
+
+Each replica runs one Batcher and one vLLM-GR worker per GPU. The Batcher returns cached results on a hit and groups cache misses into batches, each served by one available worker. Requests from the same user can reach different GPUs within the replica, where the serving preview lets workers reuse prefix KV blocks through shared host memory.
 
 ## 3. Key Designs for Online Serving
 
