@@ -20,7 +20,10 @@ The vLLM-GR announcement introduced the engine’s core design. Here, we share h
 
 ## 2. The Production Serving Architecture
 
-- Use one end-to-end diagram to follow `Client → Proxy → C++ Batcher → vLLM-GR workers`. Show the Batcher's result-cache shortcut, each worker's GPU KV cache, and the same-host shared KV pool in the vLLM-GR serving preview. Show the sidecar's model and catalog update paths and refer to Section 3.4.
+![Online SID retrieval architecture showing the proxy and nearline fallback, a C++ batcher dispatching work to GPU workers, local and shared caches, and a sidecar for model and catalog updates.](/assets/figures/vllm-gr-production-serving/online_serving.png)
+
+*Figure 1. The proxy routes each request to a serving replica. A result-cache hit at the C++ Batcher returns candidates and scores immediately. On a miss, an available GPU worker takes the batch. In the serving preview, workers can also restore prefix KV blocks from shared host memory.*
+
 - Explain the two routing decisions. The Proxy uses consistent hashing to preserve user affinity and bounded spillover to route around overloaded replicas. At the selected replica, available GPU workers take ready batches from the Batcher's queue. Explain the overload signal, eligible spillover destinations, and spillover budget alongside the request flow.
 
 ## 3. Key Designs for Online Serving
@@ -40,7 +43,7 @@ For each design, start with the production constraint, explain how the stack han
 
 ### 3.3 Efficient Batching and Overload Protection
 
-- Follow a result-cache miss into the Batcher. Explain what triggers dispatch, how an available worker picks up the batch, and how results are returned to individual callers.
+- Follow a result-cache miss into the Batcher. Describe how partial deserialization lets the Batcher read the SID fields it needs directly from the Thrift payload. Explain what triggers dispatch, how an available worker picks up the batch, and how results are returned to individual callers.
 - Show the trade-off between larger batches and queueing delay. Describe the queue capacity, wait budgets, and overload responses that bound admitted work and queueing time.
 - Connect Batcher admission to Proxy spillover. The Proxy redistributes traffic within its spillover budget, while the Batcher caps the work each replica accepts.
 
