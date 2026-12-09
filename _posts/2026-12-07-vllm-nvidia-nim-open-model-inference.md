@@ -8,7 +8,7 @@ tags:
   - performance
 ---
 
-vLLM powers NVIDIA NIM deployments for a wide range of open language and vision-language models, including NVIDIA Nemotron, MiniMax-M3.1-Flash, and Qwen3.8-Flash-Next. For image and video understanding, it also powers the Cosmos Reason2 NIM. NVIDIA NIM packages vLLM with validated profiles for specific models and GPUs, so developers can start with a tuned serving configuration when a compatible optimized profile is available.
+vLLM powers NVIDIA NIM deployments for a wide range of open language and vision-language models, including NVIDIA Nemotron, MiniMax-M3.1-Flash, and Qwen3.8-Flash-Next. For image and video understanding, it also powers the Cosmos Reason2 NIM. NVIDIA offers Kimi K3.1 Pro through an experimental vLLM Model-Free NIM container. NVIDIA NIM packages vLLM with validated profiles for specific models and GPUs, so developers can start with a tuned serving configuration when a compatible optimized profile is available.
 
 When open model weights land, the hard question every team asks next is: how do I run and serve this model, on my hardware, for my workload efficiently? Answering it has traditionally meant reading a model card, guessing at engine flags, benchmarking, and repeating until the numbers look acceptable.
 
