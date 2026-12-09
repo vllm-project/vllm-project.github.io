@@ -2,8 +2,10 @@
 layout: post
 title: "How vLLM and NVIDIA NIM Accelerate Open Model Inference"
 author: "NVIDIA NIM Team and vLLM Team"
+date: 2026-12-09 00:00:00 +0000
 summary: "vLLM powers NVIDIA NIM deployments for a wide range of open models, with validated profiles for NVIDIA GPUs and Kubernetes deployment options through NVIDIA Dynamo."
-image: /assets/figures/2026-12-07-vllm-nim/hero_vllm_nim.png
+image: /assets/figures/2026-12-09-vllm-nim/hero_vllm_nim.png
+social_image: /assets/figures/2026-12-09-vllm-nim/hero_vllm_nim.png
 tags:
   - ecosystem
   - large-scale-serving
@@ -11,7 +13,7 @@ tags:
 
 vLLM powers NVIDIA NIM deployments for a wide range of open language and vision-language models, including NVIDIA Nemotron 3.5 Super VL, MiniMax-M3, Qwen3.8-Flash-Next, and Kimi K3. NVIDIA NIM packages vLLM with validated profiles for specific models and GPUs, so developers can start with a tuned serving configuration when a compatible optimized profile is available.
 
-![vLLM and NVIDIA NIM: accelerating open model inference from vLLM Recipes to validated NIM profiles and enterprise deployment](/assets/figures/2026-12-07-vllm-nim/hero_vllm_nim.png)
+![vLLM and NVIDIA NIM: accelerating open model inference from vLLM Recipes to validated NIM profiles and enterprise deployment](/assets/figures/2026-12-09-vllm-nim/hero_vllm_nim.png)
 
 ## Community recipes and joint engineering efforts
 
@@ -25,7 +27,7 @@ Much of the performance those recipes encode comes from joint engineering effort
 
 Performance-optimized NVIDIA NIM microservices build on vLLM and its community recipes, turning tested serving configurations into defaults. An automated optimization workflow starts with vLLM engine defaults, existing NIM profiles, and published recipes, tunes each model and GPU combination, and ships the result as a validated NIM profile developers can use out of the box.
 
-![Diagram showing engine defaults, an existing NIM profile, and vLLM recipes feeding an optimization search that produces a validated NIM profile and tuned deployment, with findings contributed upstream](/assets/figures/2026-12-07-vllm-nim/vllm_nim_recipe_pipeline_nvidia.png)
+![Diagram showing engine defaults, an existing NIM profile, and vLLM recipes feeding an optimization search that produces a validated NIM profile and tuned deployment, with findings contributed upstream](/assets/figures/2026-12-09-vllm-nim/vllm_nim_recipe_pipeline_nvidia.png)
 
 At startup, vLLM-based NIM uses [hardware-aware profile selection](https://docs.nvidia.com/nim/large-language-models/latest/deployment/model-profiles-and-selection.html) to choose a profile for the detected hardware and launch vLLM with that profile’s settings. When a compatible optimized profile is available, NIM can select it automatically. NVIDIA publishes [verified configurations](https://docs.nvidia.com/nim/large-language-models/latest/reference/support-matrix.html) by model, GPU, precision, and tensor parallelism.
 
