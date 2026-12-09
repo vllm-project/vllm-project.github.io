@@ -70,7 +70,7 @@ The extra 128 MiB belongs to NVIDIA's UVM driver. It appears when the GPU keeps 
 
 The merged executor covers single-node TP with custom all-reduce off. We also needed DP+EP, cross-node IB and RoCE, MNNVL (NVLink across the nodes of an NVL72 rack), NVLS (NVLink SHARP collectives), custom all-reduce and driver 580. Each broke checkpoint in its own way. We cut every failure down to a small CUDA driver program, worked through them with NVIDIA's CUDA and NCCL engineers, and fixed most by releasing and rebuilding the resource in the library that owns it.
 
-One is a driver bug: after Restore, a process loses its subscription to IMEX, the NVIDIA service that brokers FABRIC memory (GPU memory shared across nodes over MNNVL), and can't allocate or import FABRIC memory ([NVIDIA/cuda-checkpoint#64](https://github.com/NVIDIA/cuda-checkpoint/issues/64)). Until r620, which NVIDIA says will support MNNVL checkpoint, an unofficial `LD_PRELOAD` shim ([cuda-ckpt-fabric-restore](https://github.com/aoshen02/cuda-ckpt-fabric-restore)) works around it.
+One is a driver bug: after Restore, a process loses its subscription to IMEX, the NVIDIA service that brokers FABRIC memory (GPU memory shared across nodes over MNNVL), and can't allocate or import FABRIC memory ([NVIDIA/cuda-checkpoint#64](https://github.com/NVIDIA/cuda-checkpoint/issues/64)). Driver r620, now generally available, fixes it and supports MNNVL checkpoint. On 610, an unofficial `LD_PRELOAD` shim ([cuda-ckpt-fabric-restore](https://github.com/aoshen02/cuda-ckpt-fabric-restore)) works around it.
 
 NCCL now handles its part itself. Its dev branch adds `ncclCommSuspend(comm, NCCL_SUSPEND_GPU)` ([commit](https://github.com/NVIDIA/nccl/commit/314a8723de1559a1b75e5296ad5c347ffd2ad1b9)), which releases peer mappings before Checkpoint and rebuilds them at the same addresses afterwards. NVIDIA ran DeepSeek-V4 TP4 with it. NVLS, MNNVL with FABRIC handles and GIN (GPU-initiated networking) aren't covered yet.
 
@@ -93,7 +93,7 @@ With the patches below, only driver limits remain:
 | NVLS | ❌ | ✅ prototype |
 | Custom all-reduce | – | ✅ |
 
-Patches, all open. On our vLLM fork: [aoshen02/vllm#216](https://github.com/aoshen02/vllm/pull/216) (DP + EP, cross-node IB), [aoshen02/vllm#215](https://github.com/aoshen02/vllm/pull/215) (copy-stage deadline that fits large models), [aoshen02/vllm#220](https://github.com/aoshen02/vllm/pull/220) (custom all-reduce), [aoshen02/vllm#239](https://github.com/aoshen02/vllm/pull/239) (NVLink multicast buffers, fused all-reduce/mHC), [aoshen02/vllm#221](https://github.com/aoshen02/vllm/pull/221) (driver 580) and [aoshen02/vllm#222](https://github.com/aoshen02/vllm/pull/222) (Engram all-to-all with DP). In NCCL: [NVIDIA/nccl#2530](https://github.com/NVIDIA/nccl/pull/2530) (IB/GDR), [NVIDIA/nccl#2533–#2536](https://github.com/NVIDIA/nccl/pulls?q=is%3Apr+author%3Aaoshen02) (MNNVL, peer imports, driver 580) and [NVIDIA/nccl#2537](https://github.com/NVIDIA/nccl/pull/2537) (NVLS), some of which `NCCL_SUSPEND_GPU` may replace. MNNVL also needs the IMEX shim above.
+Patches, all open. On our vLLM fork: [aoshen02/vllm#216](https://github.com/aoshen02/vllm/pull/216) (DP + EP, cross-node IB), [aoshen02/vllm#215](https://github.com/aoshen02/vllm/pull/215) (copy-stage deadline that fits large models), [aoshen02/vllm#220](https://github.com/aoshen02/vllm/pull/220) (custom all-reduce), [aoshen02/vllm#239](https://github.com/aoshen02/vllm/pull/239) (NVLink multicast buffers, fused all-reduce/mHC), [aoshen02/vllm#221](https://github.com/aoshen02/vllm/pull/221) (driver 580) and [aoshen02/vllm#222](https://github.com/aoshen02/vllm/pull/222) (Engram all-to-all with DP). In NCCL: [NVIDIA/nccl#2530](https://github.com/NVIDIA/nccl/pull/2530) (IB/GDR), [NVIDIA/nccl#2533–#2536](https://github.com/NVIDIA/nccl/pulls?q=is%3Apr+author%3Aaoshen02) (MNNVL, peer imports, driver 580) and [NVIDIA/nccl#2537](https://github.com/NVIDIA/nccl/pull/2537) (NVLS), some of which `NCCL_SUSPEND_GPU` may replace. On driver 610, MNNVL also needs the IMEX shim above.
 
 ### For library authors
 
@@ -107,7 +107,7 @@ DeepEP, NVSHMEM, PyTorch SymmetricMemory and KV connectors that register memory 
 | Restore 2 (out of memory) | Imported FABRIC handle | Release the import before checkpoint |
 | Restore 1 (610) / 801 (580) | Mapped peer memory import | Release before checkpoint |
 | Restore 801 (580) | Pinned host memory | Unregister around checkpoint |
-| FABRIC 800 after restore | IMEX subscription lost (driver bug) | IMEX shim |
+| FABRIC 800 after restore | IMEX subscription lost (driver bug) | Driver 620, or the IMEX shim on 610 |
 | FABRIC re-import 400 after restore | Importing the same FABRIC memory again | Nothing yet |
 
 ## Results
@@ -223,7 +223,7 @@ curl -X POST 'localhost:8000/wake_up'
 - **Scope.** This is an in-place sleep on the same host, not migration. NCCL plans support for CRIU (Checkpoint/Restore In Userspace) and resuming on another node.
 - **Residue without the driver setting.** Under heavy host memory pressure, a NUMA policy alone can still leave 128 MiB on a GPU.
 - **Rare slow first wake.** With worker memory locked at startup, 2 of 32 runs on four nodes still had a slow first wake, and we haven't found which pages aged first. Running without swap avoids aging altogether.
-- **Next.** Land the vLLM PRs, move the NCCL side to `NCCL_SUSPEND_GPU`, validate the driver fix for the IMEX bug, and run DP8EP8 over IB on driver 580.
+- **Next.** Land the vLLM PRs, move the NCCL side to `NCCL_SUSPEND_GPU` and run DP8EP8 over IB on driver 580.
 
 ## Acknowledgments
 

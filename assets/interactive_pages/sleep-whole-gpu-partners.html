@@ -555,7 +555,7 @@ body {
       </div>
       <div class="col">
         <h2>CUDA driver</h2><p class="who">Reported to NVIDIA</p>
-        <div class="item shim">IMEX subscription lost on restore<small><a href="https://github.com/NVIDIA/cuda-checkpoint/issues/64" target="_blank">cuda-checkpoint#64</a> · experimental LD_PRELOAD shim</small></div>
+        <div class="item shim">IMEX subscription lost on restore<small><a href="https://github.com/NVIDIA/cuda-checkpoint/issues/64" target="_blank">cuda-checkpoint#64</a> · fixed in driver 620; LD_PRELOAD shim on 610</small></div>
         <div class="item blocked">Driver 580: FABRIC create 800, multicast 101 after restore<small>MNNVL and NVLS need driver 610</small></div>
         <div class="item blocked">FABRIC re-import after restore (400)<small>keeps cross-node NCCL symmetric memory off</small></div>
         <div class="item blocked">FABRIC memory with peer access (Restore fails)<small>keeps cross-node NCCL symmetric memory off</small></div>
