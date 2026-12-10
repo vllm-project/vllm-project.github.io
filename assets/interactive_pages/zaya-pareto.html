@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZAYA1.5-8B-Diffusion: throughput against per-user speed</title>
+<style>
+/* figkit.css — shared look for vLLM blog figures.
+   Every figure page links this file; build.py inlines it. Do not restyle these
+   tokens in a page: add a role here so all figures change together.
+
+   Design: Swiss-style grid and type (flush left, one grotesk, uppercase mono
+   for meta labels), a Morandi palette in the vLLM logo hues (greyed sky blue,
+   greyed amber), 1.2px hairlines, square corners, no shadows (cf. zero-to-vllm). */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap");
+
+:root {
+  color-scheme: light;
+  --font: Inter, -apple-system, system-ui, "Segoe UI", Helvetica, Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --hair: 1.2px;
+
+  /* surfaces and text: warm greys */
+  --bg: #ffffff;
+  --card: #f7f5f2;          /* player panel */
+  --ink: #23201e;
+  --muted: #605b56;
+  --faint: #8e8881;   /* still >= 3:1 on white: faint text must stay readable */
+  --rule: #e6e1da;          /* hairlines, gridlines */
+  --line: #8f8a84;          /* arrows, connectors */
+
+  /* Morandi line colors in the vLLM hues; fills are tints of the same line */
+  --blue-line: #4d7ba6;     /* vLLM sky blue, greyed: global KV, long-lived state */
+  --gold-line: #b5873a;     /* vLLM amber, greyed: the concept the figure introduces */
+  --green-line: #6a8a5e;    /* sage: third category (side stream) */
+  --stone-line: #9a958f;    /* ordinary work */
+  --blue-text: #3e6890;
+  --gold-text: #8a6420;
+  --green-text: #4f6b45;
+
+  /* data-chart series (dataviz validator: CVD + normal-vision separation pass) */
+  --series-blue: #5a87b3;
+  --series-gold: #c99a45;
+
+  --ease: cubic-bezier(.4, 0, .2, 1);
+  --dur: 520ms;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --bg: #18181a; --card: #201f1e;
+    --ink: #f1eeea; --muted: #b3ada6; --faint: #8a847d; --rule: #34312e; --line: #7d7872;
+    --blue-line: #8fb2d3; --gold-line: #d6b06a; --green-line: #9cb48f; --stone-line: #7f7a74;
+    --blue-text: #a3c1dd; --gold-text: #e0c084; --green-text: #a9c09d;
+    --series-blue: #6b93bb; --series-gold: #b08a45;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #18181a; --card: #201f1e;
+  --ink: #f1eeea; --muted: #b3ada6; --faint: #8a847d; --rule: #34312e; --line: #7d7872;
+  --blue-line: #8fb2d3; --gold-line: #d6b06a; --green-line: #9cb48f; --stone-line: #7f7a74;
+  --blue-text: #a3c1dd; --gold-text: #e0c084; --green-text: #a9c09d;
+  --series-blue: #6b93bb; --series-gold: #b08a45;
+}
+
+/* derived tints: soft (-t) for areas, main (-m) for emphasis, stroke (-ts) half strength */
+:root {
+  --blue-t: color-mix(in srgb, var(--blue-line) 13%, var(--bg));
+  --blue-ts: color-mix(in srgb, var(--blue-line) 50%, var(--bg));
+  --blue-m: color-mix(in srgb, var(--blue-line) 30%, var(--bg));
+  --blue-ms: var(--blue-line);
+  --gold-t: color-mix(in srgb, var(--gold-line) 14%, var(--bg));
+  --gold-ts: color-mix(in srgb, var(--gold-line) 50%, var(--bg));
+  --gold-m: color-mix(in srgb, var(--gold-line) 34%, var(--bg));
+  --gold-ms: var(--gold-line);
+  --green-t: color-mix(in srgb, var(--green-line) 15%, var(--bg));
+  --green-ts: color-mix(in srgb, var(--green-line) 55%, var(--bg));
+  --green-m: color-mix(in srgb, var(--green-line) 32%, var(--bg));
+  --green-ms: var(--green-line);
+  --slate-t: color-mix(in srgb, var(--stone-line) 11%, var(--bg));
+  --slate: color-mix(in srgb, var(--stone-line) 60%, var(--bg));
+  --hatch-bg: var(--bg);
+  --hatch-line: color-mix(in srgb, var(--stone-line) 30%, var(--bg));
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    --blue-t: color-mix(in srgb, var(--blue-line) 16%, var(--bg));
+    --gold-t: color-mix(in srgb, var(--gold-line) 16%, var(--bg));
+    --gold-m: color-mix(in srgb, var(--gold-line) 36%, var(--bg));
+    --hatch-line: color-mix(in srgb, var(--stone-line) 40%, var(--bg));
+  }
+}
+:root[data-theme="dark"] {
+  --blue-t: color-mix(in srgb, var(--blue-line) 16%, var(--bg));
+  --gold-t: color-mix(in srgb, var(--gold-line) 16%, var(--bg));
+  --gold-m: color-mix(in srgb, var(--gold-line) 36%, var(--bg));
+  --hatch-line: color-mix(in srgb, var(--stone-line) 40%, var(--bg));
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); }
+body {
+  font: 400 15px/1.5 var(--font);
+  /* no global "tnum": in Inter it also widens hyphens ("V4.1-Flash"); numbers opt in via .tnum / .t-num */
+  -webkit-font-smoothing: antialiased;
+  padding: 4px 0 8px;
+}
+.fig { max-width: 760px; margin: 0 auto; }
+
+/* header: an uppercase mono kicker (optional), a sentence-case title, a muted subtitle */
+.fig-kicker { font: 500 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+.fig-title { font-size: 20px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.3; margin: 0; }
+.fig-sub { font-size: 14px; color: var(--muted); margin: 4px 0 0; }
+.fig-head { margin-bottom: 16px; }
+.fig-head-row { display: flex; gap: 12px; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; }
+
+/* the drawing; SVG text uses these classes, never inline font sizes */
+.fig-stage { width: 100%; display: block; overflow: visible; }
+.fig-stage text { font-family: var(--font); fill: var(--ink); }
+.t-lab { font-size: 13px; fill: var(--ink); }
+.t-lab-b { font-size: 13px; font-weight: 600; fill: var(--ink); }
+.t-head { font-family: var(--mono) !important; font-size: 12px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; fill: var(--muted) !important; }
+.t-mut { font-size: 13px; fill: var(--muted); }
+.t-faint { font-size: 13px; fill: var(--faint); }
+.t-blue { font-size: 13px; fill: var(--blue-text); font-weight: 500; }
+.t-gold { font-size: 13px; fill: var(--gold-text); font-weight: 600; }
+.t-mono { font-family: var(--mono) !important; font-size: 12px; font-weight: 500; }
+/* ellipses: draw them with FK.dots (filled circles); a text "…" / "⋮" glyph is too thin to see */
+.fk-dots { fill: var(--muted); stroke: none; }
+.t-num { font-size: 13px; font-weight: 600; fill: var(--ink); }
+.t-num, .tnum, /* grouped steps: a mono group label over its segments; step labels move to the explanation */
+.fig-pills.grouped { gap: 12px; }
+.fig-pgroup { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.fig-pglabel { font: 500 11.5px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--faint);
+  background: none; border: 0; padding: 0; text-align: left; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fig-pgroup.on .fig-pglabel { color: var(--ink); }
+.fig-pgpills { display: flex; gap: 4px; }
+.fig-pills.grouped .fig-pill { height: 10px; }
+.fig-pills.grouped .fig-pill .lbl { display: none; }
+.fig-count { font-variant-numeric: tabular-nums; }
+
+/* marks by role (fill + hairline stroke). Square corners everywhere. */
+.fig-stage rect { rx: 0; ry: 0; }
+.fig-stage rect, .fig-stage path, .fig-stage line, .fig-stage polyline { stroke-width: var(--hair); }
+.m-global     { fill: var(--blue-t);  stroke: var(--blue-ts); }
+.m-global-new { fill: var(--blue-m);  stroke: var(--blue-ms); }
+.m-window     { fill: var(--gold-t);  stroke: var(--gold-ts); }
+.m-accent     { fill: var(--gold-m);  stroke: var(--gold-ms); }
+.m-green      { fill: var(--green-t); stroke: var(--green-ts); }
+.m-green-strong { fill: var(--green-m); stroke: var(--green-ms); }
+.m-computed   { fill: var(--slate-t); stroke: var(--slate); }
+.m-skipped    { fill: url(#fk-hatch); stroke: var(--rule); }
+.m-empty      { fill: var(--bg); stroke: var(--slate); stroke-dasharray: 3 2; }
+.m-ghost      { fill: none; stroke: var(--faint); stroke-dasharray: 4 3; }
+.m-focus      { fill: none; stroke: var(--gold-ms); stroke-width: 2 !important; }
+.m-rule       { stroke: var(--rule); fill: none; }
+.m-line       { stroke: var(--line); fill: none; }
+.fig-stage rect, .fig-stage path, .fig-stage line, .fig-stage text, .fig-stage g {
+  transition: opacity var(--dur) var(--ease), fill var(--dur) var(--ease), stroke var(--dur) var(--ease);
+}
+.fade-out { opacity: 0; }
+.dim { opacity: .28; }
+
+/* legend: square swatches, sentence case */
+.fig-legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 14px 0 0; font-size: 13px; color: var(--muted); }
+.fig-legend span, .fig-legend button { display: inline-flex; align-items: center; gap: 8px; }
+.fig-legend i { width: 14px; height: 10px; border: var(--hair) solid; display: inline-block; }
+.fig-legend i.m-global     { background: var(--blue-t);  border-color: var(--blue-ts); }
+.fig-legend i.m-global-new { background: var(--blue-m);  border-color: var(--blue-ms); }
+.fig-legend i.m-window     { background: var(--gold-t);  border-color: var(--gold-ts); }
+.fig-legend i.m-accent     { background: var(--gold-m);  border-color: var(--gold-ms); }
+.fig-legend i.m-green      { background: var(--green-t); border-color: var(--green-ts); }
+.fig-legend i.m-green-strong { background: var(--green-m); border-color: var(--green-ms); }
+.fig-legend i.m-computed   { background: var(--slate-t); border-color: var(--slate); }
+.fig-legend i.m-empty      { background: var(--bg); border: var(--hair) dashed var(--slate); }
+.fig-legend i.m-ghost      { background: none; border: var(--hair) dashed var(--faint); }
+.fig-legend i.m-skipped    { border-color: var(--rule);
+  background: repeating-linear-gradient(-45deg, var(--hatch-bg) 0 3px, var(--hatch-line) 3px 4.5px); }
+.fig-legend i.s-blue { background: var(--series-blue); border-color: transparent; }
+.fig-legend i.s-gold { background: var(--series-gold); border-color: transparent; }
+.fig-legend i.ref-line { width: 18px; height: 0; border: 0; border-top: var(--hair) dashed var(--line); }
+
+/* step player: hairline panel, square controls, segmented progress */
+.fig-player { background: var(--card); border: var(--hair) solid var(--rule); padding: 14px 16px 16px; margin-top: 14px; }
+.fig-controls { display: flex; align-items: center; gap: 6px; }
+.fig-btn {
+  font: 500 11.5px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink);
+  background: var(--bg); border: var(--hair) solid var(--rule); border-radius: 0;
+  height: 28px; min-width: 28px; padding: 0 10px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer;
+}
+.fig-btn:hover { border-color: var(--line); }
+.fig-btn:focus-visible, .fig-pill:focus-visible, .fig-seg button:focus-visible { outline: 2px solid var(--blue-line); outline-offset: 2px; }
+.fig-btn svg { width: 10px; height: 10px; fill: currentColor; }
+.fig-btn.play { min-width: 84px; }
+.fig-pills { display: flex; gap: 4px; flex: 1; min-width: 0; margin-left: 8px; }
+.fig-pill {
+  flex: 1; min-width: 0; position: relative; height: 28px; border: 0; padding: 0; background: none; cursor: pointer;
+  font: 500 12.5px/1 var(--font); color: var(--muted); text-align: left;
+}
+.fig-pill::before {  /* progress segment */
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--rule);
+}
+.fig-pill .fill { position: absolute; left: 0; top: 0; height: 2px; width: 0; background: var(--gold-line); }
+.fig-pill.done .fill { width: 100%; }
+.fig-pill .lbl { position: absolute; left: 0; right: 2px; top: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fig-pill.on .lbl { color: var(--ink); font-weight: 600; }
+.fig-count { font: 500 11.5px/1 var(--mono); letter-spacing: .06em; color: var(--muted); min-width: 44px; text-align: right; }
+.fig-explain { margin-top: 14px; min-height: 66px; }
+.fig-explain h3 { font-size: 15px; font-weight: 600; margin: 0 0 3px; letter-spacing: -0.005em; }
+.fig-explain p { font-size: 14px; color: var(--muted); margin: 0; max-width: 64ch; }
+.fig-explain b, .fig-explain strong { color: var(--ink); font-weight: 600; }
+.fig-explain .gold { color: var(--gold-text); font-weight: 600; }
+.fig-explain code, .fig-sub code { font-family: var(--mono); font-size: 12.5px; }
+
+/* segmented toggle */
+.fig-seg { display: inline-flex; border: var(--hair) solid var(--rule); }
+.fig-seg button {
+  font: 500 11.5px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+  background: var(--bg); border: 0; border-radius: 0; height: 28px; padding: 0 12px; cursor: pointer;
+}
+.fig-seg button + button { border-left: var(--hair) solid var(--rule); }
+.fig-seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+
+/* text button (e.g. "Show table") */
+.fig-link { font: 500 11.5px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+  background: none; border: var(--hair) solid var(--rule); border-radius: 0; height: 28px; padding: 0 10px; cursor: pointer; }
+
+/* tooltip */
+.fig-tip {
+  position: fixed; pointer-events: none; z-index: 10; background: var(--bg); color: var(--ink);
+  border: var(--hair) solid var(--line); padding: 8px 10px; font-size: 12.5px; line-height: 1.45;
+  opacity: 0; transition: opacity 120ms;
+}
+.fig-tip.show { opacity: 1; }
+
+@media (max-width: 560px) {
+  .fig-pill .lbl { display: none; }
+  .fig-pill { height: 12px; }
+  .fig-explain { min-height: 88px; }
+  .fig-btn.play { min-width: 28px; }
+  .fig-btn.play .t { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur: 0ms; }
+}
+
+/* ---- motion.js (zero-to-vllm) support ---------------------------------- */
+/* tone classes that motion.js creates (merge/split/ripple/glow/flow), mapped to our roles */
+.tone-gold, .tone-oat  { fill: var(--gold-m);  stroke: var(--gold-ms); }
+.tone-mist, .tone-blue { fill: var(--blue-t);  stroke: var(--blue-ts); }
+.tone-sage, .tone-green { fill: var(--green-t); stroke: var(--green-ts); }
+.tone-stone { fill: var(--slate-t); stroke: var(--slate); }
+.line-gold, .line-oat { stroke: var(--gold-ms); fill: none; }
+.line-mist, .line-blue { stroke: var(--blue-ms); fill: none; }
+.line-sage, .line-green { stroke: var(--green-ms); fill: none; }
+.line-rose { stroke: var(--gold-ms); fill: none; }
+.fill-gold { fill: var(--gold-ms); } .fill-mist, .fill-blue { fill: var(--blue-ms); } .fill-sage { fill: var(--green-ms); }
+/* highlight(): hovering a [data-link] mark lights its group and dims the rest */
+[data-link] { cursor: pointer; transition: opacity 320ms cubic-bezier(.16, 1, .3, 1); }
+[data-link]:focus { outline: none; }
+.mo-dim { opacity: .2; }
+.mo-flow, .mo-flow-guide, .mo-ripple { pointer-events: none; }
+
+/* ---- canvas frame: L-shaped corner marks around the drawing (cf. zero-to-vllm) ---- */
+.fig-frame { position: relative; padding: 14px 12px 10px; }
+.fig-frame::before, .fig-frame::after, .fig-frame > .fig-corners::before, .fig-frame > .fig-corners::after {
+  content: ""; position: absolute; width: 9px; height: 9px; border: 0 solid var(--line); pointer-events: none;
+}
+.fig-frame::before { left: 0; top: 0; border-left-width: var(--hair); border-top-width: var(--hair); }
+.fig-frame::after { right: 0; top: 0; border-right-width: var(--hair); border-top-width: var(--hair); }
+.fig-frame > .fig-corners::before { left: 0; bottom: 0; border-left-width: var(--hair); border-bottom-width: var(--hair); }
+.fig-frame > .fig-corners::after { right: 0; bottom: 0; border-right-width: var(--hair); border-bottom-width: var(--hair); }
+.fig-note { font: 400 12px/1.45 var(--mono); color: var(--muted); margin: 8px 0 0; }   /* footnote inside the frame */
+</style>
+<script>
+/* figkit.js — shared helpers for vLLM blog figures.
+   FK.svg / FK.text   build SVG nodes with role classes from figkit.css
+   FK.defs            hatch pattern (#fk-hatch) and arrow marker (#fk-arrow)
+   FK.tween           animate numeric SVG attributes (x, y, width, ...)
+   FK.player          step player: autoplay when visible, Play/Pause, prev/next,
+                      clickable step pills, per-step title + explanation
+   Embedding: posts the content height to the parent ('vllm-embed-resize'). */
+(function () {
+  "use strict";
+  const NS = "http://www.w3.org/2000/svg";
+  const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function svg(tag, attrs, parent) {
+    const n = document.createElementNS(NS, tag);
+    for (const k in attrs || {}) {
+      if (attrs[k] == null) continue;
+      if (k === "class") n.setAttribute("class", attrs[k]);
+      else n.setAttribute(k, attrs[k]);
+    }
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+
+  function text(parent, x, y, str, cls, attrs) {
+    const t = svg("text", Object.assign({ x, y, class: cls || "t-lab" }, attrs || {}), parent);
+    t.textContent = str;
+    return t;
+  }
+
+  /* Three dots for an ellipsis ("…" when horizontal, "⋮" when vertical), centered on
+     (cx, cy). Glyph ellipses render too thin at 13px; dots stay visible. */
+  function dots(parent, cx, cy, vertical, gap) {
+    gap = gap || 6;
+    const g = svg("g", { class: "fk-dots" }, parent);
+    for (let k = -1; k <= 1; k++)
+      svg("circle", { cx: vertical ? cx : cx + k * gap, cy: vertical ? cy + k * gap : cy, r: 1.7 }, g);
+    return g;
+  }
+
+  function defs(root) {
+    const d = svg("defs", {}, root);
+    const p = svg("pattern", { id: "fk-hatch", width: 6, height: 6, patternUnits: "userSpaceOnUse",
+      patternTransform: "rotate(45)" }, d);
+    svg("rect", { width: 6, height: 6, style: "fill: var(--hatch-bg)" }, p);
+    svg("line", { x1: 0, y1: 0, x2: 0, y2: 6, style: "stroke: var(--hatch-line); stroke-width: 2" }, p);
+    const m = svg("marker", { id: "fk-arrow", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7,
+      markerHeight: 7, orient: "auto-start-reverse" }, d);
+    svg("path", { d: "M0,1 L9,5 L0,9 z", style: "fill: var(--line)" }, m);
+    const g = svg("marker", { id: "fk-arrow-gold", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7,
+      markerHeight: 7, orient: "auto-start-reverse" }, d);
+    svg("path", { d: "M0,1 L9,5 L0,9 z", style: "fill: var(--gold-ms)" }, g);
+    return d;
+  }
+
+  const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+  /* Animate numeric attributes of one element; resolves when done. A new tween on
+     the same element cancels the old one, so rapid step clicks never fight. */
+  function tween(el, to, ms) {
+    ms = reduced() ? 0 : ms == null ? 520 : ms;
+    if (el._fkRaf) cancelAnimationFrame(el._fkRaf);
+    const from = {};
+    for (const k in to) from[k] = parseFloat(el.getAttribute(k)) || 0;
+    return new Promise((res) => {
+      if (!ms) { for (const k in to) el.setAttribute(k, to[k]); return res(); }
+      const t0 = performance.now();
+      const tick = (now) => {
+        const t = Math.max(0, Math.min(1, (now - t0) / ms)), e = ease(t); // the first frame time can be earlier than t0
+        for (const k in to) el.setAttribute(k, from[k] + (to[k] - from[k]) * e);
+        if (t < 1) el._fkRaf = requestAnimationFrame(tick); else { el._fkRaf = 0; res(); }
+      };
+      el._fkRaf = requestAnimationFrame(tick);
+    });
+  }
+
+  function measure(str, cls) {
+    measure.svg = measure.svg || svg("svg", { width: 0, height: 0, style: "position:absolute;visibility:hidden" }, document.body);
+    measure.svg.setAttribute("class", "fig-stage");
+    const t = text(measure.svg, 0, 0, str, cls);
+    const w = t.getComputedTextLength();
+    t.remove();
+    return w;
+  }
+
+  const ICON_PLAY = '<svg viewBox="0 0 12 12"><path d="M2 1.2v9.6L10.4 6z"/></svg>';
+  const ICON_PAUSE = '<svg viewBox="0 0 12 12"><path d="M2 1h3v10H2zM7 1h3v10H7z"/></svg>';
+  const ICON_PREV = '<svg viewBox="0 0 12 12"><path d="M8.5 1.5 3.5 6l5 4.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
+  const ICON_NEXT = '<svg viewBox="0 0 12 12"><path d="M3.5 1.5 8.5 6l-5 4.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
+
+  /* steps: [{label, title, text (HTML), ms?}]; render(i, prev) draws step i.
+     opts.autoplay=false builds a paused player (e.g. after a regime toggle).
+     Autoplay starts when the figure is half visible and stops for good once the
+     reader takes control (prev/next/pill); Play resumes it. */
+  function player(host, opts) {
+    const steps = opts.steps, n = steps.length;
+    const dwell = (i) => steps[i].ms || opts.ms || 4200;
+    host.classList.add("fig-player");
+    host.innerHTML =
+      '<div class="fig-controls">' +
+      '<button class="fig-btn play" type="button"></button>' +
+      '<button class="fig-btn prev" type="button" aria-label="Previous step">' + ICON_PREV + "</button>" +
+      '<button class="fig-btn next" type="button" aria-label="Next step">' + ICON_NEXT + "</button>" +
+      '<div class="fig-pills" role="tablist"></div><span class="fig-count"></span></div>' +
+      '<div class="fig-explain" aria-live="polite"><h3></h3><p></p></div>';
+    const $ = (s) => host.querySelector(s);
+    // Steps may carry a `group` (e.g. a regime). Grouped pills sit under a visible group
+    // label, so every group is in view even while another one plays.
+    const grouped = steps.some((s) => s.group);
+    const groups = {};
+    if (grouped) $(".fig-pills").classList.add("grouped");
+    const pills = steps.map((s, i) => {
+      const b = document.createElement("button");
+      b.className = "fig-pill"; b.type = "button"; b.setAttribute("role", "tab");
+      b.setAttribute("aria-label", (s.group ? s.group + ", " : "") + "step " + (i + 1) + ": " + s.label);
+      b.innerHTML = '<span class="fill"></span><span class="lbl">' + s.label + "</span>";
+      b.onclick = () => { stop(); go(i); };
+      let parent = $(".fig-pills");
+      if (grouped) {
+        const key = s.group || "";
+        if (!groups[key]) {
+          const g = document.createElement("div");
+          g.className = "fig-pgroup";
+          g.innerHTML = '<button type="button" class="fig-pglabel"></button><div class="fig-pgpills"></div>';
+          g.querySelector(".fig-pglabel").textContent = key;
+          g.querySelector(".fig-pglabel").onclick = () => { stop(); go(i); };
+          $(".fig-pills").appendChild(g);
+          groups[key] = { el: g, n: 0 };
+        }
+        groups[key].n++;
+        groups[key].el.style.flex = String(groups[key].n);
+        parent = groups[key].el.querySelector(".fig-pgpills");
+      }
+      parent.appendChild(b);
+      return b;
+    });
+    let cur = -1, playing = false, timer = 0, visible = false, started = false, io = null;
+
+    function setPlayBtn() {
+      $(".play").innerHTML = playing ? ICON_PAUSE + '<span class="t">Pause</span>'
+        : ICON_PLAY + '<span class="t">' + (cur === n - 1 ? "Replay" : "Play") + "</span>";
+      $(".play").setAttribute("aria-label", playing ? "Pause" : "Play");
+    }
+    function go(i) {
+      const prev = cur;
+      cur = (i + n) % n;
+      pills.forEach((p, k) => {
+        p.classList.toggle("on", k === cur);
+        p.classList.toggle("done", k < cur);
+        p.setAttribute("aria-selected", k === cur);
+        const f = p.querySelector(".fill");
+        f.style.transition = "none";
+        f.style.width = k < cur ? "100%" : "0";
+      });
+      if (grouped) for (const k in groups) groups[k].el.classList.toggle("on", k === (steps[cur].group || ""));
+      $(".fig-explain h3").innerHTML = steps[cur].title;
+      $(".fig-explain p").innerHTML = steps[cur].text;
+      const pad = (k) => String(k).padStart(2, "0");
+      $(".fig-count").textContent = pad(cur + 1) + " / " + pad(n);
+      opts.render(cur, prev);
+      if (playing) schedule();
+      setPlayBtn();
+    }
+    function schedule() {
+      clearTimeout(timer);
+      const f = pills[cur].querySelector(".fill");
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        f.style.transition = "width " + dwell(cur) + "ms linear";
+        f.style.width = "100%";
+      }));
+      timer = setTimeout(() => {
+        if (cur === n - 1) { playing = false; setPlayBtn(); return; }  // stop on the last step
+        go(cur + 1);
+      }, dwell(cur));
+    }
+    function play() {
+      playing = true; started = true;
+      if (cur === n - 1) go(0); else { schedule(); setPlayBtn(); }
+    }
+    function stop() {
+      playing = false; clearTimeout(timer);
+      const f = pills[cur] && pills[cur].querySelector(".fill");
+      if (f) { f.style.transition = "none"; f.style.width = "0"; }
+      setPlayBtn();
+    }
+    $(".play").onclick = () => (playing ? stop() : play());
+    $(".prev").onclick = () => { stop(); go(Math.max(0, cur - 1)); };
+    $(".next").onclick = () => { stop(); go(Math.min(n - 1, cur + 1)); };
+    host.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") { stop(); go(Math.min(n - 1, cur + 1)); }
+      if (e.key === "ArrowLeft") { stop(); go(Math.max(0, cur - 1)); }
+    });
+
+    go(0);
+    const auto = opts.autoplay !== false && !reduced() && !/[?&]static\b/.test(location.search);
+    if ("IntersectionObserver" in window) {
+      io = new IntersectionObserver((es) => {
+        visible = es[0].isIntersecting;
+        if (visible && auto && !started) play();
+        if (!visible && playing) { stop(); started = false; }
+      }, { threshold: 0.5 });
+      io.observe(host.parentElement || host);
+    } else if (auto) play();
+    // ?step=N opens a given step (for screenshots and deep links)
+    const m = /[?&]step=(\d+)/.exec(location.search);
+    if (m) { stop(); go(Math.min(n - 1, +m[1])); started = true; }
+    // dispose() before building a new player in the same host (e.g. a regime toggle)
+    const dispose = () => { stop(); if (io) io.disconnect(); };
+    return { go, play, stop, dispose, get step() { return cur; } };
+  }
+
+  function reportHeight() {
+    if (window.self === window.top) return;
+    document.documentElement.style.overflow = "hidden";
+    let last = 0;
+    const report = () => {
+      const h = Math.ceil(document.documentElement.getBoundingClientRect().height);
+      if (h && h !== last) { last = h; window.parent.postMessage({ type: "vllm-embed-resize", height: h }, "*"); }
+    };
+    if (window.ResizeObserver) new ResizeObserver(report).observe(document.body);
+    window.addEventListener("load", report);
+    window.addEventListener("resize", report);
+    setTimeout(report, 300); setTimeout(report, 1500);
+    report();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", reportHeight);
+  else reportHeight();
+
+  window.FK = { svg, text, dots, defs, tween, measure, player, reduced };
+})();
+</script>
+
+<style>
+.s-ar { stroke: var(--stone-line); fill: var(--stone-line); }
+.s-tf { stroke: var(--series-blue); fill: var(--series-blue); }
+.s-sf { stroke: var(--series-gold); fill: var(--series-gold); }
+.s-line { fill: none !important; stroke-width: 1.8 !important; }
+.grid { stroke: var(--rule); fill: none; }
+.pt { cursor: pointer; }
+.fig-legend i.s-ar { background: var(--stone-line); border-color: transparent; }
+</style>
+</head>
+<body>
+<div class="fig" id="fig">
+  <div class="fig-head">
+    <p class="fig-kicker">Figure 4 · Throughput against per-user speed</p>
+    <div class="fig-head-row">
+      <div>
+        <h2 class="fig-title">Single-forward lifts the whole curve on one GPU</h2>
+        <p class="fig-sub">One point per concurrency, 1 to 128 requests. Up and to the right is better.</p>
+      </div>
+      <div class="fig-seg" id="plat"></div>
+    </div>
+  </div>
+  <div class="fig-frame"><span class="fig-corners"></span>
+    <svg class="fig-stage" id="stage" role="img"></svg>
+    <p class="fig-note" id="note"></p>
+  </div>
+  <div class="fig-legend">
+    <span><i class="s-gold"></i>single-forward</span>
+    <span><i class="s-blue"></i>double-forward</span>
+    <span><i class="s-ar"></i>autoregressive</span>
+  </div>
+  <div class="fig-tip" id="tip"></div>
+</div>
+<script>
+(function () {
+  const D = {"platforms":["GB200","GB300","MI355X"],"data":{"GB200":{"ar":[{"c":1,"x":572.47,"y":565.33,"acc":null},{"c":4,"x":469.92,"y":1859.72,"acc":null},{"c":8,"x":401.48,"y":3176.83,"acc":null},{"c":16,"x":337.64,"y":5330.93,"acc":null},{"c":32,"x":253.41,"y":7925.82,"acc":null},{"c":64,"x":184.99,"y":11374.44,"acc":null},{"c":128,"x":144.35,"y":16659.2,"acc":null}],"sf":[{"c":1,"x":1214.99,"y":1182.95,"acc":2.23},{"c":4,"x":910.37,"y":3571.8,"acc":2.17},{"c":8,"x":756.99,"y":5946.9,"acc":2.17},{"c":16,"x":625.34,"y":9795.92,"acc":2.19},{"c":32,"x":451.42,"y":14010.53,"acc":2.22},{"c":64,"x":343.52,"y":20755.02,"acc":2.24},{"c":128,"x":236.2,"y":26122.64,"acc":2.28}],"tf":[{"c":1,"x":1129.25,"y":1101.64,"acc":4.46},{"c":4,"x":856.23,"y":3358.45,"acc":4.4},{"c":8,"x":749.8,"y":5885.69,"acc":4.4},{"c":16,"x":623.66,"y":9767.83,"acc":4.39},{"c":32,"x":454.66,"y":14119.89,"acc":4.39},{"c":64,"x":342.15,"y":20736.62,"acc":4.38},{"c":128,"x":235.06,"y":26204.82,"acc":4.35}]},"GB300":{"ar":[{"c":1,"x":555.12,"y":547.75,"acc":null},{"c":4,"x":478.92,"y":1895.49,"acc":null},{"c":8,"x":407.6,"y":3222.06,"acc":null},{"c":16,"x":347.77,"y":5487.51,"acc":null},{"c":32,"x":260.07,"y":8104.45,"acc":null},{"c":64,"x":185.91,"y":11429.26,"acc":null},{"c":128,"x":146.69,"y":16626.77,"acc":null}],"sf":[{"c":1,"x":1262.97,"y":1229.46,"acc":2.21},{"c":4,"x":928.85,"y":3642.81,"acc":2.19},{"c":8,"x":771.11,"y":6057.49,"acc":2.18},{"c":16,"x":644.68,"y":10098.02,"acc":2.2},{"c":32,"x":471.88,"y":14674.3,"acc":2.23},{"c":64,"x":360.84,"y":21833.95,"acc":2.26},{"c":128,"x":251.64,"y":27951.17,"acc":2.28}],"tf":[{"c":1,"x":1146.76,"y":1119.63,"acc":4.52},{"c":4,"x":858.78,"y":3368.66,"acc":4.39},{"c":8,"x":757.88,"y":5951.58,"acc":4.37},{"c":16,"x":634.66,"y":9947.83,"acc":4.37},{"c":32,"x":469.85,"y":14618.06,"acc":4.39},{"c":64,"x":358.97,"y":21781.63,"acc":4.37},{"c":128,"x":251.19,"y":28148.26,"acc":4.37}]},"MI355X":{"ar":[{"c":1,"x":512.16,"y":507.3,"acc":null},{"c":4,"x":387.96,"y":1541.23,"acc":null},{"c":8,"x":304.29,"y":2418.64,"acc":null},{"c":16,"x":270.9,"y":4296.09,"acc":null},{"c":32,"x":221.14,"y":6971.11,"acc":null},{"c":64,"x":160.47,"y":9956.88,"acc":null},{"c":128,"x":113.76,"y":14355.35,"acc":null}],"sf":[{"c":1,"x":838.46,"y":819.57,"acc":2.28},{"c":4,"x":632.85,"y":2488.39,"acc":2.17},{"c":8,"x":564.45,"y":4443.71,"acc":2.19},{"c":16,"x":469.59,"y":7383.76,"acc":2.19},{"c":32,"x":360.65,"y":11268.96,"acc":2.18},{"c":64,"x":246.53,"y":15020.79,"acc":2.18},{"c":128,"x":143.3,"y":17983.54,"acc":2.19}],"tf":[{"c":1,"x":685.54,"y":672.63,"acc":4.49},{"c":4,"x":511.04,"y":2011.79,"acc":4.37},{"c":8,"x":473.53,"y":3734.36,"acc":4.4},{"c":16,"x":422.2,"y":6650.51,"acc":4.43},{"c":32,"x":322.25,"y":10088.75,"acc":4.4},{"c":64,"x":229.59,"y":14098.71,"acc":4.4},{"c":128,"x":138.09,"y":17303.9,"acc":4.39}]}},"yMax":30000,"yStep":5000,"notes":{"GB200":"one NVIDIA GB200, one server per mode \u00b7 a selected set of agentic and reasoning prompts, up to 4,096 output tokens, temperature 1, prefix caching off, BF16 KV cache \u00b7 aggregate output tok/s from the moment all requests are in flight to the first completion after the last submission; per-user tok/s pooled over requests","GB300":"one NVIDIA GB300, one server per mode \u00b7 a selected set of agentic and reasoning prompts, up to 4,096 output tokens, temperature 1, prefix caching off, BF16 KV cache \u00b7 aggregate output tok/s from the moment all requests are in flight to the first completion after the last submission; per-user tok/s pooled over requests","MI355X":"one AMD Instinct MI355X, one server per mode \u00b7 a selected set of agentic and reasoning prompts, up to 4,096 output tokens, temperature 1, prefix caching off, BF16 KV cache \u00b7 aggregate output tok/s from the moment all requests are in flight to the first completion after the last submission; per-user tok/s pooled over requests \u00b7 C128 is eight passes over the prompts"},"aria":"Aggregate output throughput against per-user decode speed for single-forward, double-forward and autoregressive decoding at 1 to 128 concurrent requests, on GB200, GB300 and MI355X."};
+  const S = document.getElementById("stage"), tip = document.getElementById("tip");
+  const W = 736, H = 420, L = 64, R = 20, T = 18, B = 52;
+  S.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  S.setAttribute("aria-label", D.aria);
+  const xs = [100, 200, 400, 800, 1600], yMax = D.yMax;
+  const lx = (v) => L + ((Math.log(v) - Math.log(xs[0])) / (Math.log(xs[xs.length - 1]) - Math.log(xs[0]))) * (W - L - R);
+  const ly = (v) => H - B - (v / yMax) * (H - T - B);
+  const fmt = (v) => Math.round(v).toLocaleString("en-US");
+  // axes
+  for (let v = 0; v <= yMax; v += D.yStep) {
+    FK.svg("line", { x1: L, x2: W - R, y1: ly(v), y2: ly(v), class: "grid" }, S);
+    FK.text(S, L - 8, ly(v) + 4.5, fmt(v), "t-mut", { "text-anchor": "end" });
+  }
+  xs.forEach((v) => {
+    FK.svg("line", { x1: lx(v), x2: lx(v), y1: T, y2: H - B, class: "grid" }, S);
+    FK.text(S, lx(v), H - B + 18, fmt(v), "t-mut", { "text-anchor": "middle" });
+  });
+  FK.text(S, L, T - 4 + 0, "aggregate output tok/s", "t-head");
+  FK.text(S, W - R, H - 10, "per-user decode tok/s · log scale →", "t-head", { "text-anchor": "end" });
+  const layer = FK.svg("g", {}, S);
+
+  const order = [["ar", "s-ar"], ["tf", "s-tf"], ["sf", "s-sf"]];
+  const names = { ar: "autoregressive", tf: "double-forward", sf: "single-forward" };
+  let plat = D.platforms[0];
+  const seg = document.getElementById("plat");
+  D.platforms.forEach((p) => {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = p;
+    b.onclick = () => { plat = p; draw(); };
+    seg.appendChild(b);
+  });
+
+  function draw() {
+    [...seg.children].forEach((b) => b.setAttribute("aria-pressed", String(b.textContent === plat)));
+    layer.replaceChildren();
+    const P = D.data[plat];
+    order.forEach(([m, cls]) => {
+      const pts = P[m];
+      FK.svg("polyline", { points: pts.map((q) => `${lx(q.x)},${ly(q.y)}`).join(" "), class: cls + " s-line" }, layer);
+      pts.forEach((q) => {
+        const c = FK.svg("circle", { cx: lx(q.x), cy: ly(q.y), r: 4.2, class: cls + " pt", tabindex: 0 }, layer);
+        const ar = P.ar.find((r) => r.c === q.c);
+        const html = `<b>${names[m]}</b>, ${q.c} request${q.c > 1 ? "s" : ""}<br>` +
+          `${fmt(q.y)} tok/s aggregate<br>${fmt(q.x)} tok/s per user` +
+          (q.acc != null ? `<br>${((1 + q.acc) / (m === "tf" ? 2 : 1)).toFixed(2)} tokens accepted per forward` : "") +
+          (m !== "ar" ? `<br>${(q.y / ar.y).toFixed(2)}x autoregressive` : "");
+        const show = (e) => {
+          tip.innerHTML = html; tip.classList.add("show");
+          const r = c.getBoundingClientRect();
+          const x = Math.min(r.right + 10, window.innerWidth - 200);
+          tip.style.left = x + "px"; tip.style.top = Math.max(4, r.top - 20) + "px";
+        };
+        c.addEventListener("mouseenter", show); c.addEventListener("focus", show);
+        c.addEventListener("mouseleave", () => tip.classList.remove("show"));
+        c.addEventListener("blur", () => tip.classList.remove("show"));
+      });
+    });
+    // concurrency labels on the single-forward and autoregressive curves
+    ["sf", "ar"].forEach((m) => P[m].forEach((q) => {
+      // AR labels sit below-right of the point, or to its right near the x axis
+      const low = m === "ar" && ly(q.y) + 17 > H - B - 4;
+      const dx = low ? 9 : 6, dy = m === "sf" ? -9 : low ? 4 : 17;
+      FK.text(layer, lx(q.x) + dx, ly(q.y) + dy, "c" + q.c, m === "sf" ? "t-gold" : "t-faint");
+    }));
+    document.getElementById("note").textContent = D.notes[plat];
+  }
+  draw();
+})();
+</script>
+</body>
+</html>
