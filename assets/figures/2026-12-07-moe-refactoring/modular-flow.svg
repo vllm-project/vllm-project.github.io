@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700" role="img" aria-labelledby="title desc">
+  <title id="title">One token through modular MoE</title>
+  <desc id="desc">The token activation x feeds both routing and prepare. The gate scores the experts and the router selects A and B with weights 0.75 and 0.25. Prepare dispatches x to Expert A on GPU 0 and Expert B on GPU 1. Inside FusedMoEKernel, the experts compute their outputs and finalize returns their weighted sum for the token.</desc>
+  <defs>
+    <marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="10" refY="6.5" orient="auto">
+      <path d="M0 0 L13 6.5 L0 13 Z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="700" rx="20" fill="#f8fafc"/>
+  <rect x="34" y="284" width="1132" height="283" rx="18" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="8 6"/>
+
+  <g fill="none" stroke="#475569" stroke-width="3" stroke-linejoin="round">
+    <path d="M330 151 H423" marker-end="url(#arrow)"/>
+    <path d="M135 203 V319" marker-end="url(#arrow)"/>
+    <path d="M600 203 V267 H270 V319" marker-end="url(#arrow)"/>
+    <path d="M330 435 H385 V409 H433" marker-end="url(#arrow)"/>
+    <path d="M385 435 V501 H433" marker-end="url(#arrow)"/>
+    <path d="M760 409 H819 V452 H863" marker-end="url(#arrow)"/>
+    <path d="M760 501 H819 V452"/>
+    <path d="M1008 542 V605" marker-end="url(#arrow)"/>
+  </g>
+
+  <g font-family="DejaVu Sans, sans-serif">
+    <text x="55" y="60" font-size="34" font-weight="700" fill="#0f172a">One token through modular MoE</text>
+
+    <rect x="55" y="100" width="275" height="103" rx="14" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2"/>
+    <text x="192" y="142" text-anchor="middle" font-size="27" font-weight="700" fill="#0f172a">Token activation</text>
+    <text x="192" y="174" text-anchor="middle" font-size="20" fill="#334155">Input vector x</text>
+
+    <rect x="430" y="100" width="340" height="103" rx="14" fill="#e0e7ff" stroke="#818cf8" stroke-width="2"/>
+    <text x="600" y="142" text-anchor="middle" font-size="27" font-weight="700" fill="#312e81">Gate and router</text>
+    <text x="600" y="174" text-anchor="middle" font-size="20" fill="#3730a3">Score experts and pick two</text>
+    <text x="292" y="228" font-size="20" fill="#312e81">Top-k IDs and weights</text>
+    <text x="292" y="253" font-size="20" font-weight="700" fill="#312e81">A: 0.75 · B: 0.25</text>
+
+    <text x="1140" y="312" text-anchor="end" font-size="21" font-weight="700" fill="#475569">FusedMoEKernel</text>
+
+    <rect x="55" y="326" width="275" height="216" rx="14" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+    <text x="192" y="378" text-anchor="middle" font-size="29" font-weight="700" fill="#0c4a6e">Prepare</text>
+    <text x="192" y="422" text-anchor="middle" font-size="20" fill="#0c4a6e">Send x to each expert</text>
+    <text x="192" y="461" text-anchor="middle" font-size="20" fill="#0c4a6e">Quantize if needed</text>
+
+    <text x="600" y="360" text-anchor="middle" font-size="28" font-weight="700" fill="#9a3412">Experts</text>
+    <rect x="440" y="377" width="320" height="64" rx="12" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+    <text x="461" y="404" font-size="22" font-weight="700" fill="#9a3412">Expert A</text>
+    <text x="461" y="428" font-size="18" fill="#9a3412">GPU 0</text>
+    <text x="738" y="417" text-anchor="end" font-size="21" fill="#9a3412">Output y<tspan baseline-shift="sub" font-size="15">A</tspan></text>
+    <rect x="440" y="469" width="320" height="64" rx="12" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+    <text x="461" y="496" font-size="22" font-weight="700" fill="#9a3412">Expert B</text>
+    <text x="461" y="520" font-size="18" fill="#9a3412">GPU 1</text>
+    <text x="738" y="509" text-anchor="end" font-size="21" fill="#9a3412">Output y<tspan baseline-shift="sub" font-size="15">B</tspan></text>
+
+    <rect x="870" y="326" width="275" height="216" rx="14" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+    <text x="1008" y="378" text-anchor="middle" font-size="29" font-weight="700" fill="#0c4a6e">Finalize</text>
+    <text x="1008" y="422" text-anchor="middle" font-size="20" fill="#0c4a6e">Combine outputs</text>
+    <text x="1008" y="471" text-anchor="middle" font-size="20" font-weight="700" fill="#0c4a6e">0.75 × y<tspan baseline-shift="sub" font-size="14">A</tspan> + 0.25 × y<tspan baseline-shift="sub" font-size="14">B</tspan></text>
+
+    <rect x="870" y="612" width="275" height="60" rx="14" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2"/>
+    <text x="1008" y="650" text-anchor="middle" font-size="24" font-weight="700" fill="#0f172a">Routed output</text>
+  </g>
+</svg>
