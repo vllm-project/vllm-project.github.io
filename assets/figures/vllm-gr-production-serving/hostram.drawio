@@ -40,7 +40,7 @@
         <mxCell id="cVV621s2slkw3J3fsVFh-2" parent="1" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=#E7F2FA;strokeColor=#8CB5D0;strokeWidth=1.6;fontFamily=Helvetica;fontSize=21;fontStyle=1;fontColor=#162F45;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;" value="" vertex="1">
           <mxGeometry height="452" width="124" x="265" y="-77" as="geometry" />
         </mxCell>
-        <mxCell id="cVV621s2slkw3J3fsVFh-3" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=10;" value="&lt;span style=&quot;color: rgb(22, 47, 69); font-size: 19px; font-weight: 700;&quot;&gt;Host Cache Manger&amp;nbsp;&lt;/span&gt;" vertex="1">
+        <mxCell id="cVV621s2slkw3J3fsVFh-3" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=10;" value="&lt;span style=&quot;color: rgb(22, 47, 69); font-size: 19px; font-weight: 700;&quot;&gt;Host Cache Manager&amp;nbsp;&lt;/span&gt;" vertex="1">
           <mxGeometry height="66" width="147" x="253.5" y="21" as="geometry" />
         </mxCell>
         <mxCell id="cVV621s2slkw3J3fsVFh-4" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=10;" value="&lt;span style=&quot;color: rgb(22, 47, 69); font-size: 19px; font-weight: 700;&quot;&gt;Prefix Index&lt;/span&gt;" vertex="1">
@@ -120,7 +120,7 @@
         <mxCell id="cVV621s2slkw3J3fsVFh-2" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#EEF4F8;strokeColor=#A4BAC8;strokeWidth=1.5;fontSize=19;fontColor=#17364F;fontStyle=1;fontFamily=Helvetica;align=center;verticalAlign=middle;" value="" vertex="1">
           <mxGeometry height="482" width="187" x="713" y="30" as="geometry" />
         </mxCell>
-        <mxCell id="cVV621s2slkw3J3fsVFh-3" parent="1" style="text;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;align=center;verticalAlign=middle;fontFamily=Helvetica;fontColor=#244158;fontSize=20;fontStyle=1;" value="&lt;span style=&quot;color: rgb(22, 47, 69); font-size: 19px; font-weight: 700;&quot;&gt;Host Cache Manger (LRU)&amp;nbsp;&lt;/span&gt;" vertex="1">
+        <mxCell id="cVV621s2slkw3J3fsVFh-3" parent="1" style="text;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;align=center;verticalAlign=middle;fontFamily=Helvetica;fontColor=#244158;fontSize=20;fontStyle=1;" value="&lt;span style=&quot;color: rgb(22, 47, 69); font-size: 19px; font-weight: 700;&quot;&gt;Host Cache Manager (LRU)&amp;nbsp;&lt;/span&gt;" vertex="1">
           <mxGeometry height="60" width="179" x="721" y="138" as="geometry" />
         </mxCell>
         <mxCell id="cVV621s2slkw3J3fsVFh-4" parent="1" style="text;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;align=center;verticalAlign=middle;fontFamily=Helvetica;fontColor=#244158;fontSize=16;fontStyle=0;" value="&lt;span style=&quot;color: rgb(22, 47, 69); font-size: 19px; font-weight: 700;&quot;&gt;Prefix Index&lt;/span&gt;" vertex="1">
@@ -159,7 +159,7 @@
         <mxCell id="y7Rbs9tyF9-_iFDGpoxc-29" parent="1" style="text;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;align=center;verticalAlign=middle;fontFamily=Helvetica;fontColor=#216F74;fontSize=15;fontStyle=0;" value="layered async H2D" vertex="1">
           <mxGeometry height="27" width="192" x="45" y="393" as="geometry" />
         </mxCell>
-        <mxCell id="0Ru6BP6TYgwBnFri-axP-1" parent="1" style="text;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;align=center;verticalAlign=middle;fontFamily=Helvetica;fontColor=#725387;fontSize=15;fontStyle=0;" value="Handle D2H in backward thread" vertex="1">
+        <mxCell id="0Ru6BP6TYgwBnFri-axP-1" parent="1" style="text;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;align=center;verticalAlign=middle;fontFamily=Helvetica;fontColor=#725387;fontSize=15;fontStyle=0;" value="Handle D2H in background thread" vertex="1">
           <mxGeometry height="27" width="221" x="345" y="400" as="geometry" />
         </mxCell>
       </root>
