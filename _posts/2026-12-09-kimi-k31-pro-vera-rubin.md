@@ -1,7 +1,7 @@
 ---
 layout: post
 title: "Optimizing Kimi K3.1 Pro on NVIDIA Vera Rubin: Up to 8× the Throughput of GB300"
-author: "NVIDIA and vLLM Team"
+author: "NVIDIA, Inferact, and the vLLM Team"
 summary: "vLLM with Dynamo on NVIDIA Vera Rubin NVL72 serves Kimi K3.1 Pro at up to 8x the per-GPU throughput of GB300 NVL72, using per-phase parallelism with DWDP, data-parallel load balancing, an HBM KV pool, and Rubin-specific kernels."
 image: /assets/figures/2026-12-09-kimi-k31-pro-vera-rubin/hero.png
 social_image: /assets/figures/2026-12-09-kimi-k31-pro-vera-rubin/hero.png
