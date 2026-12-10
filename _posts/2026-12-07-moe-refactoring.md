@@ -91,12 +91,6 @@ One prepare/finalize adapter can serve several compatible experts kernels,
 and one experts kernel can work with multiple adapters. Local execution also
 uses a prepare/finalize adapter.
 
-With the opt-in expanded DeepEP v2 layout, dispatch groups and aligns rows
-by expert within a two-dimensional `PaddedStandard` buffer. Supported
-DeepGEMM kernels for FP8 or FP4 weights can read that buffer directly,
-skipping separate input permutation and output unpermutation steps.
-[Expanded DeepEP v2 support][expanded-layout]
-
 ### Kernels that route internally
 
 vLLM calls these *monolithic* kernels. They typically receive router logits
