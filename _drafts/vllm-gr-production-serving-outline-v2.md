@@ -39,6 +39,16 @@ For each design, start with the production constraint, explain how the stack han
 
 ### 3.2 Caching Across the Serving Stack
 
+**Bounded consistent hashing.** A user’s next request often extends the same interaction history by just a few tokens. Routing it back to the same replica lets the model reuse the cached prefix and compute only the new suffix. We use consistent hashing on the user ID to preserve that locality.
+
+A fixed mapping also creates a bottleneck. One replica may receive more traffic or take longer to process its requests. Its queue can grow while other replicas still have capacity. Under a tail-latency target, that hot replica can limit how much traffic the service as a whole can sustain. Our proxy handles this with a second routing decision:
+
+1. **Choose a primary.** Hash the user ID onto the ring. Under normal load, send the request to its primary replica.
+2. **Detect a hotspot.** Track in-flight requests per replica. The overload threshold follows the average across replicas, with a floor at low traffic. The further the primary exceeds that threshold, the more likely the proxy is to attempt spillover.
+3. **Bound spillover.** Each attempt requires a token. With a 10% budget, 1,000 incoming requests per second replenish 100 tokens per second. Once it obtains a token, the proxy scans a limited number of entries along the ring and sends the request to the first available replica within the load threshold. If no token or eligible replica is available, the primary serves the request.
+
+![The proxy obtains a spillover token, skips an overloaded replica on the hash ring, and dispatches one RPC to an eligible replica.](/assets/figures/vllm-gr-production-serving/bounded-consistent-hashing.png)
+
 - Start at the Batcher's result cache. A hit returns the full candidate list and bypasses batching and inference. On a miss, the selected vLLM-GR worker checks its local GPU prefix KV cache first.
 - Show how the serving preview checks shared host RAM for additional matching prefix blocks and restores them to GPU memory. A worker can reuse a prefix from a request previously handled by another GPU on the same host. The worker computes the remaining prompt tokens and runs beam search.
 - Report result-cache hits as a share of requests and prefix-cache hits as a share of prompt tokens. Specify the denominator for each GPU and host KV metric.

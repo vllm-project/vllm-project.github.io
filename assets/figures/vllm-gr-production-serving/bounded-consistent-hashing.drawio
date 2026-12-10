@@ -1,0 +1,111 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram id="routing" name="Bounded consistent hashing">
+    <mxGraphModel page="1" pageWidth="1200" pageHeight="730" grid="1" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" vertex="1" value="Bounded consistent hashing" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=none;strokeColor=none;strokeWidth=1.6;fontFamily=Helvetica;fontSize=34;fontStyle=1;fontColor=#162F45;align=left;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="35" y="17" width="1100" height="50" />
+        </mxCell>
+        <mxCell id="subtitle" parent="1" vertex="1" value="One request during a hotspot. The example overload threshold is 30 in-flight requests." style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=none;strokeColor=none;strokeWidth=1.6;fontFamily=Helvetica;fontSize=20;fontStyle=0;fontColor=#475E70;align=left;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="36" y="77" width="1100" height="38" />
+        </mxCell>
+        <mxCell id="proxy" parent="1" vertex="1" value="" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=#F1F6FA;strokeColor=#A9C3D6;strokeWidth=1.6;fontFamily=Helvetica;fontSize=17;fontStyle=0;fontColor=#162F45;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="35" y="160" width="345" height="352" />
+        </mxCell>
+        <mxCell id="proxytitle" parent="1" vertex="1" value="Routing proxy" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=none;strokeColor=none;strokeWidth=1.6;fontFamily=Helvetica;fontSize=26;fontStyle=1;fontColor=#162F45;align=left;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="55" y="179" width="302" height="40" />
+        </mxCell>
+        <mxCell id="hash" parent="1" vertex="1" value="Hash the user ID" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=#FFFFFF;strokeColor=#ADC3D3;strokeWidth=1.6;fontFamily=Helvetica;fontSize=18;fontStyle=1;fontColor=#162F45;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="55" y="238" width="302" height="54" />
+        </mxCell>
+        <mxCell id="trigger" parent="1" vertex="1" value="Primary is hot. This request&#10;is picked for spillover." style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=none;strokeColor=none;strokeWidth=1.6;fontFamily=Helvetica;fontSize=17;fontStyle=0;fontColor=#162F45;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="55" y="298" width="302" height="52" />
+        </mxCell>
+        <mxCell id="token" parent="1" vertex="1" value="" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=#FFF1C9;strokeColor=#DEB650;strokeWidth=1.6;fontFamily=Helvetica;fontSize=17;fontStyle=0;fontColor=#162F45;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="55" y="360" width="302" height="98" />
+        </mxCell>
+        <mxCell id="token-title" parent="1" vertex="1" value="Acquire a spillover token" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=none;strokeColor=none;strokeWidth=1.6;fontFamily=Helvetica;fontSize=18;fontStyle=1;fontColor=#6C5010;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="63" y="369" width="286" height="31" />
+        </mxCell>
+        <mxCell id="token-state" parent="1" vertex="1" value="Token granted → scan the ring" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=none;strokeColor=none;strokeWidth=1.6;fontFamily=Helvetica;fontSize=16;fontStyle=0;fontColor=#6C5010;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="63" y="408" width="286" height="29" />
+        </mxCell>
+        <mxCell id="ring" parent="1" vertex="1" value="" style="shape=ellipse;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=none;strokeColor=#D1DEE6;strokeWidth=1.6;fontFamily=Helvetica;fontSize=17;fontStyle=0;fontColor=#162F45;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;strokeWidth=3;">
+          <mxGeometry as="geometry" x="505" y="177" width="534" height="349" />
+        </mxCell>
+        <mxCell id="ringname" parent="1" vertex="1" value="Hash ring" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=none;strokeColor=none;strokeWidth=1.6;fontFamily=Helvetica;fontSize=22;fontStyle=1;fontColor=#162F45;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="680" y="302" width="190" height="35" />
+        </mxCell>
+        <mxCell id="ringsub" parent="1" vertex="1" value="Clockwise candidate scan" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=none;strokeColor=none;strokeWidth=1.6;fontFamily=Helvetica;fontSize=15;fontStyle=0;fontColor=#475E70;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="649" y="342" width="251" height="29" />
+        </mxCell>
+        <mxCell id="primary" parent="1" vertex="1" value="" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=#FBE8EB;strokeColor=#D79CAB;strokeWidth=1.6;fontFamily=Helvetica;fontSize=17;fontStyle=0;fontColor=#162F45;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="665" y="142" width="214" height="73" />
+        </mxCell>
+        <mxCell id="primaryt" parent="1" vertex="1" value="Primary replica" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=none;strokeColor=none;strokeWidth=1.6;fontFamily=Helvetica;fontSize=17;fontStyle=1;fontColor=#8B354C;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="669" y="148" width="206" height="29" />
+        </mxCell>
+        <mxCell id="primaryd" parent="1" vertex="1" value="60 in flight · hot" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=none;strokeColor=none;strokeWidth=1.6;fontFamily=Helvetica;fontSize=16;fontStyle=0;fontColor=#8B354C;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="669" y="180" width="206" height="26" />
+        </mxCell>
+        <mxCell id="hot" parent="1" vertex="1" value="" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=#FBE8EB;strokeColor=#D79CAB;strokeWidth=1.6;fontFamily=Helvetica;fontSize=17;fontStyle=0;fontColor=#162F45;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="912" y="397" width="214" height="73" />
+        </mxCell>
+        <mxCell id="hott" parent="1" vertex="1" value="Next replica" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=none;strokeColor=none;strokeWidth=1.6;fontFamily=Helvetica;fontSize=17;fontStyle=1;fontColor=#8B354C;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="916" y="403" width="206" height="29" />
+        </mxCell>
+        <mxCell id="hotd" parent="1" vertex="1" value="35 in flight · skip" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=none;strokeColor=none;strokeWidth=1.6;fontFamily=Helvetica;fontSize=16;fontStyle=0;fontColor=#8B354C;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="916" y="435" width="206" height="26" />
+        </mxCell>
+        <mxCell id="selected" parent="1" vertex="1" value="" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=#E1F2ED;strokeColor=#81B8A8;strokeWidth=1.6;fontFamily=Helvetica;fontSize=17;fontStyle=0;fontColor=#162F45;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="427" y="397" width="214" height="73" />
+        </mxCell>
+        <mxCell id="selectedt" parent="1" vertex="1" value="Selected replica" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=none;strokeColor=none;strokeWidth=1.6;fontFamily=Helvetica;fontSize=17;fontStyle=1;fontColor=#1F6556;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="431" y="403" width="206" height="29" />
+        </mxCell>
+        <mxCell id="selectedd" parent="1" vertex="1" value="18 in flight · eligible" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=none;strokeColor=none;strokeWidth=1.6;fontFamily=Helvetica;fontSize=16;fontStyle=0;fontColor=#1F6556;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="431" y="435" width="206" height="26" />
+        </mxCell>
+        <mxCell id="lookup" parent="1" edge="1" source="hash" target="primary" style="edgeStyle=none;rounded=1;arcSize=20;strokeWidth=2.4;strokeColor=#8196A6;dashed=1;dashPattern=5 4;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="454" y="265" />
+              <mxPoint x="454" y="178.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="lookuptext" parent="1" vertex="1" value="Primary mapping" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=none;strokeColor=none;strokeWidth=1.6;fontFamily=Helvetica;fontSize=15;fontStyle=0;fontColor=#475E70;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="465" y="146" width="194" height="29" />
+        </mxCell>
+        <mxCell id="scan1" parent="1" edge="1" source="primary" target="hot" style="edgeStyle=none;rounded=1;arcSize=20;strokeWidth=2.4;strokeColor=#356889;dashed=1;dashPattern=5 4;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0.58;entryY=0;exitPerimeter=0;entryPerimeter=0;curved=1;strokeWidth=3;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="1015" y="219" />
+              <mxPoint x="1052" y="312" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="scan2" parent="1" edge="1" source="hot" target="selected" style="edgeStyle=none;rounded=1;arcSize=20;strokeWidth=2.4;strokeColor=#356889;dashed=1;dashPattern=5 4;endArrow=block;endFill=1;exitX=0.35;exitY=1;entryX=0.65;entryY=1;exitPerimeter=0;entryPerimeter=0;curved=1;strokeWidth=3;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="867" y="532" />
+              <mxPoint x="696" y="552" />
+              <mxPoint x="604" y="522" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="send" parent="1" edge="1" source="proxy" target="selected" style="edgeStyle=none;rounded=1;arcSize=20;strokeWidth=2.4;strokeColor=#277969;dashed=0;dashPattern=5 4;endArrow=block;endFill=1;exitX=1;exitY=0.84;entryX=0;entryY=0.8;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="sendlabel" parent="1" vertex="1" value="Dispatch one RPC" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=none;strokeColor=none;strokeWidth=1.6;fontFamily=Helvetica;fontSize=16;fontStyle=1;fontColor=#277969;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="43" y="467" width="328" height="32" />
+        </mxCell>
+        <mxCell id="note" parent="1" vertex="1" value="The primary serves the request if spillover is not attempted, no token is available, or the scan finds no eligible replica." style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=#F6F8FA;strokeColor=#D1DEE6;strokeWidth=1.6;fontFamily=Helvetica;fontSize=17;fontStyle=0;fontColor=#162F45;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="35" y="583" width="1091" height="67" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
