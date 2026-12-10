@@ -47,7 +47,7 @@ A fixed mapping also creates a bottleneck. One replica may receive more traffic 
 2. **Detect a hotspot.** Track in-flight requests per replica. The overload threshold follows the average across replicas, with a floor at low traffic. The further the primary exceeds that threshold, the more likely the proxy is to attempt spillover.
 3. **Bound spillover.** Each attempt requires a token. With a 10% budget, 1,000 incoming requests per second replenish 100 tokens per second. Once it obtains a token, the proxy scans a limited number of entries along the ring and sends the request to the first available replica within the load threshold. If no token or eligible replica is available, the primary serves the request.
 
-![The proxy obtains a spillover token, skips an overloaded replica on the hash ring, and dispatches one RPC to an eligible replica.](/assets/figures/vllm-gr-production-serving/bounded-consistent-hashing.png)
+<p align="center"><a href="/assets/figures/vllm-gr-production-serving/hash.png"><img src="/assets/figures/vllm-gr-production-serving/hash.png" width="600" style="max-width: 100%; height: auto;" alt="The proxy maps a user to a hot primary replica and uses a spillover token to select an eligible replica on the hash ring."></a></p>
 
 - Start at the Batcher's result cache. A hit returns the full candidate list and bypasses batching and inference. On a miss, the selected vLLM-GR worker checks its local GPU prefix KV cache first.
 - Show how the serving preview checks shared host RAM for additional matching prefix blocks and restores them to GPU memory. A worker can reuse a prefix from a request previously handled by another GPU on the same host. The worker computes the remaining prompt tokens and runs beam search.
