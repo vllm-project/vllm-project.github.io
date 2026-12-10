@@ -3,7 +3,7 @@ layout: post
 title: "MixFusion in vLLM-Omni: Mixed-Resolution Batching for Diffusion Serving"
 author: "Yunyang Deng, Desen Sun, Yongxing Ren, Fuyin Wang"
 date: 2026-12-07 00:00:00 +0000
-last_modified_at: 2026-12-08
+last_modified_at: 2026-12-10
 summary: "MixFusion separates reusable mixed-resolution batching machinery from model adaptation in vLLM-Omni. We explain the shared abstractions and evaluate the current Qwen-Image integration."
 description: "MixFusion separates reusable mixed-resolution batching machinery from model adaptation in vLLM-Omni. We explain the shared abstractions and evaluate the current Qwen-Image integration."
 image: /assets/figures/mixfusion/overview.png
@@ -120,7 +120,7 @@ Another model in the same layout family can reuse these mechanics after declarin
 
 Ascend uses this shared scheduling and chunking path. At the tested revisions, its `FLASH_ATTN` backend [reports mask support but **does not advertise multi-document varlen support**](https://github.com/vllm-project/vllm-omni/blob/bb35947c6c629b495ed214e26d21544eaeec2761/vllm_omni/diffusion/attention/backends/flash_attn.py#L357). Its packed kernel contract cannot safely represent arbitrary independent samples, so MixFusion selects masked fixed-length attention groups.
 
-In our example, A forms a 4096-image-token attention group; B and C can share a 3072-token group, with their own positions and separate batch rows. Text is padded and masked within the group. Outside attention, all ten image-chunk rows still share execution. Thus the Ascend path can consolidate image-stream work without claiming a single varlen attention call. This separation of layout policy from backend capability is part of the common abstraction.
+In our example, A forms a 4096-image-token attention group; B and C can share a 3072-token group, with their own positions and separate batch rows. Text is padded and masked within the group. Outside attention, all ten chunks still share token-wise work. When every image has equal length, the shared fallback keeps batch rows directly, caches the text mask and returns contiguous streams for model projections, avoiding per-document repacking in every layer.
 
 <a id="results"></a>
 
@@ -151,16 +151,16 @@ These results support size-dependent operator gains and fewer submission gaps. P
 
 ### Ascend NPU comparison
 
-We repeated the two workloads on **one Ascend 910B1**, using a clean `bb35947` snapshot, eager BF16, TP=1 and sequential CFG=4. The installed stack uses PyTorch/torch-npu 2.10 and MindIE-SD 3.3.0. Both modes retain a four-image cap; eight alternating timing pairs follow two warmups per mode, with the same step boundary as above.
+On December 10, we retested on **one Ascend 910B1**, eager BF16, TP=1 and sequential CFG=4, with PyTorch/torch-npu 2.10 and MindIE-SD 3.3.0. The measured source is `bb35947` with merged [PR #11865](https://github.com/vllm-project/vllm-omni/pull/11865) (`57b4214`) backported, keeping the installed stack fixed. Each process uses two warmups per mode and eight alternating timing pairs, with the same four-image cap and timing boundary as above.
 
-| Four-image workload | Ordinary → MixFusion step time | Elapsed-time change |
+| Four-image workload | Ordinary → fixed MixFusion step time | Elapsed-time change |
 | --- | --- | --- |
-| Mixed sizes, as above | 2652.2 → 2502.2 ms | **−5.7%** |
-| Four 768² images | 1608.9 → 2046.7 ms | **+27.2%** |
+| Mixed sizes, as above | 2635.0 → 2483.4 ms | **−5.8%** |
+| Four 768² images | 1607.2 → 1608.9 ms | **+0.1%** |
 
-The mixed workload benefits on the masked attention route. The homogeneous regression repeats in a fresh process (**1609.9 → 2066.7 ms**, twelve pairs) and is under investigation. Mixed-case peak allocated memory rises from 52.93 to 53.58 GiB. Different software and backend paths make this a separate measurement, not an H200-versus-Ascend comparison.
+Mixed batches remain faster; equal-size batches now run close to ordinary batching. The original fallback made same-size traffic 27–28% slower by rebuilding per-document layouts in every attention block. Keeping batch rows directly reduces its MixFusion step from **2050.5 to 1608.9 ms** (**−21.5%**) in this rerun. Software/backend differences keep these results separate from the H200 measurements.
 
-Both modes also complete 20 denoising steps from identical starting states for all eight images. PSNR minimum/median is **29.14/35.93 dB** for mixed sizes and **25.46/33.74 dB** for homogeneous sizes. This small numerical comparison does not establish visual acceptability. The [Ascend data package](/assets/figures/mixfusion/ascend-measurements.zip) includes individual observations, environment and protocol; [scripts and paired images](https://github.com/Bounty-hunter/vllm-project.github.io/tree/358b12c16de2c386e101b53675f0bc5fddbc61c3/experiments/2026-12-08-ascend) are archived separately.
+Both modes complete 20-step trajectories for all eight images in each process. The fixed and baseline snapshots produce identical final latent tensor payloads, per-step error records and PNGs. Existing MixFusion-versus-ordinary differences remain; visual-quality evaluation stays open. The [Ascend data package](/assets/figures/mixfusion/ascend-measurements.zip) preserves original and follow-up observations; [scripts, source hashes and paired images](https://github.com/Bounty-hunter/vllm-project.github.io/tree/92356282e628b7b56fb4371019c9325610d04e0e/experiments/2026-12-10-ascend-fix) document the fix verification.
 
 ### Faster steps do not guarantee faster requests
 
@@ -219,7 +219,7 @@ vllm serve Qwen/Qwen-Image --omni --port 8091 \
   --mixfusion-min-chunk-tokens 256 --mixfusion-max-chunks 128
 ```
 
-The switch enables step execution automatically. To compare ordinary batching, use `--no-enable-mixfusion --step-execution` with the same cap, concurrency and traffic. On Ascend, the shared layer selects the available attention route; a backend name alone does not imply multi-document varlen execution.
+The switch enables step execution automatically. To compare ordinary batching, use `--no-enable-mixfusion --step-execution` with the same cap, concurrency and traffic. For the fixed equal-size fallback, use a build containing [PR #11865](https://github.com/vllm-project/vllm-omni/pull/11865).
 
 The current adaptation covers Qwen-Image text-to-image. Editing/reference inputs retain ordinary execution. Sequence parallelism, CFG parallelism and conflicting hooks prevent packed execution; sequential CFG is supported. Service-level MixFusion conflicts with scheduler-paged diffusion KV. See the pinned [compatibility guide](https://github.com/vllm-project/vllm-omni/blob/f56cd7103dfbded4c39e1ffb5404b484fed376fa/docs/user_guide/feature_compatibility.md#mixfusion-mixed-resolution-step-batching) before combining features.
 
