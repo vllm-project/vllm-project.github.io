@@ -67,6 +67,12 @@ In the example below, page A is already in HBM and pages B and C are in shared R
 
 <p align="center"><a href="/assets/figures/vllm-gr-production-serving/scheduler-host-kv-restore.png"><img src="/assets/figures/vllm-gr-production-serving/scheduler-host-kv-restore.png" width="680" style="max-width: 100%; height: auto;" alt="Page A hits in local HBM. Pages B and C are restored from shared RAM layer by layer while attention runs on the new suffix."></a></p>
 
+#### Serving stability
+
+Caching results and reusing prefix KV increase throughput, but they also make online capacity sensitive to cache hit rates. After an unexpected replica restart, the same incoming traffic can require many more GPU computations: fewer requests hit the result cache, and more prompt tokens need prefill. Queues can grow even if the request rate stays flat.
+
+We handle that pressure at two points. The Batcher bounds queue depth and wait time so admitted requests can complete and repopulate the caches. If the Batcher reports overload or the RPC fails, the proxy can return precomputed nearline candidates when available. It rate-limits those lookups so that a spike in online failures does not overwhelm the nearline store while replicas recover.
+
 ### 3.3 Efficient Batching and Overload Protection
 
 - Follow a result-cache miss into the Batcher. Describe how partial deserialization lets the Batcher read the SID fields it needs directly from the Thrift payload. Explain what triggers dispatch, how an available worker picks up the batch, and how results are returned to individual callers.
