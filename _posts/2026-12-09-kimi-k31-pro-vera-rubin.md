@@ -21,12 +21,12 @@ On [SemiAnalysis AgentX](https://inferencex.semianalysis.com/infx/inference/kimi
 
 This post walks through the optimizations behind these results:
 
-- **The right parallelism for each phase.** Prefill and decode each get their own layout, which changes with load. Prefill uses TP8 + DCP8 for low latency and DEP with dense Distributed Weight Data Parallelism (DWDP) for high throughput, which lets DEP fit on 8 GPUs and frees memory for KV. Decode uses TP16 + DCP16 at low concurrency and hybrid DP8 × (TP4 + DCP4) with wide EP at high concurrency.
+- **The right parallelism for each phase.** Prefill and decode each get their own layout, which changes with load. Prefill uses TP8 + DCP8 for low latency and DEP with Distributed Weight Data Parallelism (DWDP) for the dense weights at high throughput, which lets DEP fit on 8 GPUs and frees memory for KV. Decode uses TP16 + DCP16 at low concurrency and hybrid DP8 × (TP4 + DCP4) with wide EP at high concurrency.
 - **Balanced ranks and more KV capacity.** A data-parallel load balancer (DPLB), with context-aware routing in the NVIDIA Dynamo router and a per-step time budget in the vLLM scheduler, keeps the lockstep DEP prefill ranks evenly loaded. DWDP and the HBM KV pool work in synergy: DWDP frees 58 GiB of HBM per prefill GPU, and the pool turns it, plus decode headroom, into a global Mooncake KV store shared with host DRAM. Together they add 2,752 GiB (+15%) and keep the prefix-cache hit rate at 95.5% at max throughput.
 - **Kernels near the speed of light.** A latency-specialized decode path rebuilt for NVIDIA Rubin makes the batch-1 decode step 1.57× faster, and Rubin-local MegaMoE and a persistent KDA decode kernel make the high-batch MoE layer up to 2.8× and KDA decode 3.8× faster.
 
 <p align="center">
-  <img src="/assets/figures/2026-12-09-kimi-k31-pro-vera-rubin/figure-1.png?v=3" alt="SemiAnalysis InferenceX: Kimi K3.1 Pro throughput per GPU vs P90 interactivity, Vera Rubin NVL72 vs GB300 NVL72" width="100%">
+  <img src="/assets/figures/2026-12-09-kimi-k31-pro-vera-rubin/figure-1.png?v=3" alt="SemiAnalysis InferenceX: Kimi K3.1 Pro throughput per GPU vs. P90 interactivity, Vera Rubin NVL72 vs. GB300 NVL72" width="100%">
   <br>
   <em>Figure 1. SemiAnalysis InferenceX, total tokens/s per GPU vs. P90 interactivity, NVIDIA Vera Rubin NVL72 vs. GB300 NVL72, both on Dynamo vLLM.</em>
 </p>
@@ -64,12 +64,12 @@ At low concurrency, only a few prompts arrive at a time, so prefill throughput i
 
 ### Decode
 
-The best decode layout depends on load. Figure 3 shows decode step time for each layout as requests per GPU grow: TP16 + DCP16 is fastest below about 1.5 requests per GPU, and hybrid DP × (TP4 + DCP4) with wide EP above it.
+The best decode layout depends on load. Figure 3 shows decode step time for each layout as requests per GPU grow: TP16 + DCP16 is fastest below about 1.5 requests per GPU, and hybrid DP8 × (TP4 + DCP4) with wide EP above it.
 
 <iframe class="vllm-embed" src="/assets/interactive_pages/k31r-figure-3.html?v=2" title="Decode step time by layout and load (7 draft tokens, 78K context, VR200)" style="display: block; width: 100%; height: 557px; border: 0; overflow: hidden;" loading="lazy" scrolling="no"></iframe>
 
 - **Below 1.5 requests per GPU: TP16 + DCP16.** TP splits the matrix operations, and DCP splits each request's cached context by position, so each GPU reads only 1/16 of the weights and context per step. At 1/4 request per GPU or less, it is 2–3.5× faster than the DP layouts.
-- **Above 1.5 requests per GPU: hybrid DP8 × (TP4 + DCP4) with EP32.** DP assigns requests to groups of four GPUs. Within a group, TP4 and DCP4 split the dense work and each request's context, and the MoE layers route tokens across the whole decode engine. The DP layouts stay flat at 13–16 ms up to 4 requests per GPU, because lockstep ranks read all their experts no matter how many rows they hold. EP32 reads half the expert bytes of EP16 (44.6 vs 89.1 GiB per GPU), so it is 2 ms faster from 2 to 16 requests per GPU and fits 36 requests per GPU instead of 26.
+- **Above 1.5 requests per GPU: hybrid DP8 × (TP4 + DCP4) with EP32.** DP assigns requests to groups of four GPUs. Within a group, TP4 and DCP4 split the dense work and each request's context, and the MoE layers route tokens across the whole decode engine. The DP layouts stay flat at 13–16 ms up to 4 requests per GPU, because lockstep ranks read all their experts no matter how many rows they hold. EP32 reads half the expert bytes of EP16 (44.6 vs. 89.1 GiB per GPU), so it is 2 ms faster from 2 to 16 requests per GPU and fits 36 requests per GPU instead of 26.
 - **Why not pure DEP.** DEP16 and DEP32 run within 1–2 ms of the hybrids, but every GPU keeps a full copy of the 68 GiB of non-expert weights. The hybrid shares them across 4 GPUs, which leaves 51 GiB more KV per GPU, reads 4× fewer dense bytes per step, and cuts the lockstep ranks per engine from 32 to 8.
 
 ## Engine: balanced ranks and more KV capacity
@@ -86,7 +86,7 @@ Data-parallel prefill ranks step in lockstep, so each step lasts as long as its 
 
 At the max-throughput point, the binding limit is KV store capacity, not compute. Agentic sessions sit idle between turns, and each one's context, often over 100K tokens, has to stay cached through the gap for the next turn to hit the prefix cache. The more sessions run at once, the more context must stay cached. Once it outgrows the store, contexts are evicted before their next turn, the hit rate drops, and every miss becomes a long-context re-prefill that takes prefill time away from new work. Past that point, adding concurrency lowers throughput instead of raising it.
 
-Cached context lives in one global Mooncake pool over the host DRAM of every tray, so any prefill rank can load any session's prefix over RDMA. Host DRAM per tray is fixed, but the GPUs leave HBM unused: DEP16 + DWDP16 leaves the most prefill HBM free (Figure 2), and decode keeps headroom beyond the KV its running requests need. We extend [the HBM KV pool for MiniMax M3.1 Flash](https://juntian777.github.io/optimize-vllm/m31f-hbm-pool/) to K3.1 Pro: each prefill and decode GPU gives the HBM it does not need for serving to Mooncake as an HBM slice, which joins the same global pool as host DRAM. At C2176 the slices add 2,752 GiB (42 GiB per prefill GPU, 44 GiB per decode GPU), 15% on top of 17,824 GiB of host DRAM, and the measured hour holds the prefix-cache hit rate at 95.5%.
+Cached context lives in one global Mooncake pool over the host DRAM of every tray, so any prefill rank can load any session's prefix over RDMA. Host DRAM per tray is fixed, but the GPUs leave HBM unused: DEP16 + DWDP16 leaves the most prefill HBM free (Figure 2), and decode keeps headroom beyond the KV its running requests need. We extend [the HBM KV pool from our MiniMax M3.1 Flash work](https://juntian777.github.io/optimize-vllm/m31f-hbm-pool/) to K3.1 Pro: each prefill and decode GPU gives the HBM it does not need for serving to Mooncake as an HBM slice, which joins the same global pool as host DRAM. At C2176 the slices add 2,752 GiB (42 GiB per prefill GPU, 44 GiB per decode GPU), 15% on top of 17,824 GiB of host DRAM, and the measured hour holds the prefix-cache hit rate at 95.5%.
 
 ## Kernels near the speed of light
 
@@ -96,7 +96,7 @@ At low batch, a decode step is a long chain of short kernels and cross-GPU syncs
 
 We start from vLLM's existing specialized decode backend, which runs each step as one CUDA graph of PDL-chained CuTe DSL kernels with cross-GPU communication inside the kernels. Our kernel changes on top of it make the decode step **1.57× faster at batch 1** and **3.2× faster at batch 10** (Figure 4).
 
-<iframe class="vllm-embed" src="/assets/interactive_pages/k31r-figure-4.html?v=2" title="Full decode step, baseline vs optimized, TP16 + DCP16 with 7 draft tokens" style="display: block; width: 100%; height: 562px; border: 0; overflow: hidden;" loading="lazy" scrolling="no"></iframe>
+<iframe class="vllm-embed" src="/assets/interactive_pages/k31r-figure-4.html?v=2" title="Full decode step, baseline vs. optimized, TP16 + DCP16 with 7 draft tokens" style="display: block; width: 100%; height: 562px; border: 0; overflow: hidden;" loading="lazy" scrolling="no"></iframe>
 
 <details>
 <summary>What we changed to speed up the low-latency decode step</summary>
@@ -113,7 +113,7 @@ We start from vLLM's existing specialized decode backend, which runs each step a
 
 At high batch, the MoE layer runs 1.8× faster than the baseline at EP16 and 2.8× faster at EP32, and KDA decode runs 3.8× faster (Figure 5).
 
-<iframe class="vllm-embed" src="/assets/interactive_pages/k31r-figure-5.html?v=2" title="Time per layer of the high-batch decode kernels, baseline vs optimized (µs, lower is better)" style="display: block; width: 100%; height: 537px; border: 0; overflow: hidden;" loading="lazy" scrolling="no"></iframe>
+<iframe class="vllm-embed" src="/assets/interactive_pages/k31r-figure-5.html?v=2" title="Time per layer of the high-batch decode kernels, baseline vs. optimized (µs, lower is better)" style="display: block; width: 100%; height: 537px; border: 0; overflow: hidden;" loading="lazy" scrolling="no"></iframe>
 
 <details>
 <summary>How the MoE and KDA decode kernels got faster</summary>
@@ -126,7 +126,7 @@ At high batch, the MoE layer runs 1.8× faster than the baseline at EP16 and 2.8
 
 ## Acknowledgments
 
-This work was led by Wei Zhao from NVIDIA and the Inferact team. We thank Moonshot AI for open-sourcing Kimi K3.1 Pro, NVIDIA for access to Vera Rubin NVL72 systems and for engineering support across Dynamo and the Rubin kernels, and SemiAnalysis for the AgentX benchmark and the InferenceX results.
+This work was led by Wei Zhao from NVIDIA, together with the Inferact team. We thank Moonshot AI for open-sourcing Kimi K3.1 Pro, NVIDIA for access to Vera Rubin NVL72 systems and for engineering support across Dynamo and the Rubin kernels, and SemiAnalysis for the AgentX benchmark and the InferenceX results.
 
 <script>
 // The interactive figures post their content height ("vllm-embed-resize"); size each iframe to fit.
