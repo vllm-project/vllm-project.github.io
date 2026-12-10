@@ -1,0 +1,125 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram id="scheduler-prefix" name="Prefix lookup and restore">
+    <mxGraphModel page="1" pageWidth="1400" pageHeight="570" grid="1" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" vertex="1" value="Prefix lookup and layer-wise restore" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=none;strokeColor=none;strokeWidth=1.6;fontFamily=Helvetica;fontSize=33;fontStyle=1;fontColor=#19384F;align=left;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="20" y="12" width="1100" height="49" />
+        </mxCell>
+        <mxCell id="area" parent="1" vertex="1" value="" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=#F8FBFD;strokeColor=#A8C3D5;strokeWidth=1.6;fontFamily=Helvetica;fontSize=17;fontStyle=0;fontColor=#162F45;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="21" y="80" width="1060" height="509" />
+        </mxCell>
+        <mxCell id="sh" parent="1" vertex="1" value="vLLM-GR  /  one prefill pass" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=none;strokeColor=none;strokeWidth=1.6;fontFamily=Helvetica;fontSize=22;fontStyle=1;fontColor=#19384F;align=left;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="41" y="92" width="980" height="40" />
+        </mxCell>
+        <mxCell id="lbl0" parent="1" vertex="1" value="1   Check local HBM" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=none;strokeColor=none;strokeWidth=1.6;fontFamily=Helvetica;fontSize=18;fontStyle=1;fontColor=#19384F;align=left;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="41" y="153" width="228" height="47" />
+        </mxCell>
+        <mxCell id="p00" parent="1" vertex="1" value="A" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=#DFEEF8;strokeColor=#89B4CF;strokeWidth=1.6;fontFamily=Helvetica;fontSize=19;fontStyle=1;fontColor=#19384F;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="279" y="153" width="165" height="46" />
+        </mxCell>
+        <mxCell id="p01" parent="1" vertex="1" value="B" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=#FFFFFF;strokeColor=#BACBD6;strokeWidth=1.6;fontFamily=Helvetica;fontSize=19;fontStyle=1;fontColor=#19384F;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="454" y="153" width="165" height="46" />
+        </mxCell>
+        <mxCell id="p02" parent="1" vertex="1" value="C" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=#FFFFFF;strokeColor=#BACBD6;strokeWidth=1.6;fontFamily=Helvetica;fontSize=19;fontStyle=1;fontColor=#19384F;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="629" y="153" width="165" height="46" />
+        </mxCell>
+        <mxCell id="p03" parent="1" vertex="1" value="New suffix" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=#FFFFFF;strokeColor=#BACBD6;strokeWidth=1.6;fontFamily=Helvetica;fontSize=19;fontStyle=1;fontColor=#19384F;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="804" y="153" width="165" height="46" />
+        </mxCell>
+        <mxCell id="lbl1" parent="1" vertex="1" value="2   Check shared RAM" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=none;strokeColor=none;strokeWidth=1.6;fontFamily=Helvetica;fontSize=18;fontStyle=1;fontColor=#19384F;align=left;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="41" y="245" width="228" height="47" />
+        </mxCell>
+        <mxCell id="p10" parent="1" vertex="1" value="A" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=#DFEEF8;strokeColor=#89B4CF;strokeWidth=1.6;fontFamily=Helvetica;fontSize=19;fontStyle=1;fontColor=#19384F;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="279" y="245" width="165" height="46" />
+        </mxCell>
+        <mxCell id="p11" parent="1" vertex="1" value="B" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=#FFF2D1;strokeColor=#DAB665;strokeWidth=1.6;fontFamily=Helvetica;fontSize=19;fontStyle=1;fontColor=#19384F;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="454" y="245" width="165" height="46" />
+        </mxCell>
+        <mxCell id="p12" parent="1" vertex="1" value="C" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=#FFF2D1;strokeColor=#DAB665;strokeWidth=1.6;fontFamily=Helvetica;fontSize=19;fontStyle=1;fontColor=#19384F;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="629" y="245" width="165" height="46" />
+        </mxCell>
+        <mxCell id="p13" parent="1" vertex="1" value="New suffix" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=#FFFFFF;strokeColor=#BACBD6;strokeWidth=1.6;fontFamily=Helvetica;fontSize=19;fontStyle=1;fontColor=#19384F;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="804" y="245" width="165" height="46" />
+        </mxCell>
+        <mxCell id="local" parent="1" vertex="1" value="Local hit" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=none;strokeColor=none;strokeWidth=1.6;fontFamily=Helvetica;fontSize=16;fontStyle=1;fontColor=#406D88;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="280" y="205" width="162" height="30" />
+        </mxCell>
+        <mxCell id="lookup" parent="1" vertex="1" value="Look up the remaining prefix pages" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=none;strokeColor=none;strokeWidth=1.6;fontFamily=Helvetica;fontSize=16;fontStyle=0;fontColor=#19384F;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="466" y="206" width="495" height="28" />
+        </mxCell>
+        <mxCell id="next" parent="1" edge="1" source="p01" target="p11" style="edgeStyle=none;rounded=1;arcSize=20;strokeWidth=2.4;strokeColor=#809AA9;dashed=0;dashPattern=5 4;endArrow=block;endFill=1;exitX=0;exitY=0.99;entryX=0;entryY=0.01;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="keep" parent="1" vertex="1" value="Reuse in place" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=none;strokeColor=none;strokeWidth=1.6;fontFamily=Helvetica;fontSize=16;fontStyle=0;fontColor=#19384F;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="276" y="299" width="170" height="32" />
+        </mxCell>
+        <mxCell id="restore" parent="1" vertex="1" value="Restore B and C from SHM" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=none;strokeColor=none;strokeWidth=1.6;fontFamily=Helvetica;fontSize=16;fontStyle=1;fontColor=#816217;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="453" y="299" width="341" height="32" />
+        </mxCell>
+        <mxCell id="suffix" parent="1" vertex="1" value="Compute" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=none;strokeColor=none;strokeWidth=1.6;fontFamily=Helvetica;fontSize=16;fontStyle=0;fontColor=#19384F;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="802" y="299" width="166" height="32" />
+        </mxCell>
+        <mxCell id="plan" parent="1" vertex="1" value="SHM offsets → assigned HBM blocks" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=#FFF2D1;strokeColor=#DAB665;strokeWidth=1.6;fontFamily=Helvetica;fontSize=17;fontStyle=1;fontColor=#19384F;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="448" y="350" width="354" height="47" />
+        </mxCell>
+        <mxCell id="plan-edge" parent="1" edge="1" source="p12" target="plan" style="edgeStyle=none;rounded=1;arcSize=20;strokeWidth=2.4;strokeColor=#9A793B;dashed=0;dashPattern=5 4;endArrow=block;endFill=1;exitX=1;exitY=1;entryX=1;entryY=0;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="797" y="333" />
+              <mxPoint x="802" y="333" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="copy" parent="1" vertex="1" value="3   Async H2D" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=none;strokeColor=none;strokeWidth=1.6;fontFamily=Helvetica;fontSize=18;fontStyle=1;fontColor=#19384F;align=left;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="42" y="427" width="217" height="43" />
+        </mxCell>
+        <mxCell id="attention" parent="1" vertex="1" value="4   Suffix attention" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=none;strokeColor=none;strokeWidth=1.6;fontFamily=Helvetica;fontSize=18;fontStyle=1;fontColor=#19384F;align=left;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="42" y="509" width="217" height="43" />
+        </mxCell>
+        <mxCell id="copy0" parent="1" vertex="1" value="Copy layer 1" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=#DDF1EC;strokeColor=#81B8AD;strokeWidth=1.6;fontFamily=Helvetica;fontSize=17;fontStyle=1;fontColor=#19384F;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="279" y="427" width="170" height="43" />
+        </mxCell>
+        <mxCell id="att0" parent="1" vertex="1" value="Attention 1" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=#DFEEF8;strokeColor=#89B4CF;strokeWidth=1.6;fontFamily=Helvetica;fontSize=17;fontStyle=1;fontColor=#19384F;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="449" y="509" width="170" height="43" />
+        </mxCell>
+        <mxCell id="wait0" parent="1" edge="1" source="copy0" target="att0" style="edgeStyle=none;rounded=1;arcSize=20;strokeWidth=2.4;strokeColor=#26786B;dashed=0;dashPattern=5 4;endArrow=block;endFill=1;exitX=1;exitY=1;entryX=0;entryY=0;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="copy1" parent="1" vertex="1" value="Copy layer 2" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=#DDF1EC;strokeColor=#81B8AD;strokeWidth=1.6;fontFamily=Helvetica;fontSize=17;fontStyle=1;fontColor=#19384F;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="457" y="427" width="170" height="43" />
+        </mxCell>
+        <mxCell id="att1" parent="1" vertex="1" value="Attention 2" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=#DFEEF8;strokeColor=#89B4CF;strokeWidth=1.6;fontFamily=Helvetica;fontSize=17;fontStyle=1;fontColor=#19384F;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="627" y="509" width="170" height="43" />
+        </mxCell>
+        <mxCell id="wait1" parent="1" edge="1" source="copy1" target="att1" style="edgeStyle=none;rounded=1;arcSize=20;strokeWidth=2.4;strokeColor=#26786B;dashed=0;dashPattern=5 4;endArrow=block;endFill=1;exitX=1;exitY=1;entryX=0;entryY=0;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="copy2" parent="1" vertex="1" value="Copy layer 3" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=#DDF1EC;strokeColor=#81B8AD;strokeWidth=1.6;fontFamily=Helvetica;fontSize=17;fontStyle=1;fontColor=#19384F;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="635" y="427" width="170" height="43" />
+        </mxCell>
+        <mxCell id="att2" parent="1" vertex="1" value="Attention 3" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=#DFEEF8;strokeColor=#89B4CF;strokeWidth=1.6;fontFamily=Helvetica;fontSize=17;fontStyle=1;fontColor=#19384F;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="805" y="509" width="170" height="43" />
+        </mxCell>
+        <mxCell id="wait2" parent="1" edge="1" source="copy2" target="att2" style="edgeStyle=none;rounded=1;arcSize=20;strokeWidth=2.4;strokeColor=#26786B;dashed=0;dashPattern=5 4;endArrow=block;endFill=1;exitX=1;exitY=1;entryX=0;entryY=0;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="issue" parent="1" edge="1" source="plan" target="copy0" style="edgeStyle=none;rounded=1;arcSize=20;strokeWidth=2.4;strokeColor=#69838C;dashed=0;dashPattern=5 4;endArrow=block;endFill=1;exitX=0;exitY=0.5;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="364" y="373.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ready" parent="1" vertex="1" value="Layer KV ready" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=none;strokeColor=none;strokeWidth=1.6;fontFamily=Helvetica;fontSize=15;fontStyle=0;fontColor=#236E66;align=right;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="280" y="475" width="155" height="30" />
+        </mxCell>
+        <mxCell id="cap" parent="1" vertex="1" value="Prefill CUDA Graph replay preserves each layer’s ready-event wait." style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=none;strokeColor=none;strokeWidth=1.6;fontFamily=Helvetica;fontSize=15;fontStyle=0;fontColor=#19384F;align=left;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
+          <mxGeometry as="geometry" x="279" y="554" width="720" height="29" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
