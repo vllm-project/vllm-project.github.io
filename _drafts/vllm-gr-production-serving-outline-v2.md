@@ -39,7 +39,9 @@ For each design, start with the production constraint, explain how the stack han
 
 ### 3.2 Caching Across the Serving Stack
 
-**Bounded consistent hashing.** A user’s next request often extends the same interaction history by just a few tokens. Routing it back to the same replica lets the model reuse the cached prefix and compute only the new suffix. We use consistent hashing on the user ID to preserve that locality.
+#### Bounded consistent hashing
+
+A user’s next request often extends the same interaction history by just a few tokens. Routing it back to the same replica lets the model reuse the cached prefix and compute only the new suffix. We use consistent hashing on the user ID to preserve that locality.
 
 A fixed mapping also creates a bottleneck. One replica may receive more traffic or take longer to process its requests. Its queue can grow while other replicas still have capacity. Under a tail-latency target, that hot replica can limit how much traffic the service as a whole can sustain. Our proxy handles this with a second routing decision:
 
@@ -49,19 +51,21 @@ A fixed mapping also creates a bottleneck. One replica may receive more traffic 
 
 <p align="center"><a href="/assets/figures/vllm-gr-production-serving/hash.png"><img src="/assets/figures/vllm-gr-production-serving/hash.png" width="800" style="max-width: 100%; height: auto;" alt="The proxy maps a user to a hot primary replica and uses a spillover token to select an eligible replica on the hash ring."></a></p>
 
-**Sharing prefix KV across GPUs.** When a user’s behavior sequence and request context are unchanged, the Batcher can return cached candidates and scores for the current model and catalog versions. When the sequence changes, the model generates fresh candidates, but it can still reuse KV for the unchanged prefix.
+#### Sharing prefix KV across GPUs
+
+When a user’s behavior sequence and request context are unchanged, the Batcher can return cached candidates and scores for the current model and catalog versions. When the sequence changes, the model generates fresh candidates, but it can still reuse KV for the unchanged prefix.
 
 Pinning each user to one GPU would preserve cache locality, but each GPU would have fewer requests to choose from when forming a batch under the same latency budget. We route users to a replica and let its GPUs draw from a shared queue. A returning user may therefore land on a different GPU. The GPUs in this deployment have no NVLink interconnect, so our serving preview uses host RAM to share prefix KV across workers.
 
 Each GPU keeps hot prefix blocks in HBM. A shared host cache holds complete prefix pages written by workers on the same host. All workers map the same shared-memory segment. A background writer reserves space, copies KV from GPU memory, and commits the reservation once the copy completes. Another worker can then look up the prefix and use the returned offset to locate the page in its own mapping.
 
-<p align="center"><a href="/assets/figures/vllm-gr-production-serving/hostram.png"><img src="/assets/figures/vllm-gr-production-serving/hostram.png" width="800" style="max-width: 100%; height: auto;" alt="GPU workers map the same host memory. The cache manager supplies page offsets for reads and writes, and workers transfer KV directly between host memory and HBM."></a></p>
+<p align="center"><a href="/assets/figures/vllm-gr-production-serving/hostram.png"><img src="/assets/figures/vllm-gr-production-serving/hostram.png" width="680" style="max-width: 100%; height: auto;" alt="GPU workers map the same host memory. The cache manager supplies page offsets for reads and writes, and workers transfer KV directly between host memory and HBM."></a></p>
 
-**Restoring a prefix within one prefill pass.** An LLM serving scheduler can queue a KV restore in the background, serve other requests, and reschedule the waiting request once the transfer finishes. For real-time recommendation, that extra scheduling delay counts against the request’s latency budget. Our vLLM-GR scheduler first checks local HBM, then looks up additional contiguous prefix pages in host RAM. It maps their offsets to GPU blocks already assigned to this prefill.
+An LLM serving scheduler can queue a KV restore in the background, serve other requests, and reschedule the waiting request once the transfer finishes. For real-time recommendation, that extra scheduling delay counts against the request’s latency budget. Our vLLM-GR scheduler first checks local HBM, then looks up additional contiguous prefix pages in host RAM. It maps their offsets to GPU blocks already assigned to this prefill.
 
 In the example below, page A is already in HBM and pages B and C are in shared RAM. The worker copies KV for B and C one layer at a time on a dedicated CUDA stream. As soon as the first layer’s KV is ready, attention can run on the new suffix while later layers are still transferring. For supported prefill shapes, CUDA Graph replay preserves the same per-layer waits.
 
-<p align="center"><a href="/assets/figures/vllm-gr-production-serving/scheduler-host-kv-restore.png"><img src="/assets/figures/vllm-gr-production-serving/scheduler-host-kv-restore.png" width="800" style="max-width: 100%; height: auto;" alt="Page A hits in local HBM. Pages B and C are restored from shared RAM layer by layer while attention runs on the new suffix."></a></p>
+<p align="center"><a href="/assets/figures/vllm-gr-production-serving/scheduler-host-kv-restore.png"><img src="/assets/figures/vllm-gr-production-serving/scheduler-host-kv-restore.png" width="680" style="max-width: 100%; height: auto;" alt="Page A hits in local HBM. Pages B and C are restored from shared RAM layer by layer while attention runs on the new suffix."></a></p>
 
 ### 3.3 Efficient Batching and Overload Protection
 
