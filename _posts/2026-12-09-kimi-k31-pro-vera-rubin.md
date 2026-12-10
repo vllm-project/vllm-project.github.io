@@ -54,9 +54,7 @@ DWDP buys two things, shown in Figure 2:
 - **DEP fits on 8 GPUs.** Without DWDP, the smallest DEP prefill group that fits is 16 GPUs. With it, DEP8 fits, so prefill capacity can be added in steps of 8 GPUs to match the decode rate in P/D disaggregation. A smaller group also means fewer ranks in lockstep, and the router gets more independent prefill queues.
 - **More KV memory.** On DEP16, DWDP raises the KV cache per GPU from 71 to 129 GiB. The freed HBM also extends the global KV store beyond host DRAM (see the HBM KV pool section below).
 
-<iframe class="vllm-embed" src="/assets/interactive_pages/k31r-figure-2.html" title="HBM per prefill GPU by layout: weights, DWDP staging buffers, activations + workspace, KV cache" style="display: block; width: 100%; height: 491px; border: 0; overflow: hidden;" loading="lazy" scrolling="no"></iframe>
-
-*Figure 2. HBM per prefill GPU by layout: weights, DWDP staging buffers, activations + workspace, and KV cache.*
+<iframe class="vllm-embed" src="/assets/interactive_pages/k31r-figure-2.html?v=2" title="HBM per prefill GPU by layout: weights, DWDP staging buffers, activations + workspace, KV cache" style="display: block; width: 100%; height: 491px; border: 0; overflow: hidden;" loading="lazy" scrolling="no"></iframe>
 
 Which layout wins depends on load. At mid concurrency, two DEP8 + DWDP8 groups beat one DEP16 group, because less time goes to waiting for the slowest rank. At max throughput, many more sessions are active at once and each one's context has to stay cached between turns. KV capacity then binds, so DEP16 + DWDP16, with the most free HBM, wins.
 
@@ -68,9 +66,7 @@ At low concurrency, only a few prompts arrive at a time, so prefill throughput i
 
 The best decode layout depends on load. Figure 3 shows decode step time for each layout as requests per GPU grow: TP16 + DCP16 is fastest below about 1.5 requests per GPU, and hybrid DP × (TP4 + DCP4) with wide EP above it.
 
-<iframe class="vllm-embed" src="/assets/interactive_pages/k31r-figure-3.html" title="Decode step time by layout and load (7 draft tokens, 78K context, VR200)" style="display: block; width: 100%; height: 557px; border: 0; overflow: hidden;" loading="lazy" scrolling="no"></iframe>
-
-*Figure 3. Decode step time by layout and load (7 draft tokens, 78K context, VR200).*
+<iframe class="vllm-embed" src="/assets/interactive_pages/k31r-figure-3.html?v=2" title="Decode step time by layout and load (7 draft tokens, 78K context, VR200)" style="display: block; width: 100%; height: 557px; border: 0; overflow: hidden;" loading="lazy" scrolling="no"></iframe>
 
 - **Below 1.5 requests per GPU: TP16 + DCP16.** TP splits the matrix operations, and DCP splits each request's cached context by position, so each GPU reads only 1/16 of the weights and context per step. At 1/4 request per GPU or less, it is 2–3.5× faster than the DP layouts.
 - **Above 1.5 requests per GPU: hybrid DP8 × (TP4 + DCP4) with EP32.** DP assigns requests to groups of four GPUs. Within a group, TP4 and DCP4 split the dense work and each request's context, and the MoE layers route tokens across the whole decode engine. The DP layouts stay flat at 13–16 ms up to 4 requests per GPU, because lockstep ranks read all their experts no matter how many rows they hold. EP32 reads half the expert bytes of EP16 (44.6 vs 89.1 GiB per GPU), so it is 2 ms faster from 2 to 16 requests per GPU and fits 36 requests per GPU instead of 26.
@@ -100,9 +96,7 @@ At low batch, a decode step is a long chain of short kernels and cross-GPU syncs
 
 We start from vLLM's existing specialized decode backend, which runs each step as one CUDA graph of PDL-chained CuTe DSL kernels with cross-GPU communication inside the kernels. Our kernel changes on top of it make the decode step **1.57× faster at batch 1** and **3.2× faster at batch 10** (Figure 4).
 
-<iframe class="vllm-embed" src="/assets/interactive_pages/k31r-figure-4.html" title="Full decode step, baseline vs optimized, TP16 + DCP16 with 7 draft tokens" style="display: block; width: 100%; height: 562px; border: 0; overflow: hidden;" loading="lazy" scrolling="no"></iframe>
-
-*Figure 4. Full decode step, baseline vs optimized, TP16 + DCP16 with 7 draft tokens.*
+<iframe class="vllm-embed" src="/assets/interactive_pages/k31r-figure-4.html?v=2" title="Full decode step, baseline vs optimized, TP16 + DCP16 with 7 draft tokens" style="display: block; width: 100%; height: 562px; border: 0; overflow: hidden;" loading="lazy" scrolling="no"></iframe>
 
 <details>
 <summary>What we changed to speed up the low-latency decode step</summary>
@@ -119,9 +113,7 @@ We start from vLLM's existing specialized decode backend, which runs each step a
 
 At high batch, the MoE layer runs 1.8× faster than the baseline at EP16 and 2.8× faster at EP32, and KDA decode runs 3.8× faster (Figure 5).
 
-<iframe class="vllm-embed" src="/assets/interactive_pages/k31r-figure-5.html" title="Time per layer of the high-batch decode kernels, baseline vs optimized (µs, lower is better)" style="display: block; width: 100%; height: 537px; border: 0; overflow: hidden;" loading="lazy" scrolling="no"></iframe>
-
-*Figure 5. Time per layer of the high-batch decode kernels, baseline vs optimized (µs, lower is better).*
+<iframe class="vllm-embed" src="/assets/interactive_pages/k31r-figure-5.html?v=2" title="Time per layer of the high-batch decode kernels, baseline vs optimized (µs, lower is better)" style="display: block; width: 100%; height: 537px; border: 0; overflow: hidden;" loading="lazy" scrolling="no"></iframe>
 
 <details>
 <summary>How the MoE and KDA decode kernels got faster</summary>
