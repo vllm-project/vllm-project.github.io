@@ -42,7 +42,27 @@ LLM serving stacks often separate the API frontend from EngineCore to maximize t
 
 <p align="center"><a href="/assets/figures/vllm-gr-production-serving/serving-path.png"><img src="/assets/figures/vllm-gr-production-serving/serving-path.png" width="800" style="max-width: 100%; height: auto;" alt="HTTP/JSON deserializes tokens into a Python list, serializes, copies and deserializes the IPC payload, then copies list values into a tensor. Binary RPC uses a zero-copy NumPy input view, an in-process EngineCore call and array-based staging. Both paths transfer data to the GPU."></a></p>
 
-### 3.2 Caching Across the Serving Stack
+### 3.2 Efficient Batching and Overload Protection
+
+#### Efficient batching
+
+The request protocol separates batching metadata from the encoded sample payload. The Batcher deserializes only the metadata and transfers ownership of the payload buffers when forming a batch, avoiding an extra copy. Its own processing time was below 1 ms at P99, excluding queueing and inference.
+
+All GPU workers in a replica share one queue. A batch is ready when it reaches the target size or the oldest request reaches the flush threshold. The first available GPU’s sender takes the batch and waits for the result before taking another, keeping at most one batch in flight per engine.
+
+#### Overload protection
+
+- **LIFO scheduling.** For a latency-sensitive online service, sustainable throughput is bounded by its P99 target and the fraction of requests allowed to time out. Under load, the Batcher takes the newest requests first because they have more time left to finish. This helps sustain successful throughput and limit tail latency.
+- **Deadline-aware eviction.** The Batcher reserves time for inference in the upstream timeout budget. It removes requests that exhaust their queue-wait budget and checks deadlines again before dispatch.
+
+Under sustained overload, LIFO scheduling and active eviction help maintain successful QPS and keep both mean and P99 latency stable for successful requests. Without these controls, queueing delays can grow until nearly every request times out.
+
+<p align="center">
+  <a href="/assets/figures/vllm-gr-production-serving/batcher-throughput.png"><img src="/assets/figures/vllm-gr-production-serving/batcher-throughput.png" width="48%" alt="Successful QPS by send rate"></a>
+  <a href="/assets/figures/vllm-gr-production-serving/batcher-latency.png"><img src="/assets/figures/vllm-gr-production-serving/batcher-latency.png" width="48%" alt="Mean and P99 latency by send rate"></a>
+</p>
+
+### 3.3 Caching Across the Serving Stack
 
 #### Bounded consistent hashing
 
@@ -81,26 +101,6 @@ On a single H20, restoring the same number of cached tokens from shared host RAM
 Caching results and reusing prefix KV increase throughput, but they also make online capacity sensitive to cache hit rates. After an unexpected replica restart, the same incoming traffic can require many more GPU computations: fewer requests hit the result cache, and more prompt tokens need prefill. Queues can grow even if the request rate stays flat.
 
 We handle that pressure at two points. The Batcher bounds queue depth and wait time so admitted requests can complete and repopulate the caches. If the Batcher reports overload or the RPC fails, the proxy can return precomputed nearline candidates when available. It rate-limits those lookups so that a spike in online failures does not overwhelm the nearline store while replicas recover.
-
-### 3.3 Efficient Batching and Overload Protection
-
-#### Efficient batching
-
-The request protocol separates batching metadata from the encoded sample payload. The Batcher deserializes only the metadata and transfers ownership of the payload buffers when forming a batch, avoiding an extra copy. Its own processing time was below 1 ms at P99, excluding queueing and inference.
-
-All GPU workers in a replica share one queue. A batch is ready when it reaches the target size or the oldest request reaches the flush threshold. The first available GPU’s sender takes the batch and waits for the result before taking another, keeping at most one batch in flight per engine.
-
-#### Overload protection
-
-- **LIFO scheduling.** For a latency-sensitive online service, sustainable throughput is bounded by its P99 target and the fraction of requests allowed to time out. Under load, the Batcher takes the newest requests first because they have more time left to finish. This helps sustain successful throughput and limit tail latency.
-- **Deadline-aware eviction.** The Batcher reserves time for inference in the upstream timeout budget. It removes requests that exhaust their queue-wait budget and checks deadlines again before dispatch.
-
-Under sustained overload, LIFO scheduling and active eviction help maintain successful QPS and keep both mean and P99 latency stable for successful requests. Without these controls, queueing delays can grow until nearly every request times out.
-
-<p align="center">
-  <a href="/assets/figures/vllm-gr-production-serving/batcher-throughput.png"><img src="/assets/figures/vllm-gr-production-serving/batcher-throughput.png" width="48%" alt="Successful QPS by send rate"></a>
-  <a href="/assets/figures/vllm-gr-production-serving/batcher-latency.png"><img src="/assets/figures/vllm-gr-production-serving/batcher-latency.png" width="48%" alt="Mean and P99 latency by send rate"></a>
-</p>
 
 ### 3.4 Live Model and Catalog Updates
 
