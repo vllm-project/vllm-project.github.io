@@ -8,8 +8,6 @@ tags:
   - performance
 ---
 
-*Draft outline*
-
 In [our first vLLM-GR post](https://vllm.ai/blog/2026-11-24-vllm-gr-announcement), we introduced the engine for generative recommendation. At TikTok, we built the serving stack around OneTrans’s retrieval workload. The stack uses binary inputs and in-process execution to reduce request overhead, routes requests to reuse cached prefixes, and batches work across GPUs with overload protection. It also supports live updates to model weights and the product catalog.
 
 ## 1. The Recommendation Workload on TikTok
@@ -33,8 +31,6 @@ The proxy uses consistent hashing on the user ID to select a serving replica. Th
 Each replica runs one Batcher and one vLLM-GR worker per GPU. The Batcher returns cached results on a hit and groups cache misses into batches, each served by one available worker. Requests from the same user can reach different GPUs within the replica, where the serving preview lets workers reuse prefix KV blocks through shared host memory.
 
 ## 3. Key Designs for Online Serving
-
-For each design, start with the production constraint, explain how the stack handles it, and identify where it was evaluated. Introduce shared host KV as part of our vLLM-GR serving preview and label its replay results accordingly.
 
 ### 3.1 A Low-Overhead Serving Path
 
