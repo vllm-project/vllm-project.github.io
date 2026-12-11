@@ -18,7 +18,7 @@ The **OneTrans** Foundation Model powers candidate retrieval for TikTok e-commer
 
 OneTrans encodes each interaction as context tokens followed by a three-token semantic ID (SID) for the product. A six-layer, decoder-only Transformer learns to predict the next token in this sequence. Optional decision tokens steer retrieval toward objectives such as relevance or discovery.
 
-<p align="center"><a href="/assets/figures/vllm-gr-production-serving/onetrans.png"><img src="/assets/figures/vllm-gr-production-serving/onetrans.png" width="800" style="max-width: 100%; height: auto;" alt="OneTrans context and SID tokens, six decoder layers with grouped-query attention and sparse MoE, and the CoT and SID output heads. The 1B model activates four of 32 experts per token."></a></p>
+<p align="center"><a href="/assets/figures/vllm-gr-production-serving/onetrans.svg"><img src="/assets/figures/vllm-gr-production-serving/onetrans.svg" width="800" style="max-width: 100%; height: auto;" alt="OneTrans context and SID tokens, six decoder layers with grouped-query attention and sparse MoE, and the CoT and SID output heads. The 1B model activates four of 32 experts per token."></a></p>
 
 A typical request contains **about 4,000 input tokens**. OneTrans prefills the history once, then runs a wide beam search over just three SID positions to return **roughly 1,000 scored, catalog-valid candidates**.
 
