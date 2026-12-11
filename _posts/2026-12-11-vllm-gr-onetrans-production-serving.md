@@ -10,7 +10,7 @@ tags:
 
 In [our first vLLM-GR post](https://vllm.ai/blog/2026-11-24-vllm-gr-announcement), we introduced the engine for generative recommendation. At TikTok, we built the serving stack around OneTrans’s retrieval workload. The stack uses binary inputs and in-process execution to reduce request overhead, routes requests to reuse cached prefixes, and batches work across GPUs with overload protection. It also supports live updates to model weights and the product catalog.
 
-## 1. The Recommendation Workload on TikTok
+## 1. The OneTrans Retrieval Workload
 
 **OneTrans** powers candidate retrieval for TikTok’s e-commerce recommendations. Given a user’s interaction history and the current request context, it retrieves products for downstream ranking across the Shop tab, short videos, and livestreams.
 
