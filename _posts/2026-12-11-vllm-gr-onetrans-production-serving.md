@@ -26,7 +26,7 @@ A typical request contains **about 4,000 input tokens**. OneTrans prefills the h
 
 ![Online SID retrieval architecture showing the proxy and nearline fallback, the Batcher dispatching work to GPU workers, local and shared caches, and a sidecar for model and catalog updates.](/assets/figures/vllm-gr-production-serving/online_serving.png)
 
-*Figure 1. Online SID retrieval within a multi-GPU serving replica. The sidecar rolls out model checkpoints and refreshes the catalog trie, as described in Section 3.4.*
+*Online SID retrieval within a multi-GPU serving replica. The sidecar rolls out model checkpoints and refreshes the catalog trie, as described in Section 3.4.*
 
 The proxy uses consistent hashing on the user ID to select a serving replica. This gives repeat requests a chance to reuse cached results and prefixes on the same host. When the preferred replica’s in-flight request count is high relative to its peers, the proxy can select another replica within its spillover budget. If the Batcher returns an overload response or the RPC fails, the proxy can fall back to candidates precomputed by nearline jobs.
 
