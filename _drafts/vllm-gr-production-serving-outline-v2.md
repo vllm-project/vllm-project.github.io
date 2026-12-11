@@ -75,9 +75,25 @@ We handle that pressure at two points. The Batcher bounds queue depth and wait t
 
 ### 3.3 Efficient Batching and Overload Protection
 
-- Follow a result-cache miss into the Batcher. Describe how partial deserialization lets the Batcher read the SID fields it needs directly from the Thrift payload. Explain what triggers dispatch, how an available worker picks up the batch, and how results are returned to individual callers.
-- Show the trade-off between larger batches and queueing delay. Describe the queue capacity, wait budgets, and overload responses that bound admitted work and queueing time.
-- Connect Batcher admission to Proxy spillover. The Proxy redistributes traffic within its spillover budget, while the Batcher caps the work each replica accepts.
+#### Lightweight batching
+
+A retrieval request can carry a long user history. To form a batch, the Batcher needs only a few metadata fields, such as the number of input samples. It uses partial deserialization to read those fields and keeps the samples encoded. When assembling a batch, it transfers ownership of the existing payload buffers, avoiding another copy of each user history. In our measurements, the Batcher’s own processing time was under 1 ms at P99, excluding queueing and inference.
+
+Each replica has one shared queue and one sender per GPU worker. A result-cache miss enters the queue without being assigned to a GPU. A batch becomes eligible for dispatch when enough samples have accumulated or when the oldest queued request reaches the flush threshold. This lets requests that arrive close together fill a batch and allows a smaller batch to run when traffic is light.
+
+The first available sender takes a batch directly from the shared queue and submits it to its GPU worker. It waits for the engine to return, routes the results back to the individual callers, and then takes its next batch. Each engine therefore has at most one batched request in flight. If one GPU finishes while another is busy, its sender can immediately pick up eligible work from the same queue.
+
+#### Overload protection
+
+During a burst, older requests may have spent most of their latency budget waiting for a GPU. The sender takes the newest requests first, using last-in, first-out (LIFO) scheduling, and preserves arrival order within the selected batch. These requests have more time left to complete inference.
+
+Under sustained overload, new arrivals can repeatedly overtake older requests. The Batcher periodically removes requests that have exceeded their queue-wait budget and returns an overload response. It also checks each request’s deadline just before dispatch. Together, these policies help sustain successful throughput and limit tail latency for completed requests by keeping expired work off the GPUs.
+
+In a load test with one proxy and four Batchers, increasing the send rate from approximately 160 to 320 QPS pushed successful throughput toward a plateau of 190 QPS. Over the same interval, P99 latency rose from approximately 151 to 177 ms.
+
+<p align="center"><a href="/assets/figures/vllm-gr-production-serving/batcher-throughput.png"><img src="/assets/figures/vllm-gr-production-serving/batcher-throughput.png" width="680" style="max-width: 100%; height: auto;" alt="Successful throughput approaches 190 QPS as the send rate increases."></a></p>
+
+<p align="center"><a href="/assets/figures/vllm-gr-production-serving/batcher-latency.png"><img src="/assets/figures/vllm-gr-production-serving/batcher-latency.png" width="680" style="max-width: 100%; height: auto;" alt="Mean and P99 latency across the same load levels with one proxy and four Batchers."></a></p>
 
 ### 3.4 Live Model and Catalog Updates
 
