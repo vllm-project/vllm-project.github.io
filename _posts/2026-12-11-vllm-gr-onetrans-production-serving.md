@@ -8,7 +8,7 @@ tags:
   - performance
 ---
 
-In [our first vLLM-GR post](https://vllm.ai/blog/2026-11-24-vllm-gr-announcement), we introduced the engine for generative recommendation. Here we look at the design choices behind serving OneTrans with vLLM-GR in production at TikTok. These include binary inputs and in-process execution to reduce per-request overhead, routing that preserves prefix-cache locality, and batching with overload protection. We also cover how model weights and the product catalog are updated while the service handles traffic.
+In [our first vLLM-GR post](https://vllm.ai/blog/2026-11-24-vllm-gr-announcement), we introduced the engine for generative recommendation. Here we look at the design choices behind serving OneTrans with vLLM-GR in production at TikTok. The request protocol lets the worker read token IDs directly from the received buffer without copying them. Running EngineCore in the same process also avoids an extra round trip for each batch. We cover how routing preserves prefix-cache locality, how the Batcher handles overload, and how model weights and the product catalog are updated while the service handles traffic.
 
 ## 1. The OneTrans Retrieval Workload
 
