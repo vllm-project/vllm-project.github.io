@@ -100,7 +100,12 @@ A fixed mapping also creates a bottleneck. One replica may receive more traffic 
 
 Caching results and reusing prefix KV improve throughput, but the resulting dependence on cache hit rates can introduce or worsen stability issues, especially after an unexpected replica restart.
 
-We handle that pressure at two points. The Batcher bounds queue depth and wait time so admitted requests can complete and repopulate the caches. If the Batcher reports overload or the RPC fails, the proxy can return precomputed nearline candidates when available. It rate-limits those lookups so that a spike in online failures does not overwhelm the nearline store while replicas recover.
+Two safeguards keep retrieval available while the caches warm up:
+
+1. **Overload protection at the Batcher.** The Batcher bounds queue depth and wait time so GPU workers can continue serving requests under overload. Each completed batch helps repopulate the caches.
+2. **Fallback at the proxy.** When the Batcher rejects a request or an RPC fails, the proxy can return precomputed nearline candidates. It rate-limits fallback lookups to protect the nearline store during recovery.
+
+In a stress test, we restarted the entire service at peak load with fully warmed caches. Together, these safeguards maintained the overall request success rate while the replicas came back online and their caches warmed up as expected.
 
 ### 3.4 Live Model and Catalog Updates
 
