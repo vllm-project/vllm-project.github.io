@@ -1,7 +1,7 @@
 ---
 layout: post
 title: "vLLM-GR in Production: Serving OneTrans at TikTok"
-author: vLLM-GR Team
+author: "TikTok-Global E-commerce + vLLM-GR Team"
 summary: "Design choices behind serving OneTrans with vLLM-GR for real-time product retrieval at TikTok."
 image: /assets/figures/2026-11-24-vllm-gr-announcement/vLLM-GR.jpg
 tags:
