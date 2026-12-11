@@ -3,7 +3,7 @@ layout: post
 title: "MixFusion in vLLM-Omni: Mixed-Resolution Batching for Diffusion Serving"
 author: "Yunyang Deng, Desen Sun, Yongxing Ren, Fuyin Wang"
 date: 2026-12-07 00:00:00 +0000
-last_modified_at: 2026-12-10
+last_modified_at: 2026-12-11
 summary: "MixFusion separates reusable mixed-resolution batching machinery from model adaptation in vLLM-Omni. We explain the shared abstractions and evaluate the current Qwen-Image integration."
 description: "MixFusion separates reusable mixed-resolution batching machinery from model adaptation in vLLM-Omni. We explain the shared abstractions and evaluate the current Qwen-Image integration."
 image: /assets/figures/mixfusion/overview.png
@@ -20,11 +20,13 @@ tags:
 
 *Figure 1. Three otherwise compatible requests form three ordinary resolution groups or one MixFusion group. Colors identify samples; the diagram shows grouping, not elapsed time.*
 
-## TL;DR
+<a id="tldr"></a>
 
-MixFusion lets compatible diffusion requests with different resolutions share a denoising step. Its common runtime handles batching and layout changes; **Qwen-Image is the current model adaptation**, and the attention routing includes an **Ascend NPU path**. MixFusion is disabled by default. Here we evaluate vLLM-Omni's implementation; the [PPoPP 2026 paper](https://doi.org/10.1145/3774934.3786420) covers a broader serving system.
+## Summary
 
-Our H200 measurements show a mixed four-image step becoming **13.7% faster**, and HTTP throughput improving **5.9–6.6%**. Smaller images finish sooner, while large-image latency increases. The opportunity is traffic that ordinary batching fragments into small resolution groups. Uniform-resolution traffic gained no speed in our control. Visual-quality evaluation remains open.
+MixFusion lets compatible diffusion requests with different resolutions share a denoising step. It provides a reusable batching runtime, with **Qwen-Image as the current model integration**. We explain the design and report measurements on **NVIDIA H200 and Ascend 910B1**. MixFusion is disabled by default. The [PPoPP 2026 paper](https://doi.org/10.1145/3774934.3786420) covers a broader serving system.
+
+In separate mixed four-image tests, MixFusion reduces denoising-step time by **13.7% on H200** and **5.8% on Ascend 910B1**. The H200 HTTP test improves throughput by **5.9–6.6%**, with smaller images finishing sooner and large-image latency increasing. The opportunity is traffic that ordinary batching fragments into small resolution groups. Uniform-resolution traffic gained no speed in our control. Visual-quality evaluation remains open.
 
 <a id="worked-example"></a>
 
