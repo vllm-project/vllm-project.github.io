@@ -1,7 +1,7 @@
 ---
 layout: post
 title: "vLLM-GR in Production: Serving OneTrans at TikTok"
-author: "Bin Wang and Junhua Long (TikTok-Global E-commerce), and the vLLM-GR Team"
+author: vLLM-GR Team
 summary: "Design choices behind serving OneTrans with vLLM-GR for real-time product retrieval at TikTok."
 image: /assets/figures/2026-11-24-vllm-gr-announcement/vLLM-GR.jpg
 tags:
