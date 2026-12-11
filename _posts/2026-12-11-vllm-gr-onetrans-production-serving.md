@@ -12,7 +12,7 @@ In [our first vLLM-GR post](https://vllm.ai/blog/2026-11-24-vllm-gr-announcement
 
 ## 1. The OneTrans Retrieval Workload
 
-**OneTrans** powers candidate retrieval for TikTok’s e-commerce recommendations. Given a user’s interaction history and the current request context, it retrieves products for downstream ranking across the Shop tab, short videos, and livestreams.
+The **OneTrans** Foundation Model powers candidate retrieval for TikTok e-commerce. A single model retrieves all three types of e-commerce content (products, short videos, and livestreams): given a user’s interaction history and the current request context, it returns candidates for downstream ranking.
 
 OneTrans encodes each interaction as context tokens followed by a three-token semantic ID (SID) for the product. A six-layer, decoder-only Transformer learns to predict the next token in this sequence. Optional decision tokens steer retrieval toward objectives such as relevance or discovery.
 
