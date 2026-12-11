@@ -95,22 +95,16 @@ Under sustained overload, LIFO scheduling and active eviction help maintain succ
 
 ### 3.4 Live Model and Catalog Updates
 
-Product recommendations need to reflect changes in item availability. A newly listed product should become eligible for retrieval promptly, and an unavailable product should drop out of the candidate set. The catalog and model evolve on different schedules, so we update the catalog trie and model checkpoint independently. The trie constrains which semantic IDs beam search can generate, and the model assigns scores to those candidates.
+As products enter and leave the catalog, the trie that constrains retrieval must stay current. A sidecar validates and applies catalog and model updates independently while the service handles traffic.
 
-A sidecar watches for published versions, downloads and validates each update, and applies it to the serving instances in a replica.
+- **Model checkpoint.** Instances reload weights in rolling groups. Each group drains in-flight requests and resumes serving with the new weights while the others handle traffic.
+- **Catalog trie.** Instances refresh their trie in parallel while continuing to serve requests.
 
-- **Model checkpoint.** The sidecar updates instances in rolling groups. Each instance pauses admission, drains in-flight requests, reloads its weights, and resumes serving. The remaining instances continue to handle traffic.
-- **Catalog trie.** The sidecar reloads the validated trie online across instances in parallel. Workers can serve requests throughout the catalog refresh.
-
-Old and new versions can briefly coexist during a rollout. Each inference response carries a cache version derived from both the checkpoint and the trie. The Batcher switches its result cache to the version it observes in worker responses. Shared host KV pages are scoped to the checkpoint and KV layout, so a new checkpoint cannot reuse prefixes computed with the previous weights.
+Pluggable file systems, rollout policies, and per-instance update workflows let us adapt the sidecar to different storage backends and deployment setups.
 
 <p align="center"><a href="/assets/figures/vllm-gr-production-serving/weight_update_sidecar_flow.svg"><img src="/assets/figures/vllm-gr-production-serving/weight_update_sidecar_flow.svg" width="680" style="max-width: 100%; height: auto;" alt="Sidecar tasks for rolling checkpoint updates and parallel online trie updates, with pluggable storage and per-instance reload processes."></a></p>
 
 *Each node in the diagram represents one serving instance.*
-
-#### Adapting updates to different deployments
-
-Each task configures three pieces independently. The **file system** discovers and downloads published versions. Our deployment uses HDFS, and other storage systems can supply their own adapter. The **update mode** chooses which instances update together and sets the concurrency of a rolling deployment. The **update process** defines the steps on each instance, such as pausing and draining before a weight reload or applying a trie update online. This lets a deployment change storage backends or rollout policy independently of the resource-specific reload procedure.
 
 ## 4. Performance Impact
 
