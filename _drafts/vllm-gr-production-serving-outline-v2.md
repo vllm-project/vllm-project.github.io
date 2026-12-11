@@ -14,9 +14,13 @@ The vLLM-GR announcement introduced the engine’s core design. Here, we share h
 
 ## 1. The Recommendation Workload on TikTok
 
-- Introduce product recommendations across the shop tab, short videos, and livestreams. Show where candidate retrieval fits before downstream ranking.
-- Follow one generative retrieval request. The model uses a user's interaction history and request context to generate scored, catalog-valid product candidates represented as semantic IDs (SIDs).
-- Use publishable model and workload dimensions to explain why long histories, short SID sequences, repeat requests, and an evolving catalog matter for online serving.
+**OneTrans** powers candidate retrieval for TikTok’s e-commerce recommendations. Given a user’s interaction history and the current request context, it retrieves products for downstream ranking across the Shop tab, short videos, and livestreams.
+
+OneTrans encodes each interaction as context tokens followed by a three-token semantic ID (SID) for the product. A six-layer, decoder-only Transformer learns to predict the next token in this sequence. Optional decision tokens steer retrieval toward objectives such as relevance or discovery.
+
+<p align="center"><a href="/assets/figures/vllm-gr-production-serving/onetrans.png"><img src="/assets/figures/vllm-gr-production-serving/onetrans.png" width="800" style="max-width: 100%; height: auto;" alt="OneTrans encodes user interactions as context and SID tokens, processes the sequence with six decoder layers, and generates product candidates through constrained beam search."></a></p>
+
+A typical request contains **about 4,000 input tokens**. OneTrans prefills the history once, then runs a wide beam search over just three SID positions to return **roughly 1,000 scored, catalog-valid candidates**.
 
 ## 2. The Production Serving Architecture
 
