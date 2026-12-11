@@ -10,7 +10,7 @@ tags:
 
 *Draft outline*
 
-In [our first vLLM-GR post](https://vllm.ai/blog/2026-11-24-vllm-gr-announcement), we introduced the engine and its design for generative recommendation. Here we share the engineering behind the production serving stack. At TikTok, OneTrans retrieves product candidates under a tight latency budget. Keeping up with traffic meant looking beyond GPU execution: how quickly could we get a batch to the GPU, reuse a returning user’s history, and keep queues short under load?
+In [our first vLLM-GR post](https://vllm.ai/blog/2026-11-24-vllm-gr-announcement), we introduced the engine for generative recommendation. At TikTok, we built the serving stack around OneTrans’s retrieval workload. The stack uses binary inputs and in-process execution to reduce request overhead, routes requests to reuse cached prefixes, and batches work across GPUs with overload protection. It also supports live updates to model weights and the product catalog.
 
 ## 1. The Recommendation Workload on TikTok
 
