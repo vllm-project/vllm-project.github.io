@@ -34,8 +34,15 @@ For each design, start with the production constraint, explain how the stack han
 
 ### 3.1 A Low-Overhead Serving Path
 
-- Follow requests and responses across the C++ Batcher and vLLM-GR interface. Explain the protocol and payload choices that reduce serialization, Python object creation, and memory copies.
-- Show the packed binary payload, C++ buffer ownership, NumPy buffer views, and the return path for candidate IDs and scores. Mark where code reads existing buffers directly and where it still serializes or copies data.
+LLM servers often run the API frontend and EngineCore in separate processes so the frontend can prepare incoming requests while the GPU executes the current batch. This helps sustain GPU throughput under load. Online retrieval has a tight tail-latency budget and generates candidates in just a few decoding steps, so the fixed cost of a process round trip matters.
+
+A recommendation request can also carry thousands of token IDs from a user’s interaction history. With HTTP and JSON, the frontend parses those IDs into a Python list before the engine copies them into a numeric buffer.
+
+vLLM-GR’s **binary gRPC interface** accepts packed token IDs. The frontend uses `numpy.frombuffer` to view the input bytes directly, avoiding a Python object per token. EngineCore keeps the IDs in array form, and the worker can create a CPU tensor view over NumPy storage before staging the input for the GPU.
+
+GR-NOVI also supports an **in-process worker**. The Batcher sends a binary batch directly to the GPU worker, which hosts EngineCore and calls it through `InprocClient`. Both request submission and result retrieval stay within the worker process after the batch arrives.
+
+<p align="center"><a href="/assets/figures/vllm-gr-production-serving/serving-path.png"><img src="/assets/figures/vllm-gr-production-serving/serving-path.png" width="800" style="max-width: 100%; height: auto;" alt="Three serving paths show where binary gRPC removes Python token lists and where the GR-NOVI worker removes the frontend-to-EngineCore IPC boundary. All three stage input on the GPU."></a></p>
 
 ### 3.2 Caching Across the Serving Stack
 
