@@ -34,15 +34,13 @@ For each design, start with the production constraint, explain how the stack han
 
 ### 3.1 A Low-Overhead Serving Path
 
-LLM servers often run the API frontend and EngineCore in separate processes so the frontend can prepare incoming requests while the GPU executes the current batch. This helps sustain GPU throughput under load. Online retrieval has a tight tail-latency budget and generates candidates in just a few decoding steps, so the fixed cost of a process round trip matters.
+LLM serving stacks often separate the API frontend from EngineCore to maximize throughput. The frontend can prepare the next batch while the GPU runs the current one, but each batch pays for a round trip between processes. Search and recommendation services need high throughput under a tight tail-latency budget. A retrieval request may carry thousands of token IDs yet generate candidates in just a few decoding steps, so parsing the input and handing it to the engine can take a significant share of that budget.
 
-A recommendation request can also carry thousands of token IDs from a user’s interaction history. With HTTP and JSON, the frontend parses those IDs into a Python list before the engine copies them into a numeric buffer.
+**Binary inputs.** With HTTP and JSON, the frontend parses token IDs into a Python list before the engine copies them into a numeric buffer. vLLM-GR’s gRPC interface accepts packed token IDs. The frontend reads the buffer through a NumPy view, avoiding a Python object per token. The worker can then create a CPU tensor view over NumPy storage before transferring the input to the GPU.
 
-vLLM-GR’s **binary gRPC interface** accepts packed token IDs. The frontend uses `numpy.frombuffer` to view the input bytes directly, avoiding a Python object per token. EngineCore keeps the IDs in array form, and the worker can create a CPU tensor view over NumPy storage before staging the input for the GPU.
+**In-process execution.** In our online deployment, the Batcher sends a binary batch directly to a vLLM-GR worker. The worker reads packed SID fields through NumPy views and calls EngineCore in the same process, eliminating the interprocess round trip for request submission and result retrieval.
 
-GR-NOVI also supports an **in-process worker**. The Batcher sends a binary batch directly to the GPU worker, which hosts EngineCore and calls it through `InprocClient`. Both request submission and result retrieval stay within the worker process after the batch arrives.
-
-<p align="center"><a href="/assets/figures/vllm-gr-production-serving/serving-path.png"><img src="/assets/figures/vllm-gr-production-serving/serving-path.png" width="800" style="max-width: 100%; height: auto;" alt="Three serving paths show where binary gRPC removes Python token lists and where the GR-NOVI worker removes the frontend-to-EngineCore IPC boundary. All three stage input on the GPU."></a></p>
+<p align="center"><a href="/assets/figures/vllm-gr-production-serving/serving-path.png"><img src="/assets/figures/vllm-gr-production-serving/serving-path.png" width="800" style="max-width: 100%; height: auto;" alt="The HTTP/JSON baseline parses token IDs into a Python list and crosses a process boundary. The vLLM-GR deployment reads binary input through NumPy views and calls EngineCore in the worker process."></a></p>
 
 ### 3.2 Caching Across the Serving Stack
 
