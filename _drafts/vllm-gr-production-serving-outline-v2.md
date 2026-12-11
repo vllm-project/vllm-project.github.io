@@ -40,7 +40,7 @@ LLM serving stacks often separate the API frontend from EngineCore to maximize t
 
 **In-process execution.** In our online deployment, the Batcher sends a binary batch directly to a vLLM-GR worker. The worker reads packed SID fields through NumPy views and calls EngineCore in the same process, eliminating the interprocess round trip for request submission and result retrieval.
 
-<p align="center"><a href="/assets/figures/vllm-gr-production-serving/serving-path.png"><img src="/assets/figures/vllm-gr-production-serving/serving-path.png" width="800" style="max-width: 100%; height: auto;" alt="HTTP/JSON materializes a Python list and copies token IDs into a numeric buffer. In the binary RPC path, the worker creates a NumPy view of the received buffer without copying its data. Both paths copy inputs to the GPU."></a></p>
+<p align="center"><a href="/assets/figures/vllm-gr-production-serving/serving-path.png"><img src="/assets/figures/vllm-gr-production-serving/serving-path.png" width="800" style="max-width: 100%; height: auto;" alt="HTTP/JSON deserializes tokens into a Python list, serializes, copies and deserializes the IPC payload, then copies list values into a tensor. Binary RPC uses a zero-copy NumPy input view, an in-process EngineCore call and array-based staging. Both paths transfer data to the GPU."></a></p>
 
 ### 3.2 Caching Across the Serving Stack
 
