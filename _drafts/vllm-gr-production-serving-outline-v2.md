@@ -124,3 +124,7 @@ Pluggable file systems, rollout policies, and per-instance update workflows let 
 **GPU utilization and latency.** We replayed production requests against a deployed H20 service. Over a 30-minute window, GPU utilization averaged **86.1%**, SM activity **77.6%**, and Tensor Core activity **56.2%**. Mean request latency was **111 ms**, and P99 was **186 ms**.
 
 **Cache reuse.** Across regions and recommendation surfaces, the Batcher’s result cache serves **30–50% of requests** without running the model. For requests that reach the engine, the prefix cache reuses **35–60% of input tokens**. Assuming similar input lengths for result-cache hits and misses, the two caches together avoid prefill for an estimated **55–80% of input tokens**.
+
+## 5. What’s Next
+
+Some of the designs described here are running in our production branch, and we’re working to bring them into vLLM-GR’s main branch. In the meantime, the OneTrans deployment offers a reference for teams making similar trade-offs around cache locality, batching, and tail latency. We welcome feedback on serving workloads and priorities in the [vLLM-GR Q1 2027 roadmap discussion](https://github.com/vllm-project/vllm-gr/issues/578).
