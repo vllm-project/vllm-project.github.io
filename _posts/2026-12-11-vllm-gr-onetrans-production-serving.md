@@ -36,7 +36,7 @@ Each replica runs one Batcher and one vLLM-GR worker per GPU. The Batcher return
 
 LLM serving stacks often separate the API frontend from EngineCore to maximize throughput. The frontend can prepare the next batch while the GPU runs the current one, but each batch pays for a round trip between processes. Search and recommendation services need high throughput under a tight tail-latency budget. A retrieval request may carry thousands of token IDs yet generate candidates in just a few decoding steps, so parsing the input and handing it to the engine can take a significant share of that budget.
 
-**Binary inputs.** With HTTP and JSON, the frontend parses token IDs into a Python list before the engine copies them into a numeric buffer. vLLM-GR’s gRPC interface accepts packed token IDs. The frontend reads the buffer through a NumPy view, avoiding a Python object per token. The worker can then create a CPU tensor view over NumPy storage before transferring the input to the GPU.
+**Binary inputs.** The HTTP/JSON path materializes token IDs twice: first as a Python list during JSON decoding, then as a contiguous numeric buffer for inference. vLLM-GR’s gRPC interface accepts packed 64-bit token IDs. As shown in the “Request decoding” column below, the frontend creates a NumPy view directly over the received bytes. It passes that view into the batch request without copying the token data or creating a Python object per token.
 
 **In-process execution.** In our online deployment, the Batcher sends a binary batch directly to a vLLM-GR worker. The worker reads packed SID fields through NumPy views and calls EngineCore in the same process, eliminating the interprocess round trip for request submission and result retrieval.
 
