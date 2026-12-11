@@ -4,8 +4,8 @@ title: "Building vLLM-GR’s Production Serving Stack for OneTrans at TikTok"
 summary: "How we built vLLM-GR’s production serving stack for OneTrans, TikTok’s generative retrieval model for e-commerce recommendations."
 tags:
   - generative-recommendation
-  - consistent hashing
-  - GPU and shared host KV caching
+  - production-serving
+  - performance
 ---
 
 *Draft outline*
