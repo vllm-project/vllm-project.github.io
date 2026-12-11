@@ -118,8 +118,6 @@ Pluggable file systems, rollout policies, and per-instance update workflows let 
 
 <p align="center"><a href="/assets/figures/vllm-gr-production-serving/weight_update_sidecar_flow.svg"><img src="/assets/figures/vllm-gr-production-serving/weight_update_sidecar_flow.svg" width="680" style="max-width: 100%; height: auto;" alt="Sidecar tasks for rolling checkpoint updates and parallel online trie updates, with pluggable storage and per-instance reload processes."></a></p>
 
-*Each node in the diagram represents one serving instance.*
-
 ## 4. Serving Efficiency in Practice
 
 **GPU utilization and latency.** We replayed production requests against a deployed H20 service. Over a 30-minute window, GPU utilization averaged **86.1%**, SM activity **77.6%**, and Tensor Core activity **56.2%**. Mean request latency was **111 ms**, and P99 was **186 ms**.
