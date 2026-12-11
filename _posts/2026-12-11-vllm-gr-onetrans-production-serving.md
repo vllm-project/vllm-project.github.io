@@ -120,7 +120,7 @@ Pluggable file systems, rollout policies, and per-instance update workflows let 
 
 ## 4. Serving Efficiency in Practice
 
-**GPU utilization and latency.** We replayed production requests against a deployed H20 service. Over a 30-minute window, GPU utilization averaged **86.1%**, SM activity **77.6%**, and Tensor Core activity **56.2%**. Mean request latency was **111 ms**, and P99 was **186 ms**.
+**GPU utilization.** Within the service’s latency budget, GPU utilization on H20 averaged **86.1%**, with **77.6% SM activity** and **56.2% Tensor Core activity**.
 
 **Cache reuse.** Across regions and recommendation surfaces, the Batcher’s result cache serves **30–50% of requests** without running the model. For requests that reach the engine, the prefix cache reuses **35–60% of input tokens**. Assuming similar input lengths for result-cache hits and misses, the two caches together avoid prefill for an estimated **55–80% of input tokens**.
 
