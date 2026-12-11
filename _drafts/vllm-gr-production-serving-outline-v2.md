@@ -76,6 +76,10 @@ In the example below, page A is already in HBM and pages B and C are in shared R
 
 <p align="center"><a href="/assets/figures/vllm-gr-production-serving/scheduler-host-kv-restore.png"><img src="/assets/figures/vllm-gr-production-serving/scheduler-host-kv-restore.png" width="680" style="max-width: 100%; height: auto;" alt="Page A hits in local HBM. Pages B and C are restored from shared RAM layer by layer while attention runs on the new suffix."></a></p>
 
+On a single H20, restoring the same number of cached tokens from shared host RAM added **0.10–4.40 ms** to mean EngineCore batch latency compared with a local HBM hit. At a 4K-token history and batch size four, a full prefix hit took 34.90 ms from host RAM and 30.50 ms from HBM, compared with 96.93 ms in a matching historical cold run.
+
+<p align="center"><a href="/assets/figures/vllm-gr-production-serving/prefix-cache-latency.png"><img src="/assets/figures/vllm-gr-production-serving/prefix-cache-latency.png" width="800" style="max-width: 100%; height: auto;" alt="Mean EngineCore batch latency on one H20 for 1K and 4K histories and batch sizes one to four. Each panel compares a cold baseline with local HBM and shared host RAM at matching prefix hit rates."></a></p>
+
 #### Serving stability
 
 Caching results and reusing prefix KV increase throughput, but they also make online capacity sensitive to cache hit rates. After an unexpected replica restart, the same incoming traffic can require many more GPU computations: fewer requests hit the result cache, and more prompt tokens need prefill. Queues can grow even if the request rate stays flat.
