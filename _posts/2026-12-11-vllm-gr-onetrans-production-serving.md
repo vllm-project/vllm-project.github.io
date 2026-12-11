@@ -1,7 +1,7 @@
 ---
 layout: post
 title: "vLLM-GR in Production: Serving OneTrans at TikTok"
-summary: "How we built vLLM-GR’s production serving stack for OneTrans, TikTok’s generative retrieval model for e-commerce recommendations."
+summary: "Design choices behind serving OneTrans with vLLM-GR for real-time product retrieval at TikTok."
 tags:
   - generative-recommendation
   - production-serving
