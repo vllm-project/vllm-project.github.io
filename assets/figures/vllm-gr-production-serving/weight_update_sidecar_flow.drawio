@@ -37,8 +37,8 @@
         </mxCell>
         <mxCell id="12" edge="1" parent="1" style="rounded=1;strokeColor=#647F90;strokeWidth=2;endArrow=open;endFill=0;endSize=12;">
           <mxGeometry as="geometry" relative="1">
-            <mxPoint as="sourcePoint" x="194.34" y="218.54" />
-            <mxPoint as="targetPoint" x="195.87" y="296.51" />
+            <mxPoint as="sourcePoint" x="195.00" y="218.54" />
+            <mxPoint as="targetPoint" x="195.00" y="296.51" />
           </mxGeometry>
         </mxCell>
         <mxCell id="13" parent="1" vertex="1" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;fillColor=#FFFFFF;strokeColor=#89B4CF;strokeWidth=2;">
@@ -49,8 +49,8 @@
         </mxCell>
         <mxCell id="15" edge="1" parent="1" style="rounded=1;strokeColor=#647F90;strokeWidth=2;endArrow=open;endFill=0;endSize=12;">
           <mxGeometry as="geometry" relative="1">
-            <mxPoint as="sourcePoint" x="196.97" y="372.08" />
-            <mxPoint as="targetPoint" x="197.03" y="436.83" />
+            <mxPoint as="sourcePoint" x="197.00" y="372.08" />
+            <mxPoint as="targetPoint" x="197.00" y="436.83" />
           </mxGeometry>
         </mxCell>
         <mxCell id="16" parent="1" vertex="1" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;fillColor=#FFFFFF;strokeColor=#89B4CF;strokeWidth=2;">
@@ -62,7 +62,7 @@
         <mxCell id="18" edge="1" parent="1" style="rounded=1;strokeColor=#647F90;strokeWidth=2;endArrow=open;endFill=0;endSize=12;">
           <mxGeometry as="geometry" relative="1">
             <mxPoint as="sourcePoint" x="200.26" y="511.14" />
-            <mxPoint as="targetPoint" x="201.40" y="787.15" />
+            <mxPoint as="targetPoint" x="200.26" y="787.15" />
           </mxGeometry>
         </mxCell>
         <mxCell id="19" parent="1" vertex="1" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;fillColor=#FFFFFF;strokeColor=#89B4CF;strokeWidth=2;">
@@ -103,20 +103,20 @@
         </mxCell>
         <mxCell id="31" edge="1" parent="1" style="rounded=1;strokeColor=#647F90;strokeWidth=2;endArrow=open;endFill=0;endSize=12;">
           <mxGeometry as="geometry" relative="1">
-            <mxPoint as="sourcePoint" x="1151.99" y="720.41" />
-            <mxPoint as="targetPoint" x="1154.32" y="757.32" />
+            <mxPoint as="sourcePoint" x="1155.00" y="720.41" />
+            <mxPoint as="targetPoint" x="1155.00" y="757.32" />
           </mxGeometry>
         </mxCell>
         <mxCell id="32" edge="1" parent="1" style="rounded=1;strokeColor=#647F90;strokeWidth=2;endArrow=open;endFill=0;endSize=12;">
           <mxGeometry as="geometry" relative="1">
-            <mxPoint as="sourcePoint" x="1155.70" y="836.06" />
-            <mxPoint as="targetPoint" x="1158.93" y="883.28" />
+            <mxPoint as="sourcePoint" x="1155.00" y="836.06" />
+            <mxPoint as="targetPoint" x="1155.00" y="883.28" />
           </mxGeometry>
         </mxCell>
         <mxCell id="33" edge="1" parent="1" style="rounded=1;strokeColor=#647F90;strokeWidth=2;endArrow=open;endFill=0;endSize=12;">
           <mxGeometry as="geometry" relative="1">
             <mxPoint as="sourcePoint" x="781.63" y="793.39" />
-            <mxPoint as="targetPoint" x="1063.76" y="785.93" />
+            <mxPoint as="targetPoint" x="1063.76" y="793.39" />
           </mxGeometry>
         </mxCell>
         <mxCell id="34" parent="1" vertex="1" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;fillColor=none;strokeColor=#81B8AD;strokeWidth=2;">
@@ -130,14 +130,14 @@
         </mxCell>
         <mxCell id="37" edge="1" parent="1" style="rounded=1;strokeColor=#647F90;strokeWidth=2;endArrow=open;endFill=0;endSize=12;">
           <mxGeometry as="geometry" relative="1">
-            <mxPoint as="sourcePoint" x="690.58" y="863.73" />
-            <mxPoint as="targetPoint" x="690.19" y="884.65" />
+            <mxPoint as="sourcePoint" x="689.50" y="863.73" />
+            <mxPoint as="targetPoint" x="689.50" y="884.65" />
           </mxGeometry>
         </mxCell>
         <mxCell id="38" edge="1" parent="1" style="rounded=1;strokeColor=#647F90;strokeWidth=2;endArrow=open;endFill=0;endSize=12;">
           <mxGeometry as="geometry" relative="1">
-            <mxPoint as="sourcePoint" x="687.95" y="763.48" />
-            <mxPoint as="targetPoint" x="689.51" y="786.13" />
+            <mxPoint as="sourcePoint" x="689.50" y="763.48" />
+            <mxPoint as="targetPoint" x="689.50" y="786.13" />
           </mxGeometry>
         </mxCell>
         <mxCell id="39" parent="1" vertex="1" value="Rolling Update" style="text;html=0;align=center;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=Helvetica;fontSize=20;fontStyle=1;fontColor=#19384F;fillColor=none;strokeColor=none;">
@@ -214,8 +214,8 @@
         </mxCell>
         <mxCell id="53" edge="1" parent="1" style="rounded=1;strokeColor=#647F90;strokeWidth=2;endArrow=open;endFill=0;endSize=12;dashed=1;dashPattern=5 5;">
           <mxGeometry as="geometry" relative="1">
-            <mxPoint as="sourcePoint" x="279.83" y="331.11" />
-            <mxPoint as="targetPoint" x="535.67" y="330.41" />
+            <mxPoint as="sourcePoint" x="279.83" y="330.40" />
+            <mxPoint as="targetPoint" x="535.67" y="330.40" />
           </mxGeometry>
         </mxCell>
         <mxCell id="54" edge="1" parent="1" style="rounded=1;strokeColor=#647F90;strokeWidth=2;endArrow=open;endFill=0;endSize=12;dashed=1;dashPattern=5 5;">
@@ -275,7 +275,7 @@
         <mxCell id="66" edge="1" parent="1" style="rounded=1;strokeColor=#647F90;strokeWidth=2;endArrow=open;endFill=0;endSize=12;">
           <mxGeometry as="geometry" relative="1">
             <mxPoint as="sourcePoint" x="905.72" y="1137.91" />
-            <mxPoint as="targetPoint" x="1059.15" y="1134.59" />
+            <mxPoint as="targetPoint" x="1059.15" y="1137.91" />
           </mxGeometry>
         </mxCell>
         <mxCell id="67" parent="1" vertex="1" value="http&#10;control request" style="text;html=0;align=center;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=Helvetica;fontSize=20;fontStyle=0;fontColor=#19384F;fillColor=none;strokeColor=none;">

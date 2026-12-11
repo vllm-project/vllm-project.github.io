@@ -65,13 +65,8 @@
         <mxCell id="plan" parent="1" vertex="1" value="SHM offsets → assigned HBM blocks" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=#FFF2D1;strokeColor=#DAB665;strokeWidth=1.6;fontFamily=Helvetica;fontSize=17;fontStyle=1;fontColor=#19384F;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
           <mxGeometry as="geometry" x="448" y="350" width="354" height="47" />
         </mxCell>
-        <mxCell id="plan-edge" parent="1" edge="1" source="p12" target="plan" style="edgeStyle=none;rounded=1;arcSize=20;strokeWidth=2.4;strokeColor=#9A793B;dashed=0;dashPattern=5 4;endArrow=block;endFill=1;exitX=1;exitY=1;entryX=1;entryY=0;exitPerimeter=0;entryPerimeter=0;">
-          <mxGeometry as="geometry" relative="1">
-            <Array as="points">
-              <mxPoint x="797" y="333" />
-              <mxPoint x="802" y="333" />
-            </Array>
-          </mxGeometry>
+        <mxCell id="plan-edge" parent="1" edge="1" source="p12" target="plan" style="edgeStyle=none;rounded=1;arcSize=20;strokeWidth=2.4;strokeColor=#9A793B;dashed=0;dashPattern=5 4;endArrow=block;endFill=1;exitX=1;exitY=1;entryX=1;entryY=0;entryDx=-8;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
         <mxCell id="copy" parent="1" vertex="1" value="3   Async H2D" style="shape=rectangle;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=none;strokeColor=none;strokeWidth=1.6;fontFamily=Helvetica;fontSize=18;fontStyle=1;fontColor=#19384F;align=left;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=2;">
           <mxGeometry as="geometry" x="42" y="427" width="217" height="43" />
