@@ -86,7 +86,7 @@ All GPU workers in a replica share one queue. A batch is ready when it reaches t
 - **LIFO scheduling.** For a latency-sensitive online service, sustainable throughput is bounded by its P99 target and the fraction of requests allowed to time out. Under load, the Batcher takes the newest requests first because they have more time left to finish. This helps sustain successful throughput and limit tail latency.
 - **Deadline-aware eviction.** The Batcher reserves time for inference in the upstream timeout budget. It removes requests that exhaust their queue-wait budget and checks deadlines again before dispatch.
 
-With one proxy and four Batchers, increasing the send rate from about 160 to 320 QPS brought successful throughput to a plateau near 190 QPS, while P99 latency rose from 151 to 177 ms.
+Under sustained overload, LIFO scheduling and active eviction help maintain successful QPS and keep both mean and P99 latency stable for successful requests. Without these controls, queueing delays can grow until nearly every request times out.
 
 <p align="center">
   <a href="/assets/figures/vllm-gr-production-serving/batcher-throughput.png"><img src="/assets/figures/vllm-gr-production-serving/batcher-throughput.png" width="48%" alt="Successful QPS by send rate"></a>
