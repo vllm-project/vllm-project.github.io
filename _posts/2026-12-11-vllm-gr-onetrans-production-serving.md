@@ -46,7 +46,7 @@ LLM serving stacks often separate the API frontend from EngineCore to maximize t
 
 #### Efficient batching
 
-The request protocol separates batching metadata from the encoded sample payload. The Batcher deserializes only the metadata and transfers ownership of the payload buffers when forming a batch, avoiding an extra copy. Its own processing time was below 1 ms at P99, excluding queueing and inference.
+The request protocol separates batching metadata from the encoded sample payload. The Batcher deserializes only the metadata and transfers ownership of the payload buffers when forming a batch, avoiding an extra copy. Its own processing time was below 1 ms at P99, excluding queueing time.
 
 All GPU workers in a replica share one queue. A batch is ready when it reaches the target size or the oldest request reaches the flush threshold. The first available GPU’s sender takes the batch and waits for the result before taking another, keeping at most one batch in flight per engine.
 
