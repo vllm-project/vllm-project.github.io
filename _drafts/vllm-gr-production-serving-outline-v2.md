@@ -1,7 +1,7 @@
 ---
 layout: post
-title: "Building and Deploying vLLM-GR for Real-Time Product Recommendations on TikTok"
-summary: "How a production SID retrieval service uses vLLM-GR with consistent hashing and bounded spillover, efficient batching with overload protection, a low-overhead serving path, GPU and shared host KV caching, and live model and catalog updates."
+title: "Building vLLM-GR’s Production Serving Stack for OneTrans at TikTok"
+summary: "How we built vLLM-GR’s production serving stack for OneTrans, TikTok’s generative retrieval model for e-commerce recommendations."
 tags:
   - generative-recommendation
   - consistent hashing
@@ -10,7 +10,7 @@ tags:
 
 *Draft outline*
 
-The vLLM-GR announcement introduced the engine’s core design. Here, we share how we deployed vLLM-GR in TikTok’s real-time product recommendation pipeline, where candidate retrieval runs under a tight latency budget. We cover the serving decisions that went into the deployment and what we learned from replaying production traffic. [vLLM-GR announcement](https://vllm.ai/blog/2026-11-24-vllm-gr-announcement)
+In [our first vLLM-GR post](https://vllm.ai/blog/2026-11-24-vllm-gr-announcement), we introduced the engine and its design for generative recommendation. Here we share the engineering behind the production serving stack. At TikTok, OneTrans retrieves product candidates under a tight latency budget. Keeping up with traffic meant looking beyond GPU execution: how quickly could we get a batch to the GPU, reuse a returning user’s history, and keep queues short under load?
 
 ## 1. The Recommendation Workload on TikTok
 
