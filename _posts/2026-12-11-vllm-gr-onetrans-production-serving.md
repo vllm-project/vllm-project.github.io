@@ -30,7 +30,7 @@ A typical request contains **about 4,000 input tokens**. OneTrans prefills the h
 
 The proxy uses consistent hashing on the user ID to select a serving replica. This gives repeat requests a chance to reuse cached results and prefixes on the same host. When the preferred replica’s in-flight request count is high relative to its peers, the proxy can select another replica within its spillover budget. If the Batcher returns an overload response or the RPC fails, the proxy can fall back to candidates precomputed by nearline jobs.
 
-Each replica runs one Batcher and one vLLM-GR worker per GPU. The Batcher returns cached results on a hit and groups cache misses into batches, each served by one available worker. Requests from the same user can reach different GPUs within the replica, where the serving preview lets workers reuse prefix KV blocks through shared host memory.
+Each replica runs one Batcher. Each GPU runs one vLLM-GR worker. The Batcher returns cached results on a hit and groups cache misses into batches, each served by one available worker. Requests from the same user can reach different GPUs within the replica, where the serving preview lets workers reuse prefix KV blocks through shared host memory.
 
 ## 3. Key Designs for Online Serving
 
