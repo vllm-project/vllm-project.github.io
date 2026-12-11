@@ -119,9 +119,8 @@ Pluggable file systems, rollout policies, and per-instance update workflows let 
 
 *Each node in the diagram represents one serving instance.*
 
-## 4. Performance Impact
+## 4. Serving Efficiency in Practice
 
-- Open with a production-traffic replay showing offered and successful QPS, P99 latency, and overload rate across load levels. Label the traffic entry point, warm-up and measurement windows, and whether each run used the production configuration or the serving preview.
-- Use a matched GPU-only versus GPU-plus-shared-host KV comparison with the Batcher and result-cache policy held fixed. Show successful QPS with and without result-cache hits, server-side P99 latency, and available prefix-hit metrics.
-- Measure serving-path encoding and decoding costs and end-to-end latency with the same engine and request shapes. For routing, compare replica load skew, spillover, cache reuse, and tail latency in replays that enter through the Proxy.
-- Use a stepped load replay to show batch sizes, queue-wait P99, and overload responses during the transition and at steady state. Attribute gains to individual designs where there is a matched comparison.
+**GPU utilization and latency.** We replayed production requests against a deployed H20 service. Over a 30-minute window, GPU utilization averaged **86.1%**, SM activity **77.6%**, and Tensor Core activity **56.2%**. Mean request latency was **111 ms**, and P99 was **186 ms**.
+
+**Cache reuse.** Across regions and recommendation surfaces, the Batcher’s result cache serves **30–50% of requests** without running the model. For requests that reach the engine, the prefix cache reuses **35–60% of input tokens**. Assuming similar input lengths for result-cache hits and misses, the two caches together avoid prefill for an estimated **55–80% of input tokens**.
