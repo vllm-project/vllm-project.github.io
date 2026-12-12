@@ -21,16 +21,16 @@ tags:
   <div style="flex: 1 1 260px;">
     <p style="margin: 0 0 8px; font-size: 0.8em; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #6b7280;">Tesla</p>
     <div style="display: flex; align-items: center; gap: 12px; margin: 10px 0;">
-      <span role="img" aria-label="Viren Khandal" style="flex: none; width: 56px; height: 56px; border-radius: 50%; background-color: #e5e7eb; background-image: url('/blog-assets/figures/2026-12-15-mxfp4-mi300x-production/authors/viren-khandal.jpg'), url('/assets/figures/2026-12-15-mxfp4-mi300x-production/authors/viren-khandal.jpg'); background-size: cover; background-position: center;"></span>
+      <span role="img" aria-label="Viren Khandal" style="flex: none; width: 56px; height: 56px; border-radius: 50%; background-color: rgba(127, 127, 127, 0.25); background-image: url('/blog-assets/figures/2026-12-15-mxfp4-mi300x-production/authors/viren-khandal-v2.jpg'), url('/assets/figures/2026-12-15-mxfp4-mi300x-production/authors/viren-khandal-v2.jpg'); background-size: cover; background-position: center;"></span>
       <span>Viren Khandal</span>
     </div>
     <div style="display: flex; align-items: center; gap: 12px; margin: 10px 0;">
-      <a href="https://www.linkedin.com/in/mark-gerges-9899967a/" aria-label="Mark Gerges on LinkedIn" style="flex: none; width: 56px; height: 56px; border-radius: 50%; background: #e5e7eb; color: #374151; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; text-decoration: none;">MG</a>
+      <a href="https://www.linkedin.com/in/mark-gerges-9899967a/" aria-label="Mark Gerges on LinkedIn" style="flex: none; width: 56px; height: 56px; border-radius: 50%; background: rgba(127, 127, 127, 0.25); color: inherit; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; text-decoration: none;">MG</a>
       <span>Mark Gerges</span>
       <a href="https://www.linkedin.com/in/mark-gerges-9899967a/" aria-label="Mark Gerges on LinkedIn" style="display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 3px; background: #0a66c2; color: #fff; font: 700 11px/1 Arial, Helvetica, sans-serif; text-decoration: none;">in</a>
     </div>
     <div style="display: flex; align-items: center; gap: 12px; margin: 10px 0;">
-      <a href="https://www.linkedin.com/in/reza-katebi/" aria-label="Reza Katebi on LinkedIn" style="flex: none; width: 56px; height: 56px; border-radius: 50%; background: #e5e7eb; color: #374151; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; text-decoration: none;">RK</a>
+      <a href="https://www.linkedin.com/in/reza-katebi/" aria-label="Reza Katebi on LinkedIn" style="flex: none; width: 56px; height: 56px; border-radius: 50%; background: rgba(127, 127, 127, 0.25); color: inherit; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; text-decoration: none;">RK</a>
       <span>Reza Katebi</span>
       <a href="https://www.linkedin.com/in/reza-katebi/" aria-label="Reza Katebi on LinkedIn" style="display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 3px; background: #0a66c2; color: #fff; font: 700 11px/1 Arial, Helvetica, sans-serif; text-decoration: none;">in</a>
     </div>
@@ -38,31 +38,31 @@ tags:
   <div style="flex: 1 1 260px;">
     <p style="margin: 0 0 8px; font-size: 0.8em; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #6b7280;">AMD</p>
     <div style="display: flex; align-items: center; gap: 12px; margin: 10px 0;">
-      <a href="https://www.linkedin.com/in/mohitdeopujari" aria-label="Mohit Deopujari on LinkedIn" style="flex: none; width: 56px; height: 56px; border-radius: 50%; background-color: #e5e7eb; background-image: url('/blog-assets/figures/2026-12-15-mxfp4-mi300x-production/authors/mohit-deopujari.jpg'), url('/assets/figures/2026-12-15-mxfp4-mi300x-production/authors/mohit-deopujari.jpg'); background-size: cover; background-position: center;"></a>
+      <a href="https://www.linkedin.com/in/mohitdeopujari" aria-label="Mohit Deopujari on LinkedIn" style="flex: none; width: 56px; height: 56px; border-radius: 50%; background-color: rgba(127, 127, 127, 0.25); background-image: url('/blog-assets/figures/2026-12-15-mxfp4-mi300x-production/authors/mohit-deopujari-v2.jpg'), url('/assets/figures/2026-12-15-mxfp4-mi300x-production/authors/mohit-deopujari-v2.jpg'); background-size: cover; background-position: center;"></a>
       <span>Mohit Deopujari</span>
       <a href="https://www.linkedin.com/in/mohitdeopujari" aria-label="Mohit Deopujari on LinkedIn" style="display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 3px; background: #0a66c2; color: #fff; font: 700 11px/1 Arial, Helvetica, sans-serif; text-decoration: none;">in</a>
     </div>
     <div style="display: flex; align-items: center; gap: 12px; margin: 10px 0;">
-      <a href="https://www.linkedin.com/in/anuyawelling" aria-label="Anuya Welling on LinkedIn" style="flex: none; width: 56px; height: 56px; border-radius: 50%; background-color: #e5e7eb; background-image: url('/blog-assets/figures/2026-12-15-mxfp4-mi300x-production/authors/anuya-welling.jpg'), url('/assets/figures/2026-12-15-mxfp4-mi300x-production/authors/anuya-welling.jpg'); background-size: cover; background-position: center;"></a>
+      <a href="https://www.linkedin.com/in/anuyawelling" aria-label="Anuya Welling on LinkedIn" style="flex: none; width: 56px; height: 56px; border-radius: 50%; background-color: rgba(127, 127, 127, 0.25); background-image: url('/blog-assets/figures/2026-12-15-mxfp4-mi300x-production/authors/anuya-welling-v2.jpg'), url('/assets/figures/2026-12-15-mxfp4-mi300x-production/authors/anuya-welling-v2.jpg'); background-size: cover; background-position: center;"></a>
       <span>Anuya Welling</span>
       <a href="https://www.linkedin.com/in/anuyawelling" aria-label="Anuya Welling on LinkedIn" style="display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 3px; background: #0a66c2; color: #fff; font: 700 11px/1 Arial, Helvetica, sans-serif; text-decoration: none;">in</a>
     </div>
   </div>
 </div>
 
-<div style="margin: 0 0 2rem; padding: 12px 16px; border-left: 3px solid #0a66c2; background: #eef0f2; border-radius: 4px;">
+<div style="margin: 0 0 2rem; padding: 12px 16px; border-left: 3px solid #0a66c2; background: rgba(127, 127, 127, 0.12); border-radius: 4px;">
   <p style="margin: 0 0 8px;"><strong>Acknowledgments</strong></p>
   <p style="margin: 0 0 8px;">The authors are deeply grateful to Ravi Gupta for the foundational work published in his ROCm blog posts <a href="https://rocm.blogs.amd.com/software-tools-optimization/di-glm53-mxfp4/README.html" title="DI Series: Serve More Long-Context Sessions on MI300X and MI325X with 4-bit GLM-5.3-Flash at FP8 Accuracy">[1]</a> <a href="https://rocm.blogs.amd.com/software-tools-optimization/di-kimi-k3-mxfp4/README.html" title="DI Series: Serving Kimi-K3 MXFP4 Wide-EP Disaggregated on AMD Instinct MI300X and MI325X">[2]</a>, and for his expert guidance in turning those recipes into production-ready serving.</p>
   <p style="margin: 0 0 8px;">We thank Mir Ali for establishing the AgentX benchmarking methodology and accuracy tests that let us measure performance at every step and carry the improvements through to production.</p>
   <p style="margin: 0;">We also thank the vLLM, AITER and MoRI communities for their reviews and upstream support.</p>
   <div style="display: flex; flex-wrap: wrap; gap: 8px 40px; margin-top: 14px;">
     <div style="display: flex; align-items: center; gap: 12px;">
-      <a href="https://www.linkedin.com/in/ravi-g-a717b157" aria-label="Ravi Gupta on LinkedIn" style="flex: none; width: 48px; height: 48px; border-radius: 50%; background-color: #d1d5db; background-image: url('/blog-assets/figures/2026-12-15-mxfp4-mi300x-production/authors/ravi-gupta.jpg'), url('/assets/figures/2026-12-15-mxfp4-mi300x-production/authors/ravi-gupta.jpg'); background-size: cover; background-position: center;"></a>
+      <a href="https://www.linkedin.com/in/ravi-g-a717b157" aria-label="Ravi Gupta on LinkedIn" style="flex: none; width: 48px; height: 48px; border-radius: 50%; background-color: rgba(127, 127, 127, 0.25); background-image: url('/blog-assets/figures/2026-12-15-mxfp4-mi300x-production/authors/ravi-gupta-v2.jpg'), url('/assets/figures/2026-12-15-mxfp4-mi300x-production/authors/ravi-gupta-v2.jpg'); background-size: cover; background-position: center;"></a>
       <span>Ravi Gupta</span>
       <a href="https://www.linkedin.com/in/ravi-g-a717b157" aria-label="Ravi Gupta on LinkedIn" style="display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 3px; background: #0a66c2; color: #fff; font: 700 11px/1 Arial, Helvetica, sans-serif; text-decoration: none;">in</a>
     </div>
     <div style="display: flex; align-items: center; gap: 12px;">
-      <a href="https://www.linkedin.com/in/alimirmustafa" aria-label="Mir Ali on LinkedIn" style="flex: none; width: 48px; height: 48px; border-radius: 50%; background: #d1d5db; color: #374151; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; text-decoration: none;">MA</a>
+      <a href="https://www.linkedin.com/in/alimirmustafa" aria-label="Mir Ali on LinkedIn" style="flex: none; width: 48px; height: 48px; border-radius: 50%; background: rgba(127, 127, 127, 0.25); color: inherit; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; text-decoration: none;">MA</a>
       <span>Mir Ali</span>
       <a href="https://www.linkedin.com/in/alimirmustafa" aria-label="Mir Ali on LinkedIn" style="display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 3px; background: #0a66c2; color: #fff; font: 700 11px/1 Arial, Helvetica, sans-serif; text-decoration: none;">in</a>
     </div>
