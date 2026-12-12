@@ -37,7 +37,7 @@ tags:
       <a href="https://www.linkedin.com/in/mark-gerges-9899967a/" aria-label="Mark Gerges on LinkedIn" style="display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 3px; background: #0a66c2; color: #fff; font: 700 11px/1 Arial, Helvetica, sans-serif; text-decoration: none;">in</a>
     </div>
     <div style="display: flex; align-items: center; gap: 12px; margin: 10px 0;">
-      <a href="https://www.linkedin.com/in/reza-katebi/" aria-label="Reza Katebi on LinkedIn" style="flex: none; width: 56px; height: 56px; border-radius: 50%; background: rgba(127, 127, 127, 0.25); color: inherit; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; text-decoration: none;">RK</a>
+      <a href="https://www.linkedin.com/in/reza-katebi/" aria-label="Reza Katebi on LinkedIn" style="flex: none; width: 56px; height: 56px; border-radius: 50%; background-color: rgba(127, 127, 127, 0.25); background-image: url('/blog-assets/figures/2026-12-15-mxfp4-mi300x-production/authors/reza-katebi-v2.jpg'), url('/assets/figures/2026-12-15-mxfp4-mi300x-production/authors/reza-katebi-v2.jpg'); background-size: cover; background-position: center;"></a>
       <span>Reza Katebi</span>
       <a href="https://www.linkedin.com/in/reza-katebi/" aria-label="Reza Katebi on LinkedIn" style="display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 3px; background: #0a66c2; color: #fff; font: 700 11px/1 Arial, Helvetica, sans-serif; text-decoration: none;">in</a>
     </div>
