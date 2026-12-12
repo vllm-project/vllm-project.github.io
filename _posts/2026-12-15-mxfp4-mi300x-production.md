@@ -32,7 +32,7 @@ tags:
       <span>Viren Khandal</span>
     </div>
     <div style="display: flex; align-items: center; gap: 12px; margin: 10px 0;">
-      <a href="https://www.linkedin.com/in/mark-gerges-9899967a/" aria-label="Mark Gerges on LinkedIn" style="flex: none; width: 56px; height: 56px; border-radius: 50%; background: rgba(127, 127, 127, 0.25); color: inherit; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; text-decoration: none;">MG</a>
+      <a href="https://www.linkedin.com/in/mark-gerges-9899967a/" aria-label="Mark Gerges on LinkedIn" style="flex: none; width: 56px; height: 56px; border-radius: 50%; background-color: rgba(127, 127, 127, 0.25); background-image: url('/blog-assets/figures/2026-12-15-mxfp4-mi300x-production/authors/mark-gerges-v2.jpg'), url('/assets/figures/2026-12-15-mxfp4-mi300x-production/authors/mark-gerges-v2.jpg'); background-size: cover; background-position: center;"></a>
       <span>Mark Gerges</span>
       <a href="https://www.linkedin.com/in/mark-gerges-9899967a/" aria-label="Mark Gerges on LinkedIn" style="display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 3px; background: #0a66c2; color: #fff; font: 700 11px/1 Arial, Helvetica, sans-serif; text-decoration: none;">in</a>
     </div>
@@ -69,7 +69,7 @@ tags:
       <a href="https://www.linkedin.com/in/ravi-g-a717b157" aria-label="Ravi Gupta on LinkedIn" style="display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 3px; background: #0a66c2; color: #fff; font: 700 11px/1 Arial, Helvetica, sans-serif; text-decoration: none;">in</a>
     </div>
     <div style="display: flex; align-items: center; gap: 12px;">
-      <a href="https://www.linkedin.com/in/alimirmustafa" aria-label="Mir Ali on LinkedIn" style="flex: none; width: 48px; height: 48px; border-radius: 50%; background: rgba(127, 127, 127, 0.25); color: inherit; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; text-decoration: none;">MA</a>
+      <a href="https://www.linkedin.com/in/alimirmustafa" aria-label="Mir Ali on LinkedIn" style="flex: none; width: 48px; height: 48px; border-radius: 50%; background-color: rgba(127, 127, 127, 0.25); background-image: url('/blog-assets/figures/2026-12-15-mxfp4-mi300x-production/authors/mir-ali-v2.jpg'), url('/assets/figures/2026-12-15-mxfp4-mi300x-production/authors/mir-ali-v2.jpg'); background-size: cover; background-position: center;"></a>
       <span>Mir Ali</span>
       <a href="https://www.linkedin.com/in/alimirmustafa" aria-label="Mir Ali on LinkedIn" style="display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 3px; background: #0a66c2; color: #fff; font: 700 11px/1 Arial, Helvetica, sans-serif; text-decoration: none;">in</a>
     </div>
