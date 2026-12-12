@@ -21,7 +21,7 @@ tags:
   <div style="flex: 1 1 260px;">
     <p style="margin: 0 0 8px; font-size: 0.8em; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #6b7280;">Tesla</p>
     <div style="display: flex; align-items: center; gap: 12px; margin: 10px 0;">
-      <span style="flex: none; width: 48px; height: 48px; border-radius: 50%; background: #e5e7eb; color: #374151; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;">VK</span>
+      <img src="/assets/figures/2026-12-15-mxfp4-mi300x-production/authors/viren-khandal.jpg" alt="Viren Khandal" width="48" height="48" style="flex: none; width: 48px; height: 48px; border-radius: 50%; object-fit: cover; margin: 0;">
       <span>Viren Khandal</span>
     </div>
     <div style="display: flex; align-items: center; gap: 12px; margin: 10px 0;">
@@ -36,11 +36,11 @@ tags:
   <div style="flex: 1 1 260px;">
     <p style="margin: 0 0 8px; font-size: 0.8em; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #6b7280;">AMD</p>
     <div style="display: flex; align-items: center; gap: 12px; margin: 10px 0;">
-      <span style="flex: none; width: 48px; height: 48px; border-radius: 50%; background: #e5e7eb; color: #374151; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;">MD</span>
+      <img src="/assets/figures/2026-12-15-mxfp4-mi300x-production/authors/mohit-deopujari.jpg" alt="Mohit Deopujari" width="48" height="48" style="flex: none; width: 48px; height: 48px; border-radius: 50%; object-fit: cover; margin: 0;">
       <a href="https://www.linkedin.com/in/mohitdeopujari">Mohit Deopujari</a>
     </div>
     <div style="display: flex; align-items: center; gap: 12px; margin: 10px 0;">
-      <span style="flex: none; width: 48px; height: 48px; border-radius: 50%; background: #e5e7eb; color: #374151; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;">AW</span>
+      <img src="/assets/figures/2026-12-15-mxfp4-mi300x-production/authors/anuya-welling.jpg" alt="Anuya Welling" width="48" height="48" style="flex: none; width: 48px; height: 48px; border-radius: 50%; object-fit: cover; margin: 0;">
       <a href="https://www.linkedin.com/in/anuyawelling">Anuya Welling</a>
     </div>
   </div>
