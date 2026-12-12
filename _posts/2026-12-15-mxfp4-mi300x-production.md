@@ -48,7 +48,7 @@ tags:
   </div>
 </div>
 
-<div style="margin: 0 0 2rem; padding: 12px 16px; border-left: 3px solid #0a66c2; background: #f8fafc; border-radius: 4px;">
+<div style="margin: 0 0 2rem; padding: 12px 16px; border-left: 3px solid #0a66c2; background: #eef0f2; border-radius: 4px;">
   <p style="margin: 0;"><strong>Acknowledgments.</strong> This post builds on foundation work by <a href="https://rocm.blogs.amd.com/authors/ravi-gupta.html">Ravi Gupta</a> and the AMD ROCm team, published in two ROCm blog posts: <a href="https://rocm.blogs.amd.com/software-tools-optimization/di-glm53-mxfp4/README.html">Serve More Long-Context Sessions on MI300X and MI325X with 4-bit GLM-5.3-Flash at FP8 Accuracy</a> and <a href="https://rocm.blogs.amd.com/software-tools-optimization/di-kimi-k3-mxfp4/README.html">Serving Kimi-K3 MXFP4 Wide-EP Disaggregated on AMD Instinct MI300X and MI325X</a>. We also thank the vLLM, AITER and MoRI communities for reviews and upstream support.</p>
 </div>
 
