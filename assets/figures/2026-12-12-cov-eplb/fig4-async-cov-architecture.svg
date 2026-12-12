@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="470" viewBox="0 0 1120 470" fill="#0F172A">
+<defs>
+  <style>
+    text { font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif; }
+    .mono { font-family: 'JetBrains Mono', 'SF Mono', Menlo, monospace; }
+  </style>
+  <marker id="arrow-navy" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#1E3A8A"/></marker>
+  <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#0D9488"/></marker>
+  <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706"/></marker>
+  <marker id="arrow-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/></marker>
+</defs>
+<rect width="1120" height="470" fill="#FFFFFF"/>
+<text x="36" y="34" font-size="18" font-weight="700">Figure 4. Technique 2: Online Cov-EPLB Offloaded CPU-Gloo &amp; Zero-Stall Execution (PR #73582)</text>
+<text x="36" y="54" font-size="12.5" fill="#475569">Main GPU serving stream stays stall-free (kK=0, fused routing, ~10 µs snapshot); Gram computation and 2-opt run off-stream via CPU Gloo.</text>
+<rect x="36" y="76" width="1048" height="168" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2" rx="8"/>
+<text x="52" y="99" font-size="12.5" font-weight="700" fill="#1E3A8A">1. Main GPU Serving Stream (Zero Stalls, Zero NCCL Deadlock Risk)</text>
+<rect x="52" y="114" width="232" height="112" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5" rx="6"/>
+<text x="64" y="136" font-size="11.5" font-weight="700" fill="#0F172A">Fused / Fast-Path kK=0 Routing</text>
+<text x="64" y="156" font-size="10.2" fill="#334155">Inkling gate fuses map+record</text>
+<text x="64" y="173" font-size="10.2" fill="#334155">  (+2.66 ms → +0.07 ms/step)</text>
+<text x="64" y="190" font-size="10.2" fill="#334155">kK=0 map_stride=1 direct LUT</text>
+<text x="64" y="207" font-size="10.2" fill="#334155">  (skips hash &amp; modulo)</text>
+<rect x="312" y="114" width="232" height="112" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5" rx="6"/>
+<text x="324" y="136" font-size="11.5" font-weight="700" fill="#0F172A">Lockstep Window Recording</text>
+<text x="324" y="156" font-size="10.2" fill="#334155">Records [W, L, P] token counts</text>
+<text x="324" y="173" font-size="10.2" fill="#334155">Pauses while async move runs</text>
+<text x="324" y="190" font-size="10.2" fill="#334155">  (old &amp; new layouts never mix)</text>
+<text x="324" y="207" font-size="10.2" fill="#334155">Skips &lt;8L MTP draft models</text>
+<rect x="572" y="114" width="232" height="112" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5" rx="6"/>
+<text x="584" y="136" font-size="11.5" font-weight="700" fill="#0F172A">Rebalance Boundary (~10 µs)</text>
+<text x="584" y="156" font-size="10.2" fill="#334155">Copy [W,L,P] → _window_snapshot</text>
+<text x="584" y="173" font-size="10.2" fill="#334155">Zero expert_load_window</text>
+<text x="584" y="190" font-size="10.2" fill="#334155">Record rearrange_event</text>
+<text x="584" y="207" font-size="10.2" fill="#334155">Return immediately to serving</text>
+<rect x="832" y="114" width="236" height="112" fill="#F0FDFA" stroke="#0D9488" stroke-width="1.5" rx="6"/>
+<text x="844" y="136" font-size="11.5" font-weight="700" fill="#0F172A">Zero-Stall Layer Commit</text>
+<text x="844" y="156" font-size="10.2" fill="#334155">Pre-allocated pinned map buffers</text>
+<text x="844" y="173" font-size="10.2" fill="#334155">8-slot pinned copy_rows ring</text>
+<text x="844" y="190" font-size="10.2" fill="#334155">Skip unchanged layers completely</text>
+<text x="844" y="207" font-size="10.2" fill="#334155">  (transfer_metadata=None)</text>
+<line x1="286" y1="170" x2="309" y2="170" stroke="#1E3A8A" stroke-width="2" marker-end="url(#arrow-navy)"/>
+<line x1="546" y1="170" x2="569" y2="170" stroke="#1E3A8A" stroke-width="2" marker-end="url(#arrow-navy)"/>
+<line x1="806" y1="170" x2="829" y2="170" stroke="#475569" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#arrow-slate)"/>
+<rect x="36" y="276" width="1048" height="170" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2" rx="8"/>
+<text x="196" y="299" font-size="12.5" font-weight="700" fill="#0F766E">2. Background async_worker + CPU Gloo Plane (Off Main GPU Stream)</text>
+<rect x="52" y="314" width="232" height="114" fill="#F0FDFA" stroke="#0D9488" stroke-width="1.5" rx="6"/>
+<text x="64" y="336" font-size="11.5" font-weight="700" fill="#0F172A">Pinned D2H + CPU Gloo Sync</text>
+<text x="64" y="356" font-size="10.2" fill="#334155">Non-blocking copy to pinned host</text>
+<text x="64" y="373" font-size="10.2" fill="#334155">  (_pin_window_snapshot)</text>
+<text x="64" y="390" font-size="10.2" fill="#334155">Scatter physical → logical IDs</text>
+<text x="64" y="407" font-size="10.2" fill="#334155">all_reduce over eplb_cpu_group</text>
+<rect x="312" y="314" width="232" height="114" fill="#F0FDFA" stroke="#0D9488" stroke-width="1.5" rx="6"/>
+<text x="324" y="336" font-size="11.5" font-weight="700" fill="#0F172A">Tile-Cost Gram Matrix (bmm)</text>
+<text x="324" y="356" font-size="10.2" fill="#334155">Infer kernel M-tile B_M:</text>
+<text x="324" y="373" font-size="10.2" fill="#334155">  16 MegaMoE / 128 DeepGEMM</text>
+<text x="324" y="390" font-size="10.2" fill="#334155">φ(c) = 1 + ⌈c / B_M⌉  (c &gt; 0)</text>
+<text x="324" y="407" font-size="10.2" fill="#334155">Work-weighted G_l via torch.bmm</text>
+<rect x="572" y="314" width="232" height="114" fill="#F0FDFA" stroke="#0D9488" stroke-width="1.5" rx="6"/>
+<text x="584" y="336" font-size="11.5" font-weight="700" fill="#0F172A">Warm-Start 2-Opt + Auto-Stop</text>
+<text x="584" y="356" font-size="10.2" fill="#334155">Start from current map (#73053)</text>
+<text x="584" y="373" font-size="10.2" fill="#334155">Steepest pair swap ΔV ≥ 2/(E√N)</text>
+<text x="584" y="390" font-size="10.2" fill="#334155">Layer gate: rel. drop ≥ 1/√N</text>
+<text x="584" y="407" font-size="10.2" fill="#334155">preserve_intragpu_slots()</text>
+<rect x="832" y="314" width="236" height="114" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5" rx="6"/>
+<text x="844" y="336" font-size="11.5" font-weight="700" fill="#0F172A">Changed-Only Async Transfer</text>
+<text x="844" y="356" font-size="10.2" fill="#334155">Sync layer_changed across ranks</text>
+<text x="844" y="373" font-size="10.2" fill="#334155">Unchanged layers: 0 NVLink bytes</text>
+<text x="844" y="390" font-size="10.2" fill="#334155">~18% churn vs ~261% DefaultEPLB</text>
+<text x="844" y="407" font-size="10.2" fill="#334155">Publish AsyncEplbLayerResult</text>
+<line x1="286" y1="371" x2="309" y2="371" stroke="#0D9488" stroke-width="2" marker-end="url(#arrow-teal)"/>
+<line x1="546" y1="371" x2="569" y2="371" stroke="#0D9488" stroke-width="2" marker-end="url(#arrow-teal)"/>
+<line x1="806" y1="371" x2="829" y2="371" stroke="#0D9488" stroke-width="2" marker-end="url(#arrow-teal)"/>
+<path d="M 688 226 L 688 260 L 168 260 L 168 311" fill="none" stroke="#D97706" stroke-width="2" marker-end="url(#arrow-amber)"/>
+<rect x="336" y="249" width="212" height="20" fill="#FFFFFF" stroke="#FDE68A" rx="3"/>
+<text x="442" y="263" font-size="10" font-weight="700" text-anchor="middle" fill="#B45309">rearrange_event + _window_snapshot</text>
+<line x1="950" y1="314" x2="950" y2="230" stroke="#0D9488" stroke-width="2" marker-end="url(#arrow-teal)"/>
+<rect x="876" y="250" width="148" height="20" fill="#FFFFFF" stroke="#99F6E4" rx="3"/>
+<text x="950" y="264" font-size="10" font-weight="700" text-anchor="middle" fill="#0F766E">ready layer commit</text>
+</svg>

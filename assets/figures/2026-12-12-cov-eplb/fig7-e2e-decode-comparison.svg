@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="455" viewBox="0 0 1120 455" fill="#0F172A">
+<defs>
+  <style>
+    text { font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif; }
+    .mono { font-family: 'JetBrains Mono', 'SF Mono', Menlo, monospace; }
+  </style>
+  <marker id="arrow-navy" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#1E3A8A"/></marker>
+  <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#0D9488"/></marker>
+  <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706"/></marker>
+  <marker id="arrow-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/></marker>
+</defs>
+<rect width="1120" height="455" fill="#FFFFFF"/>
+<text x="36" y="34" font-size="18" font-weight="700">Figure 7. Live 8xB200 Pure Decode (K=3 Native MTP): Technique 1 + Technique 2 (kK=0)</text>
+<text x="36" y="54" font-size="12.5" fill="#475569">FULL_DECODE_ONLY, W=512, S=2048, num_redundant_experts=0, CompilationMode.NONE. 6/6 wins over #73053 with 0 async stalls.</text>
+<text x="64" y="88" font-size="13.5" font-weight="700">(a) DeepSeek-V4.1-Flash (DP=8, MTP K=3)</text>
+<text x="64" y="103" font-size="11" fill="#475569">Mean: 10.871 → 10.822 → 10.786 ms (-0.79% vs Static, -0.34% vs #73053)</text>
+<rect x="64" y="112" width="478" height="270" fill="#F8FAFC" stroke="#E2E8F0" rx="4"/>
+<line x1="64" y1="382.0" x2="542" y2="382.0" stroke="#334155"/>
+<text x="56" y="386.0" font-size="10.5" text-anchor="end" fill="#475569">0%</text>
+<line x1="64" y1="336.0" x2="542" y2="336.0" stroke="#E2E8F0" stroke-dasharray="4,3"/>
+<text x="56" y="340.0" font-size="10.5" text-anchor="end" fill="#475569">-0.5%</text>
+<line x1="64" y1="290.0" x2="542" y2="290.0" stroke="#E2E8F0" stroke-dasharray="4,3"/>
+<text x="56" y="294.0" font-size="10.5" text-anchor="end" fill="#475569">-1.0%</text>
+<line x1="64" y1="244.0" x2="542" y2="244.0" stroke="#E2E8F0" stroke-dasharray="4,3"/>
+<text x="56" y="248.0" font-size="10.5" text-anchor="end" fill="#475569">-1.5%</text>
+<line x1="64" y1="198.0" x2="542" y2="198.0" stroke="#E2E8F0" stroke-dasharray="4,3"/>
+<text x="56" y="202.0" font-size="10.5" text-anchor="end" fill="#475569">-2.0%</text>
+<line x1="64" y1="152.0" x2="542" y2="152.0" stroke="#E2E8F0" stroke-dasharray="4,3"/>
+<text x="56" y="156.0" font-size="10.5" text-anchor="end" fill="#475569">-2.5%</text>
+<text x="20" y="264" font-size="11.5" text-anchor="middle" font-weight="600" transform="rotate(-90 20 264)">Decode Latency Reduction vs Static EP (%)</text>
+<rect x="76" y="119" width="454" height="25" fill="#FFFFFF" fill-opacity="0.94" stroke="#E2E8F0" rx="3"/>
+<rect x="84" y="126" width="10" height="10" fill="#93C5FD" stroke="#2563EB" rx="2"/>
+<text x="99" y="135" font-size="10.2">#73053 Load-Time Dispersion</text>
+<rect x="290" y="126" width="10" height="10" fill="#0D9488" stroke="#0F766E" rx="2"/>
+<text x="305" y="135" font-size="10.2">+ #73582 Online Cov-EPLB (0 stalls)</text>
+<rect x="96.8" y="286.3" width="54" height="95.7" fill="#93C5FD" stroke="#2563EB" stroke-width="1.1"/>
+<rect x="96.8" y="223.8" width="54" height="62.6" fill="#0D9488" stroke="#0F766E" stroke-width="1.1" rx="2"/>
+<text x="123.8" y="207.8" font-size="10.5" font-weight="700" text-anchor="middle" fill="#0F172A">-1.72%</text>
+<text x="123.8" y="219.8" font-size="9.2" font-weight="700" text-anchor="middle" fill="#0F766E">(-0.68% vs #73053)</text>
+<text x="123.8" y="401" font-size="11.2" font-weight="700" text-anchor="middle">D1: PG-19</text>
+<text x="123.8" y="416" font-size="9.5" text-anchor="middle" fill="#475569">10.001 ms</text>
+<rect x="216.2" y="358.1" width="54" height="23.9" fill="#93C5FD" stroke="#2563EB" stroke-width="1.1"/>
+<rect x="216.2" y="347.0" width="54" height="11.0" fill="#0D9488" stroke="#0F766E" stroke-width="1.1" rx="2"/>
+<text x="243.2" y="331.0" font-size="10.5" font-weight="700" text-anchor="middle" fill="#0F172A">-0.38%</text>
+<text x="243.2" y="343.0" font-size="9.2" font-weight="700" text-anchor="middle" fill="#0F766E">(-0.12% vs #73053)</text>
+<text x="243.2" y="401" font-size="11.2" font-weight="700" text-anchor="middle">D2: LongBench</text>
+<text x="243.2" y="416" font-size="9.5" text-anchor="middle" fill="#475569">11.157 ms</text>
+<rect x="335.8" y="371.9" width="54" height="10.1" fill="#93C5FD" stroke="#2563EB" stroke-width="1.1"/>
+<rect x="335.8" y="348.9" width="54" height="23.0" fill="#0D9488" stroke="#0F766E" stroke-width="1.1" rx="2"/>
+<text x="362.8" y="332.9" font-size="10.5" font-weight="700" text-anchor="middle" fill="#0F172A">-0.36%</text>
+<text x="362.8" y="344.9" font-size="9.2" font-weight="700" text-anchor="middle" fill="#0F766E">(-0.26% vs #73053)</text>
+<text x="362.8" y="401" font-size="11.2" font-weight="700" text-anchor="middle">D3: Gateway</text>
+<text x="362.8" y="416" font-size="9.5" text-anchor="middle" fill="#475569">11.199 ms</text>
+<line x1="422.5" y1="148.0" x2="422.5" y2="382.0" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="4,3"/>
+<rect x="455.2" y="340.6" width="54" height="41.4" fill="#93C5FD" stroke="#2563EB" stroke-width="1.1"/>
+<rect x="455.2" y="309.3" width="54" height="31.3" fill="#0D9488" stroke="#0F766E" stroke-width="1.1" rx="2"/>
+<text x="482.2" y="293.3" font-size="10.5" font-weight="700" text-anchor="middle" fill="#0F172A">-0.79%</text>
+<text x="482.2" y="305.3" font-size="9.2" font-weight="700" text-anchor="middle" fill="#0F766E">(-0.34% vs #73053)</text>
+<text x="482.2" y="401" font-size="11.2" font-weight="700" text-anchor="middle">3-Suite Mean</text>
+<text x="482.2" y="416" font-size="9.5" text-anchor="middle" fill="#475569">10.786 ms</text>
+<text x="610" y="88" font-size="13.5" font-weight="700">(b) Inkling-FP8 (DEP=8, MTP K=3)</text>
+<text x="610" y="103" font-size="11" fill="#475569">Mean: 36.301 → 35.956 → 35.779 ms (-1.44% vs Static, -0.49% vs #73053)</text>
+<rect x="610" y="112" width="478" height="270" fill="#F8FAFC" stroke="#E2E8F0" rx="4"/>
+<line x1="610" y1="382.0" x2="1088" y2="382.0" stroke="#334155"/>
+<text x="602" y="386.0" font-size="10.5" text-anchor="end" fill="#475569">0%</text>
+<line x1="610" y1="349.1" x2="1088" y2="349.1" stroke="#E2E8F0" stroke-dasharray="4,3"/>
+<text x="602" y="353.1" font-size="10.5" text-anchor="end" fill="#475569">-0.5%</text>
+<line x1="610" y1="316.3" x2="1088" y2="316.3" stroke="#E2E8F0" stroke-dasharray="4,3"/>
+<text x="602" y="320.3" font-size="10.5" text-anchor="end" fill="#475569">-1.0%</text>
+<line x1="610" y1="283.4" x2="1088" y2="283.4" stroke="#E2E8F0" stroke-dasharray="4,3"/>
+<text x="602" y="287.4" font-size="10.5" text-anchor="end" fill="#475569">-1.5%</text>
+<line x1="610" y1="250.6" x2="1088" y2="250.6" stroke="#E2E8F0" stroke-dasharray="4,3"/>
+<text x="602" y="254.6" font-size="10.5" text-anchor="end" fill="#475569">-2.0%</text>
+<line x1="610" y1="217.7" x2="1088" y2="217.7" stroke="#E2E8F0" stroke-dasharray="4,3"/>
+<text x="602" y="221.7" font-size="10.5" text-anchor="end" fill="#475569">-2.5%</text>
+<line x1="610" y1="184.9" x2="1088" y2="184.9" stroke="#E2E8F0" stroke-dasharray="4,3"/>
+<text x="602" y="188.9" font-size="10.5" text-anchor="end" fill="#475569">-3.0%</text>
+<line x1="610" y1="152.0" x2="1088" y2="152.0" stroke="#E2E8F0" stroke-dasharray="4,3"/>
+<text x="602" y="156.0" font-size="10.5" text-anchor="end" fill="#475569">-3.5%</text>
+<text x="566" y="264" font-size="11.5" text-anchor="middle" font-weight="600" transform="rotate(-90 566 264)">Decode Latency Reduction vs Static EP (%)</text>
+<rect x="622" y="119" width="454" height="25" fill="#FFFFFF" fill-opacity="0.94" stroke="#E2E8F0" rx="3"/>
+<rect x="630" y="126" width="10" height="10" fill="#93C5FD" stroke="#2563EB" rx="2"/>
+<text x="645" y="135" font-size="10.2">#73053 Load-Time Dispersion</text>
+<rect x="836" y="126" width="10" height="10" fill="#0D9488" stroke="#0F766E" rx="2"/>
+<text x="851" y="135" font-size="10.2">+ #73582 Online Cov-EPLB (0 stalls)</text>
+<rect x="642.8" y="281.5" width="54" height="100.5" fill="#93C5FD" stroke="#2563EB" stroke-width="1.1"/>
+<rect x="642.8" y="186.2" width="54" height="95.3" fill="#0D9488" stroke="#0F766E" stroke-width="1.1" rx="2"/>
+<text x="669.8" y="170.2" font-size="10.5" font-weight="700" text-anchor="middle" fill="#0F172A">-2.98%</text>
+<text x="669.8" y="182.2" font-size="9.2" font-weight="700" text-anchor="middle" fill="#0F766E">(-1.47% vs #73053)</text>
+<text x="669.8" y="401" font-size="11.2" font-weight="700" text-anchor="middle">D1: PG-19</text>
+<text x="669.8" y="416" font-size="9.5" text-anchor="middle" fill="#475569">32.334 ms</text>
+<rect x="762.2" y="345.9" width="54" height="36.1" fill="#93C5FD" stroke="#2563EB" stroke-width="1.1"/>
+<rect x="762.2" y="341.3" width="54" height="4.6" fill="#0D9488" stroke="#0F766E" stroke-width="1.1" rx="2"/>
+<text x="789.2" y="325.3" font-size="10.5" font-weight="700" text-anchor="middle" fill="#0F172A">-0.62%</text>
+<text x="789.2" y="337.3" font-size="9.2" font-weight="700" text-anchor="middle" fill="#0F766E">(-0.07% vs #73053)</text>
+<text x="789.2" y="401" font-size="11.2" font-weight="700" text-anchor="middle">D2: LongBench</text>
+<text x="789.2" y="416" font-size="9.5" text-anchor="middle" fill="#475569">37.176 ms</text>
+<rect x="881.8" y="326.1" width="54" height="55.9" fill="#93C5FD" stroke="#2563EB" stroke-width="1.1"/>
+<rect x="881.8" y="322.9" width="54" height="3.3" fill="#0D9488" stroke="#0F766E" stroke-width="1.1" rx="2"/>
+<text x="908.8" y="306.9" font-size="10.5" font-weight="700" text-anchor="middle" fill="#0F172A">-0.90%</text>
+<text x="908.8" y="318.9" font-size="9.2" font-weight="700" text-anchor="middle" fill="#0F766E">(-0.05% vs #73053)</text>
+<text x="908.8" y="401" font-size="11.2" font-weight="700" text-anchor="middle">D3: Gateway</text>
+<text x="908.8" y="416" font-size="9.5" text-anchor="middle" fill="#475569">37.827 ms</text>
+<line x1="968.5" y1="148.0" x2="968.5" y2="382.0" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="4,3"/>
+<rect x="1001.2" y="319.6" width="54" height="62.4" fill="#93C5FD" stroke="#2563EB" stroke-width="1.1"/>
+<rect x="1001.2" y="287.4" width="54" height="32.2" fill="#0D9488" stroke="#0F766E" stroke-width="1.1" rx="2"/>
+<text x="1028.2" y="271.4" font-size="10.5" font-weight="700" text-anchor="middle" fill="#0F172A">-1.44%</text>
+<text x="1028.2" y="283.4" font-size="9.2" font-weight="700" text-anchor="middle" fill="#0F766E">(-0.49% vs #73053)</text>
+<text x="1028.2" y="401" font-size="11.2" font-weight="700" text-anchor="middle">3-Suite Mean</text>
+<text x="1028.2" y="416" font-size="9.5" text-anchor="middle" fill="#475569">35.779 ms</text>
+</svg>

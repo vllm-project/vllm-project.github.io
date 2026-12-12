@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="424" viewBox="0 0 680 424" style="background:#FFFFFF">
+<style>text { font-family: 'DejaVu Sans', 'Lato', Arial, sans-serif; }</style>
+<rect x="0" y="0" width="680" height="424" fill="#FFFFFF"/>
+<rect x="84.00" y="20.00" width="562.00" height="336.00" fill="#FAFCFF" stroke="#CBD5E1" stroke-width="1.20"/>
+<rect x="85.00" y="21.00" width="133.81" height="334.00" fill="#DBEAFE" fill-opacity="0.380"/>
+<text x="150.90" y="40.74" font-size="11.0" fill="#1E40AF" text-anchor="middle" font-weight="bold">Low-dim routing</text>
+<text x="150.90" y="55.74" font-size="11.0" fill="#1E40AF" text-anchor="middle" font-weight="bold">subspace</text>
+<line x1="84.00" y1="315.62" x2="646.00" y2="315.62" stroke="#E2E8F0" stroke-width="1.00"/>
+<text x="76.00" y="318.51" font-size="11.5" fill="#475569" text-anchor="end">0.5</text>
+<line x1="84.00" y1="275.25" x2="646.00" y2="275.25" stroke="#E2E8F0" stroke-width="1.00"/>
+<text x="76.00" y="278.14" font-size="11.5" fill="#475569" text-anchor="end">1</text>
+<line x1="84.00" y1="234.87" x2="646.00" y2="234.87" stroke="#E2E8F0" stroke-width="1.00"/>
+<text x="76.00" y="237.76" font-size="11.5" fill="#475569" text-anchor="end">2</text>
+<line x1="84.00" y1="181.50" x2="646.00" y2="181.50" stroke="#E2E8F0" stroke-width="1.00"/>
+<text x="76.00" y="184.39" font-size="11.5" fill="#475569" text-anchor="end">5</text>
+<line x1="84.00" y1="141.13" x2="646.00" y2="141.13" stroke="#E2E8F0" stroke-width="1.00"/>
+<text x="76.00" y="144.02" font-size="11.5" fill="#475569" text-anchor="end">10</text>
+<line x1="84.00" y1="100.75" x2="646.00" y2="100.75" stroke="#E2E8F0" stroke-width="1.00"/>
+<text x="76.00" y="103.64" font-size="11.5" fill="#475569" text-anchor="end">20</text>
+<line x1="84.00" y1="47.38" x2="646.00" y2="47.38" stroke="#E2E8F0" stroke-width="1.00"/>
+<text x="76.00" y="50.27" font-size="11.5" fill="#475569" text-anchor="end">50</text>
+<line x1="84.00" y1="20.00" x2="84.00" y2="356.00" stroke="#F1F5F9" stroke-width="1.00"/>
+<line x1="84.00" y1="356.00" x2="84.00" y2="361.00" stroke="#64748B" stroke-width="1.20"/>
+<text x="84.00" y="376.89" font-size="11.5" fill="#475569" text-anchor="middle">1</text>
+<line x1="217.81" y1="20.00" x2="217.81" y2="356.00" stroke="#F1F5F9" stroke-width="1.00"/>
+<line x1="217.81" y1="356.00" x2="217.81" y2="361.00" stroke="#64748B" stroke-width="1.20"/>
+<text x="217.81" y="376.89" font-size="11.5" fill="#475569" text-anchor="middle">16</text>
+<line x1="360.54" y1="20.00" x2="360.54" y2="356.00" stroke="#F1F5F9" stroke-width="1.00"/>
+<line x1="360.54" y1="356.00" x2="360.54" y2="361.00" stroke="#64748B" stroke-width="1.20"/>
+<text x="360.54" y="376.89" font-size="11.5" fill="#475569" text-anchor="middle">32</text>
+<line x1="503.27" y1="20.00" x2="503.27" y2="356.00" stroke="#F1F5F9" stroke-width="1.00"/>
+<line x1="503.27" y1="356.00" x2="503.27" y2="361.00" stroke="#64748B" stroke-width="1.20"/>
+<text x="503.27" y="376.89" font-size="11.5" fill="#475569" text-anchor="middle">48</text>
+<line x1="646.00" y1="20.00" x2="646.00" y2="356.00" stroke="#F1F5F9" stroke-width="1.00"/>
+<line x1="646.00" y1="356.00" x2="646.00" y2="361.00" stroke="#64748B" stroke-width="1.20"/>
+<text x="646.00" y="376.89" font-size="11.5" fill="#475569" text-anchor="middle">64</text>
+<line x1="84.00" y1="313.34" x2="646.00" y2="313.34" stroke="#64748B" stroke-width="1.50" stroke-dasharray="6.0,4.0"/>
+<text x="636.00" y="304.23" font-size="11.0" fill="#475569" text-anchor="end" font-style="italic">Noise-floor median ≈ 0.50</text>
+<polyline points="84.00,59.46 92.92,80.40 101.84,90.89 110.76,96.20 119.68,104.42 128.60,110.46 137.52,115.91 146.44,120.49 155.37,123.41 164.29,125.82 173.21,126.33 182.13,129.93 191.05,130.76 199.97,131.98 208.89,133.44 217.81,134.50 226.73,135.86 235.65,136.90 244.57,138.26 253.49,139.12 262.41,139.24 271.33,140.48 280.25,141.39 289.17,141.52 298.10,143.16 307.02,143.40 315.94,143.89 324.86,144.46 333.78,145.51 342.70,146.33 351.62,147.42 360.54,147.56 369.46,148.11 378.38,149.62 387.30,150.35 396.22,150.95 405.14,151.66 414.06,152.13 422.98,152.24 431.90,153.02 440.83,153.40 449.75,154.20 458.67,154.45 467.59,155.06 476.51,155.41 485.43,155.61 494.35,156.04 503.27,156.68 512.19,157.18 521.11,157.50 530.03,158.22 538.95,158.50 547.87,158.84 556.79,158.91 565.71,159.43 574.63,160.15 583.56,160.65 592.48,160.84 601.40,161.05 610.32,161.47 619.24,162.02 628.16,162.47 637.08,162.60 646.00,163.14" fill="none" stroke="#1D4ED8" stroke-width="3.00" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="84.00,75.77 92.92,85.14 101.84,88.71 110.76,93.93 119.68,108.60 128.60,111.33 137.52,117.19 146.44,118.86 155.37,122.10 164.29,123.71 173.21,126.11 182.13,127.73 191.05,129.24 199.97,131.35 208.89,131.60 217.81,133.42 226.73,134.26 235.65,135.53 244.57,135.73 253.49,136.49 262.41,137.13 271.33,138.68 280.25,138.93 289.17,139.96 298.10,141.00 307.02,141.39 315.94,141.94 324.86,143.45 333.78,143.70 342.70,144.26 351.62,145.00 360.54,145.71 369.46,146.74 378.38,147.44 387.30,147.92 396.22,148.43 405.14,148.68 414.06,148.94 422.98,149.81 431.90,150.32 440.83,151.01 449.75,151.17 458.67,151.93 467.59,152.34 476.51,152.87 485.43,153.81 494.35,153.99 503.27,154.30 512.19,154.81 521.11,155.31 530.03,155.99 538.95,156.33 547.87,156.56 556.79,157.10 565.71,157.54 574.63,157.87 583.56,158.15 592.48,158.65 601.40,159.26 610.32,159.65 619.24,159.86 628.16,160.25 637.08,160.51 646.00,160.68" fill="none" stroke="#0D9488" stroke-width="3.00" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="84.00" cy="59.46" r="4.50" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="1.30"/>
+<circle cx="84.00" cy="75.77" r="4.50" fill="#0D9488" stroke="#FFFFFF" stroke-width="1.30"/>
+<rect x="232.00" y="62.00" width="200.00" height="26.00" rx="5.00" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.10"/>
+<text x="332.00" y="78.57" font-size="11.5" fill="#1D4ED8" text-anchor="middle" font-weight="bold">DSv4.1: 40.6 (82.1× median)</text>
+<line x1="89.00" y1="59.46" x2="232.00" y2="75.00" stroke="#1D4ED8" stroke-width="1.30" stroke-dasharray="3.0,2.0"/>
+<rect x="232.00" y="98.00" width="200.00" height="26.00" rx="5.00" fill="#F0FDFA" stroke="#0D9488" stroke-width="1.10"/>
+<text x="332.00" y="114.74" font-size="11.5" fill="#0F766E" text-anchor="middle" font-weight="bold">Inkling: 30.7 (54.9× median)</text>
+<line x1="89.00" y1="75.77" x2="232.00" y2="111.00" stroke="#0D9488" stroke-width="1.30" stroke-dasharray="3.0,2.0"/>
+<rect x="442.00" y="34.00" width="192.00" height="58.00" rx="5.00" fill="#FFFFFF" fill-opacity="0.950" stroke="#CBD5E1" stroke-width="1.00"/>
+<line x1="454.00" y1="53.00" x2="478.00" y2="53.00" stroke="#1D4ED8" stroke-width="3.00"/>
+<text x="486.00" y="56.57" font-size="11.5" fill="#0F172A" text-anchor="start">DSv4.1-Flash (40L)</text>
+<line x1="454.00" y1="75.00" x2="478.00" y2="75.00" stroke="#0D9488" stroke-width="3.00"/>
+<text x="486.00" y="78.74" font-size="11.5" fill="#0F172A" text-anchor="start">Inkling-FP8 (64L)</text>
+<text x="365.00" y="403.91" font-size="12.5" fill="#334155" text-anchor="middle" font-weight="bold">Eigenvalue Rank of Σ<tspan font-size="9.0" dy="3.25">route</tspan><tspan dy="-3.25"> = (1/</tspan><tspan font-style="italic">L</tspan>) ∑<tspan font-size="9.0" font-style="italic" dy="3.25">l</tspan><tspan font-style="italic" dy="-3.25"> U</tspan><tspan font-size="9.0" font-style="italic" dy="3.25">l</tspan><tspan font-size="9.0" dy="-7.00">T</tspan><tspan font-style="italic" dy="3.75">U</tspan><tspan font-size="9.0" font-style="italic" dy="3.25">l</tspan><tspan dy="-3.25">  (Top 64)</tspan></text>
+<text x="30.00" y="188.00" font-size="12.5" fill="#334155" text-anchor="middle" dominant-baseline="central" font-weight="bold" transform="rotate(-90.0 30.00 188.00)">Eigenvalue (log scale)</text>
+</svg>
