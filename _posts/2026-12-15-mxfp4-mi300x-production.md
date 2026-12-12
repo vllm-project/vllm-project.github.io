@@ -25,12 +25,14 @@ tags:
       <span>Viren Khandal</span>
     </div>
     <div style="display: flex; align-items: center; gap: 12px; margin: 10px 0;">
-      <span style="flex: none; width: 56px; height: 56px; border-radius: 50%; background: #e5e7eb; color: #374151; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;">MG</span>
+      <a href="https://www.linkedin.com/in/mark-gerges-9899967a/" aria-label="Mark Gerges on LinkedIn" style="flex: none; width: 56px; height: 56px; border-radius: 50%; background: #e5e7eb; color: #374151; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; text-decoration: none;">MG</a>
       <span>Mark Gerges</span>
+      <a href="https://www.linkedin.com/in/mark-gerges-9899967a/" aria-label="Mark Gerges on LinkedIn" style="display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 3px; background: #0a66c2; color: #fff; font: 700 11px/1 Arial, Helvetica, sans-serif; text-decoration: none;">in</a>
     </div>
     <div style="display: flex; align-items: center; gap: 12px; margin: 10px 0;">
-      <span style="flex: none; width: 56px; height: 56px; border-radius: 50%; background: #e5e7eb; color: #374151; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;">RK</span>
+      <a href="https://www.linkedin.com/in/reza-katebi/" aria-label="Reza Katebi on LinkedIn" style="flex: none; width: 56px; height: 56px; border-radius: 50%; background: #e5e7eb; color: #374151; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; text-decoration: none;">RK</a>
       <span>Reza Katebi</span>
+      <a href="https://www.linkedin.com/in/reza-katebi/" aria-label="Reza Katebi on LinkedIn" style="display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 3px; background: #0a66c2; color: #fff; font: 700 11px/1 Arial, Helvetica, sans-serif; text-decoration: none;">in</a>
     </div>
   </div>
   <div style="flex: 1 1 260px;">
