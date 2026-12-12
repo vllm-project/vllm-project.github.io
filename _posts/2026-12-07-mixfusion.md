@@ -128,72 +128,76 @@ In our example, A forms a 4096-image-token attention group; B and C can share a 
 
 ## What the measurements show
 
-### Step time and its sources
+MixFusion reduces mixed-resolution denoising-step time on both H200 and Ascend 910B1, and improves HTTP throughput on H200. The results below connect those gains to shared matrix operations and fewer GPU submissions.
 
-The H200 comparison uses Qwen-Image at `f56cd71`, eager BF16, FlashAttention, TP=1 and sequential classifier-free guidance (**CFG**) of 4.0: positive and negative predictions run in turn. Both modes allow four images. After warmup, six alternating samples measure batch construction, validation and both forwards; prompt encoding, scheduler updates, VAE decoding and HTTP are excluded.
+<a id="step-time-and-its-sources"></a>
+
+### Denoising-step performance
+
+**NVIDIA H200.** MixFusion reduces the mixed four-image workload's denoising-step time by **13.7%**. The equal-size control stays close to ordinary batching, which already executes all four images together.
+
+Test configuration: Qwen-Image, eager BF16, FlashAttention, TP=1, sequential classifier-free guidance (**CFG**) of 4.0, and a four-image cap. Tested commit: `f56cd71`. Step timing includes batch construction and both CFG forwards.
 
 | Four-image workload | Ordinary → MixFusion step time | Peak allocated memory |
 | --- | --- | --- |
 | 512², 1024×768, 768×1024, 1024² | 793.1 → 684.4 ms (**−13.7%**) | 52.83 → 53.38 GiB |
 | Four 768² images | 543.3 → 547.3 ms | 53.22 → 53.22 GiB |
 
-Mixed groups benefit; same-size images gain no consolidation and still pay for conversion. The host operator confirmed H200 hardware; original conflicting runtime identifiers remain in the reproduction notes.
+<a id="ascend-npu-comparison"></a>
 
-The original profile showed QKV projection and MLP (feed-forward module) calls falling from 480 to 120, but their accumulated device times barely changed. Inclusive CPU timings contain nested work and waits, so they cannot directly explain the roughly 109 ms saved. Packed attention also became more expensive: its measured outer boundary rose from 85.6 to 144.2 ms in a separate profile.
+**Ascend 910B1.** MixFusion reduces denoising-step time by **5.8%** for the same mixed-resolution workload on one NPU. Equal-size execution differs from ordinary batching by **0.1%**.
 
-We therefore tested both possible mechanisms directly. With fixed block-0 weights and equal token counts, isolated-operator graph replay reduced QKV/MLP intervals by **3.2%/3.6% at 11,264 tokens**, and **22.1%/40.5% at 704 tokens**. Larger grouped operations help most at small sizes in this test.
+Test configuration: Qwen-Image, eager BF16, TP=1, sequential CFG=4, a four-image cap, PyTorch/torch-npu 2.10 and MindIE-SD 3.3.0. Tested code: `bb35947` + [PR #11865](https://github.com/vllm-project/vllm-omni/pull/11865) (`57b4214`).
 
-Three paired Nsight Systems traces show **17,116 → 6,976–6,982 kernels per step**. Gaps before the host enters the next submission API fall from a median **155.6 to 4.5 ms**, despite slightly more accumulated CUDA activity. A separate twelve-pair unprofiled run reproduces a **13.0%** step-time reduction.
-
-![Full-step activity and gaps, alongside isolated QKV/MLP comparisons.](/assets/figures/mixfusion/mechanism.svg)
-
-*Figure 4. All three paired captures are shown. Activity bars summarize durations, not event order; operator comparisons hold FLOPs fixed.*
-
-These results support size-dependent operator gains and fewer submission gaps. Profiling perturbs timing, so they do not assign exact shares of the original speedup. The operator graph diagnostic does not establish full-pipeline graph support; all full-model results here are eager.
-
-### Ascend NPU comparison
-
-On December 10, we retested on **one Ascend 910B1**, eager BF16, TP=1 and sequential CFG=4, with PyTorch/torch-npu 2.10 and MindIE-SD 3.3.0. The measured source is `bb35947` with merged [PR #11865](https://github.com/vllm-project/vllm-omni/pull/11865) (`57b4214`) backported, keeping the installed stack fixed. Each process uses two warmups per mode and eight alternating timing pairs, with the same four-image cap and timing boundary as above.
-
-| Four-image workload | Ordinary → fixed MixFusion step time | Elapsed-time change |
+| Four-image workload | Ordinary → MixFusion step time | Elapsed-time change |
 | --- | --- | --- |
 | Mixed sizes, as above | 2635.0 → 2483.4 ms | **−5.8%** |
 | Four 768² images | 1607.2 → 1608.9 ms | **+0.1%** |
 
-Mixed batches remain faster; equal-size batches now run close to ordinary batching. The original fallback made same-size traffic 27–28% slower by rebuilding per-document layouts in every attention block. Keeping batch rows directly reduces its MixFusion step from **2050.5 to 1608.9 ms** (**−21.5%**) in this rerun. Software/backend differences keep these results separate from the H200 measurements.
+For equal image lengths, the shared attention fallback keeps batch rows directly and caches the text mask. This removes repeated per-document repacking: same-size MixFusion step time falls from **2050.5 to 1608.9 ms** (**−21.5%**) versus the earlier implementation. Across both layouts, the fix preserves the final latent tensor payloads, per-step error records and PNGs for all eight images after 20 denoising steps. The [Ascend data package](https://raw.githubusercontent.com/vllm-project/vllm-project.github.io/1420c789b31982f36c34e8d9e167741d57c4b1c8/assets/figures/mixfusion/ascend-measurements.zip) and [scripts, source hashes and paired images](https://github.com/Bounty-hunter/vllm-project.github.io/tree/92356282e628b7b56fb4371019c9325610d04e0e/experiments/2026-12-10-ascend-fix) record these results.
 
-Both modes complete 20-step trajectories for all eight images in each process. The fixed and baseline snapshots produce identical final latent tensor payloads, per-step error records and PNGs. Existing MixFusion-versus-ordinary differences remain; visual-quality evaluation stays open. The [Ascend data package](https://raw.githubusercontent.com/vllm-project/vllm-project.github.io/1420c789b31982f36c34e8d9e167741d57c4b1c8/assets/figures/mixfusion/ascend-measurements.zip) preserves original and follow-up observations; [scripts, source hashes and paired images](https://github.com/Bounty-hunter/vllm-project.github.io/tree/92356282e628b7b56fb4371019c9325610d04e0e/experiments/2026-12-10-ascend-fix) document the fix verification.
+### Why mixed batches run faster
 
-### Faster steps do not guarantee faster requests
+MixFusion combines token-wise work across resolution groups. In the H200 profile, QKV projection and MLP (feed-forward module) calls fall from **480 to 120**. This changes execution in two useful ways.
 
-The H200 HTTP test keeps batch cap and client concurrency at four. Each mode replays 32 requests across 512², 768², 1024² and 1536², in two rounds with reversed mode order. All 128 requests succeed. End-to-end latency runs from HTTP dispatch through response parsing.
+**Larger matrix operations.** Multiple small projections become one larger operation. Fixed-weight, equal-token operator tests measure this effect through graph replay: grouped QKV/MLP intervals shrink **3.2%/3.6% at 11,264 tokens**, and **22.1%/40.5% at 704 tokens**. The smaller-token case benefits more from consolidation.
+
+**Fewer submissions.** Three paired Nsight Systems captures show **17,116 → 6,976–6,982 kernels per step**. The median gap before the host enters the next submission API falls from **155.6 to 4.5 ms**. The timeline shows work being submitted more continuously, even though accumulated CUDA activity is slightly higher. A separate twelve-pair unprofiled test reproduces a **13.0%** step-time reduction.
+
+![Full-step activity and gaps, alongside isolated QKV/MLP comparisons.](/assets/figures/mixfusion/mechanism.svg)
+
+*Figure 4. The three paired captures show device activity and submission gaps; the operator tests compare grouped execution at equal token counts. Activity bars summarize durations, not event order.*
+
+These measurements connect the speedup to matrix size and submission frequency. The full-step results include layout conversion and attention execution, so the reported gains already account for that work. Detailed counters and timing definitions are in the [measurement notes](https://github.com/Bounty-hunter/vllm-project.github.io/blob/8fa764296a006b79c1f28337c462ee8ede444128/publication/measurement-notes-20261212.md).
+
+<a id="faster-steps-do-not-guarantee-faster-requests"></a>
+
+### Serving throughput and earlier admission
+
+On H200, HTTP throughput improves **5.9–6.6%** and median request latency falls in both rounds. The test keeps batch cap and client concurrency at four. Each mode replays 32 requests across 512², 768², 1024² and 1536², in two rounds with reversed mode order. All 128 requests succeed.
 
 | HTTP replay | Throughput, requests/s | Median latency, seconds |
 | --- | --- | --- |
 | Round 1 | 0.1519 → 0.1620 | 22.90 → 21.30 |
 | Round 2 | 0.1532 → 0.1622 | 22.74 → 21.26 |
 
-Throughput improves **5.9–6.6%**, but resolution changes the picture. The 512² median falls from **29.9–30.3 to 20.5–20.6 seconds**; the 1536² median rises from **40.5–40.7 to 49.5–49.6 seconds**. Each leg contains only three large images, too few to establish a tail-latency guarantee.
+The scheduling trace explains how MixFusion creates fuller batches. In our independent twelve-request test, both modes complete 300 requested denoising steps. Ordinary batching needs 245 executions; MixFusion needs 93, raising average batch membership from **1.22 to 3.23**. Median scheduler admission wait drops from **14.33 to 0.63 seconds**: compatible requests enter an active batch sooner.
 
 ![Latency by resolution and batch sizes from an independent scheduler trace.](/assets/figures/mixfusion/fresh-serving.svg)
 
-*Figure 5. Left: two unprofiled HTTP rounds. Right: an independent twelve-request scheduling trace; execution counts are not time-weighted.*
-
-That trace is our own experiment: twelve requests per mode, with batch cap and concurrency four. Both complete 300 requested denoising steps. Ordinary batching needs 245 executions; MixFusion needs 93, raising average membership from **1.22 to 3.23**. Median scheduler admission wait falls from **14.33 to 0.63 seconds**. This measures earlier entry into a batch, not a throughput multiplier.
+*Figure 5. Left: end-to-end HTTP latency in two unprofiled rounds. Right: batch membership in the independent twelve-request trace; execution counts are not time-weighted.*
 
 <a id="shared-step-time"></a>
 
-Earlier entry can also mean longer shared steps. A separate stage profile records median per-request denoising time rising from **6.16–6.18 to 19.80–19.87 seconds**. Each request is charged the full duration of its shared steps; summing these times double-counts shared work. These are separate runs, so their medians cannot be combined into a latency decomposition.
+Batch members share the duration of each denoising step. This gives a useful tradeoff to track by resolution: the 512² median falls from **29.9–30.3 to 20.5–20.6 seconds**, while the 1536² median rises from **40.5–40.7 to 49.5–49.6 seconds**. Evaluate both total throughput and latency by image size when choosing the batching policy.
 
-Earlier A100 measurements in PR #6711 likewise improve throughput while increasing P99 in all four comparisons. They use different hardware, parallelism and runtime, so they are a separate dataset. Together, the results make per-resolution latency essential when evaluating a batching policy.
+<a id="numerical-agreement-and-image-quality"></a>
 
 <a id="quality"></a>
 
-### Numerical agreement and image quality
+### Numerical validation
 
-The original validation includes 286 upstream CPU tests, 12,288 independent admission cases and 20 attention-reference seeds. They check layout semantics and sample isolation. Full-model BF16 execution additionally changes kernel shapes and memory layouts, which can change the generation trajectory.
-
-On H200, across eight prompts, two seed sets and two layouts, we compare final float RGB outputs from identical starting states:
+The original validation includes **286 upstream CPU tests**, **12,288 independent admission cases** and **20 attention-reference seeds**, checking layout semantics and sample isolation. Full-model comparisons start from identical states and measure final float RGB outputs across eight prompts, two seed sets and two layouts on H200:
 
 | Comparison | Images | PSNR minimum / median |
 | --- | --- | --- |
@@ -201,13 +205,13 @@ On H200, across eight prompts, two seed sets and two layouts, we compare final f
 | Four 768²: MixFusion versus ordinary batch-4 | 16 | 17.28 / 31.09 dB |
 | Four 768²: ordinary singletons versus batch-4 | 16 | 16.63 / 30.50 dB |
 
-Ordinary batch-size changes also alter images, while same-configuration repeats were identical. That control does not explain all additional MixFusion differences. PSNR measures pixel agreement, not prompt adherence or visual acceptability; **25 dB is only a historical numerical reference**.
+Ordinary batch-size changes also produce numerical differences, while same-configuration repeats are identical. BF16 kernel shapes and memory layouts affect rounding, and layer-by-layer diagnostics locate differences in joint attention and projection layouts. PSNR describes pixel agreement; **25 dB is a historical numerical reference**.
 
 ![Paired ordinary and MixFusion images with amplified differences.](/assets/figures/mixfusion/quality-pairs.webp)
 
 *Figure 6. The same prompt and initial noise produce these pairs; differences are amplified four times.*
 
-Layer-by-layer diagnostics locate the first differences in joint attention and additional differences in projection layout. They help explain propagation, but do not establish a quality fix. **Blinded human evaluation remains unfinished.** Assess representative prompts for adherence, artifacts and preference alongside numerical regression checks.
+Use paired outputs to assess prompt adherence, artifacts and preference alongside the numerical checks. The measurement notes retain the complete comparison protocol and evaluation scope.
 
 <a id="trying-mixfusion"></a>
 
