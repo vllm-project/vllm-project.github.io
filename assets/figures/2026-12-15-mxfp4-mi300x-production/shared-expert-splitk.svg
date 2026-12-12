@@ -1,0 +1,37 @@
+<svg viewBox="0 0 740 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Before and after splitK tuning for shared_experts.down_proj on MI300X">
+          <rect x="0" y="0" width="740" height="220" fill="#ffffff"/>
+          <!-- Left panel: BEFORE -->
+          <rect x="10" y="12" width="344" height="196" rx="8" fill="#fef2f2" stroke="#fecaca"/>
+          <text x="26" y="36" font-family="-apple-system,sans-serif" font-size="13" font-weight="700" fill="#991b1b">BEFORE · Missing CSV row (splitK=0)</text>
+          <text x="26" y="54" font-family="ui-monospace,monospace" font-size="10.5" fill="#7f1d1d">down_proj (M=2, N=4096, K=12288)</text>
+          <g transform="translate(26,68)">
+            <rect x="0" y="0" width="312" height="72" rx="5" fill="#ffffff" stroke="#fca5a5"/>
+            <rect x="8" y="10" width="34" height="52" rx="3" fill="#dc2626"/>
+            <text x="25" y="40" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="10.5" font-weight="700" fill="#fff">32</text>
+            <rect x="46" y="10" width="258" height="52" rx="3" fill="#f3f4f6" stroke="#e5e7eb" stroke-dasharray="3,2"/>
+            <text x="175" y="40" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="11.5" font-weight="600" fill="#6b7280">272 of 304 Compute Units IDLE</text>
+          </g>
+          <text x="26" y="164" font-family="-apple-system,sans-serif" font-size="12.5" font-weight="700" fill="#991b1b">48.7 µs / layer · 1.02 TB/s</text>
+          <text x="26" y="184" font-family="-apple-system,sans-serif" font-size="11" fill="#7f1d1d">2.24 ms/token across 46 layers (~15% of step)</text>
+
+          <!-- Arrow -->
+          <path d="M 360 110 L 378 110" stroke="#6b7280" stroke-width="2" marker-end="url(#arr)"/>
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#6b7280"/>
+            </marker>
+          </defs>
+
+          <!-- Right panel: AFTER -->
+          <rect x="386" y="12" width="344" height="196" rx="8" fill="#f0fdf4" stroke="#bbf7d0"/>
+          <text x="402" y="36" font-family="-apple-system,sans-serif" font-size="13" font-weight="700" fill="#166534">AFTER · Tuned CSV (splitK=3, 16×64 tile)</text>
+          <text x="402" y="54" font-family="ui-monospace,monospace" font-size="10.5" fill="#14532d">64 N-tiles × 8 K-splits = 512 workgroups</text>
+          <g transform="translate(402,68)">
+            <rect x="0" y="0" width="312" height="72" rx="5" fill="#ffffff" stroke="#86efac"/>
+            <rect x="8" y="10" width="296" height="52" rx="3" fill="#16a34a"/>
+            <text x="156" y="34" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="12" font-weight="700" fill="#ffffff">All 304 Compute Units Active</text>
+            <text x="156" y="51" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="10.5" fill="#dcfce7">Parallel HBM reads across 8 K-splits</text>
+          </g>
+          <text x="402" y="164" font-family="-apple-system,sans-serif" font-size="12.5" font-weight="700" fill="#166534">14.2 µs / layer · 3.58 TB/s (3.43× faster)</text>
+          <text x="402" y="184" font-family="-apple-system,sans-serif" font-size="11" fill="#14532d">Saves 1.59 ms/token (~11% E2E decode)</text>
+        </svg>
