@@ -21,27 +21,29 @@ tags:
   <div style="flex: 1 1 260px;">
     <p style="margin: 0 0 8px; font-size: 0.8em; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #6b7280;">Tesla</p>
     <div style="display: flex; align-items: center; gap: 12px; margin: 10px 0;">
-      <img src="/assets/figures/2026-12-15-mxfp4-mi300x-production/authors/viren-khandal.jpg" alt="Viren Khandal" width="48" height="48" style="flex: none; width: 48px; height: 48px; border-radius: 50%; object-fit: cover; margin: 0;">
+      <span role="img" aria-label="Viren Khandal" style="flex: none; width: 56px; height: 56px; border-radius: 50%; background-color: #e5e7eb; background-image: url('/blog-assets/figures/2026-12-15-mxfp4-mi300x-production/authors/viren-khandal.jpg'), url('/assets/figures/2026-12-15-mxfp4-mi300x-production/authors/viren-khandal.jpg'); background-size: cover; background-position: center;"></span>
       <span>Viren Khandal</span>
     </div>
     <div style="display: flex; align-items: center; gap: 12px; margin: 10px 0;">
-      <span style="flex: none; width: 48px; height: 48px; border-radius: 50%; background: #e5e7eb; color: #374151; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;">MG</span>
+      <span style="flex: none; width: 56px; height: 56px; border-radius: 50%; background: #e5e7eb; color: #374151; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;">MG</span>
       <span>Mark Gerges</span>
     </div>
     <div style="display: flex; align-items: center; gap: 12px; margin: 10px 0;">
-      <span style="flex: none; width: 48px; height: 48px; border-radius: 50%; background: #e5e7eb; color: #374151; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;">RK</span>
+      <span style="flex: none; width: 56px; height: 56px; border-radius: 50%; background: #e5e7eb; color: #374151; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;">RK</span>
       <span>Reza Katebi</span>
     </div>
   </div>
   <div style="flex: 1 1 260px;">
     <p style="margin: 0 0 8px; font-size: 0.8em; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #6b7280;">AMD</p>
     <div style="display: flex; align-items: center; gap: 12px; margin: 10px 0;">
-      <img src="/assets/figures/2026-12-15-mxfp4-mi300x-production/authors/mohit-deopujari.jpg" alt="Mohit Deopujari" width="48" height="48" style="flex: none; width: 48px; height: 48px; border-radius: 50%; object-fit: cover; margin: 0;">
-      <a href="https://www.linkedin.com/in/mohitdeopujari">Mohit Deopujari</a>
+      <a href="https://www.linkedin.com/in/mohitdeopujari" aria-label="Mohit Deopujari on LinkedIn" style="flex: none; width: 56px; height: 56px; border-radius: 50%; background-color: #e5e7eb; background-image: url('/blog-assets/figures/2026-12-15-mxfp4-mi300x-production/authors/mohit-deopujari.jpg'), url('/assets/figures/2026-12-15-mxfp4-mi300x-production/authors/mohit-deopujari.jpg'); background-size: cover; background-position: center;"></a>
+      <span>Mohit Deopujari</span>
+      <a href="https://www.linkedin.com/in/mohitdeopujari" aria-label="Mohit Deopujari on LinkedIn" style="display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 3px; background: #0a66c2; color: #fff; font: 700 11px/1 Arial, Helvetica, sans-serif; text-decoration: none;">in</a>
     </div>
     <div style="display: flex; align-items: center; gap: 12px; margin: 10px 0;">
-      <img src="/assets/figures/2026-12-15-mxfp4-mi300x-production/authors/anuya-welling.jpg" alt="Anuya Welling" width="48" height="48" style="flex: none; width: 48px; height: 48px; border-radius: 50%; object-fit: cover; margin: 0;">
-      <a href="https://www.linkedin.com/in/anuyawelling">Anuya Welling</a>
+      <a href="https://www.linkedin.com/in/anuyawelling" aria-label="Anuya Welling on LinkedIn" style="flex: none; width: 56px; height: 56px; border-radius: 50%; background-color: #e5e7eb; background-image: url('/blog-assets/figures/2026-12-15-mxfp4-mi300x-production/authors/anuya-welling.jpg'), url('/assets/figures/2026-12-15-mxfp4-mi300x-production/authors/anuya-welling.jpg'); background-size: cover; background-position: center;"></a>
+      <span>Anuya Welling</span>
+      <a href="https://www.linkedin.com/in/anuyawelling" aria-label="Anuya Welling on LinkedIn" style="display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 3px; background: #0a66c2; color: #fff; font: 700 11px/1 Arial, Helvetica, sans-serif; text-decoration: none;">in</a>
     </div>
   </div>
 </div>
