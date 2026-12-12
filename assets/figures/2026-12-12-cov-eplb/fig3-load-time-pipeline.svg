@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="410" viewBox="0 0 1120 410" fill="#0F172A">
+<defs>
+  <style>
+    text { font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif; }
+    .mono { font-family: 'JetBrains Mono', 'SF Mono', Menlo, monospace; }
+  </style>
+  <marker id="arrow-navy" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#1E3A8A"/></marker>
+  <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#0D9488"/></marker>
+  <marker id="arrow-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/></marker>
+</defs>
+<rect width="1120" height="410" fill="#FFFFFF"/>
+<text x="36" y="34" font-size="18" font-weight="700">Figure 3. Technique 1: Load-Time EP Expert Dispersion Pipeline (PR #73053, kK=0)</text>
+<text x="36" y="54" font-size="12.5" fill="#475569">Runs once during model loading (~3.5–4.5 s) using only checkpoint gate.weight; zero extra HBM and zero serving-time overhead.</text>
+<rect x="36" y="80" width="325" height="224" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.6" rx="8"/>
+<rect x="36" y="80" width="325" height="46" fill="#2563EB" rx="8"/>
+<rect x="36" y="116" width="325" height="10" fill="#2563EB"/>
+<text x="50" y="101" font-size="13" font-weight="700" fill="#FFFFFF">Step 1. Shared Routing Covariance</text>
+<text x="50" y="118" font-size="10.5" fill="#F8FAFC" opacity="0.92">Rank 0 only (safetensors → GPU)</text>
+<circle cx="52" cy="142" r="3" fill="#2563EB"/>
+<text x="62" y="146" font-size="11.2" font-weight="700" fill="#0F172A">Load gate.weight [L, E, H]</text>
+<text x="62" y="161" font-size="10.2" fill="#475569">Routed rows only; sink/shared intact</text>
+<circle cx="52" cy="181" r="3" fill="#2563EB"/>
+<text x="62" y="185" font-size="11.2" font-weight="700" fill="#0F172A">Center &amp; Frobenius-normalize</text>
+<text x="62" y="200" font-size="10.2" fill="#475569">U_l = (√H / ‖W̃_l‖_F) · W̃_l</text>
+<circle cx="52" cy="220" r="3" fill="#2563EB"/>
+<text x="62" y="224" font-size="11.2" font-weight="700" fill="#0F172A">Cross-layer covariance proxy</text>
+<text x="62" y="239" font-size="10.2" fill="#475569">Σ_route = (1/L) ∑ U_kᵀ U_k</text>
+<circle cx="52" cy="259" r="3" fill="#2563EB"/>
+<text x="62" y="263" font-size="11.2" font-weight="700" fill="#0F172A">Per-layer correlation + broadcast</text>
+<text x="62" y="278" font-size="10.2" fill="#475569">ρ_l = corr(U_l Σ_route U_lᵀ) → [L,E,E]</text>
+<rect x="397" y="80" width="325" height="224" fill="#F0FDFA" stroke="#0D9488" stroke-width="1.6" rx="8"/>
+<rect x="397" y="80" width="325" height="46" fill="#0D9488" rx="8"/>
+<rect x="397" y="116" width="325" height="10" fill="#0D9488"/>
+<text x="411" y="101" font-size="13" font-weight="700" fill="#FFFFFF">Step 2. Sharded 2-Opt Anti-Clustering</text>
+<text x="411" y="118" font-size="10.5" fill="#F8FAFC" opacity="0.92">All R EP ranks in parallel (layer % R == rank)</text>
+<circle cx="413" cy="142" r="3" fill="#0D9488"/>
+<text x="423" y="146" font-size="11.2" font-weight="700" fill="#0F172A">Parameter-free variance objective</text>
+<text x="423" y="161" font-size="10.2" fill="#475569">min_π ∑_r ‖∑_{i∈r} ẑ_{l,i}‖₂²</text>
+<circle cx="413" cy="181" r="3" fill="#0D9488"/>
+<text x="423" y="185" font-size="11.2" font-weight="700" fill="#0F172A">Split ρ_ij &gt; 0, pair ρ_ij &lt; 0</text>
+<text x="423" y="200" font-size="10.2" fill="#475569">Co-activated apart; opposing together</text>
+<circle cx="413" cy="220" r="3" fill="#0D9488"/>
+<text x="423" y="224" font-size="11.2" font-weight="700" fill="#0F172A">4-start hub greedy + exact 2-opt</text>
+<text x="423" y="239" font-size="10.2" fill="#475569">Strict E/R per rank (kK=0), ≤20 sweeps</text>
+<circle cx="413" cy="259" r="3" fill="#0D9488"/>
+<text x="423" y="263" font-size="11.2" font-weight="700" fill="#0F172A">all_gather shared bijection</text>
+<text x="423" y="278" font-size="10.2" fill="#475569">Matches linear or round_robin EP map</text>
+<rect x="758" y="80" width="326" height="224" fill="#FFFBEB" stroke="#D97706" stroke-width="1.6" rx="8"/>
+<rect x="758" y="80" width="326" height="46" fill="#D97706" rx="8"/>
+<rect x="758" y="116" width="326" height="10" fill="#D97706"/>
+<text x="772" y="101" font-size="13" font-weight="700" fill="#FFFFFF">Step 3. Synchronous Weight Permutation</text>
+<text x="772" y="118" font-size="10.5" fill="#F8FAFC" opacity="0.92">Applied inline during checkpoint load</text>
+<circle cx="774" cy="142" r="3" fill="#D97706"/>
+<text x="784" y="146" font-size="11.2" font-weight="700" fill="#0F172A">Permute router rows by P</text>
+<text x="784" y="161" font-size="10.2" fill="#475569">gate.weight, bias, e_score_bias</text>
+<circle cx="774" cy="181" r="3" fill="#D97706"/>
+<text x="784" y="185" font-size="11.2" font-weight="700" fill="#0F172A">Permute expert FFN weights by P</text>
+<text x="784" y="200" font-size="10.2" fill="#475569">Same bijection P across w1/w3/w2</text>
+<circle cx="774" cy="220" r="3" fill="#D97706"/>
+<text x="784" y="224" font-size="11.2" font-weight="700" fill="#0F172A">Loader &amp; cache hygiene</text>
+<text x="784" y="239" font-size="10.2" fill="#475569">Bypass EP filter; FlashInfer hash intact</text>
+<circle cx="774" cy="259" r="3" fill="#D97706"/>
+<text x="784" y="263" font-size="11.2" font-weight="700" fill="#0F172A">No serving-time indirection</text>
+<text x="784" y="278" font-size="10.2" fill="#475569">Identical GEMM shapes &amp; static EP path</text>
+<line x1="363" y1="192" x2="393" y2="192" stroke="#1E3A8A" stroke-width="2.2" marker-end="url(#arrow-navy)"/>
+<line x1="724" y1="192" x2="754" y2="192" stroke="#0D9488" stroke-width="2.2" marker-end="url(#arrow-teal)"/>
+<rect x="36" y="324" width="1048" height="62" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2" rx="6"/>
+<text x="56" y="350" font-size="12" font-weight="700" fill="#1E3A8A">Zero Warmup Data</text>
+<text x="56" y="368" font-size="10.5" fill="#475569">Checkpoint gate.weight only</text>
+<text x="264" y="350" font-size="12" font-weight="700" fill="#0F766E">Strictly kK = 0</text>
+<text x="264" y="368" font-size="10.5" fill="#475569">0 extra HBM, 0 replica slots</text>
+<text x="472" y="350" font-size="12" font-weight="700" fill="#0F766E">0 Serving Overhead</text>
+<text x="472" y="368" font-size="10.5" fill="#475569">No runtime remapping kernel</text>
+<text x="680" y="350" font-size="12" font-weight="700" fill="#B45309">3.54–4.53 s Load Solve</text>
+<text x="680" y="368" font-size="10.5" fill="#475569">0.7%–1.5% of startup time</text>
+<text x="888" y="350" font-size="12" font-weight="700" fill="#1E3A8A">Mathematically Equivalent</text>
+<text x="888" y="368" font-size="10.5" fill="#475569">Greedy PASS (0/32 FAIL)</text>
+</svg>

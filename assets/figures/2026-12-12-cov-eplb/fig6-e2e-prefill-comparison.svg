@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="480" viewBox="0 0 1120 480" fill="#0F172A">
+<defs>
+  <style>
+    text { font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif; }
+    .mono { font-family: 'JetBrains Mono', 'SF Mono', Menlo, monospace; }
+  </style>
+</defs>
+<rect width="1120" height="480" fill="#FFFFFF"/>
+<text x="36" y="34" font-size="18" font-weight="700">Figure 6. Live 8xB200 Prefill: Technique 1, DefaultEPLB, and Technique 1 + Technique 2 (kK=0)</text>
+<text x="36" y="54" font-size="12.5" fill="#475569">Wall-time change vs. Static EP baseline (CompilationMode.NONE, W=256, S=256). Negative = faster; DefaultEPLB loses ground on shifted suites while Cov-EPLB wins 6/6.</text>
+<text x="64" y="88" font-size="13.5" font-weight="700">(a) Inkling-FP8 (TP=8, 64L, E=256, 4 reps)</text>
+<text x="64" y="103" font-size="11" fill="#475569">T1: -2.16% mean | T1+T2: -5.16% vs Static EP (-3.07% vs #73053)</text>
+<rect x="64" y="112" width="478" height="284" fill="#F8FAFC" stroke="#E2E8F0" rx="4"/>
+<rect x="65" y="154.0" width="476" height="39.3" fill="#FEF2F2" opacity="0.5"/>
+<rect x="65" y="193.3" width="476" height="196.7" fill="#F0FDFA" opacity="0.35"/>
+<line x1="64" y1="167.1" x2="542" y2="167.1" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="56" y="171.1" font-size="10.2" text-anchor="end" fill="#475569">+1%</text>
+<line x1="64" y1="193.3" x2="542" y2="193.3" stroke="#334155" stroke-width="1.4"/>
+<text x="56" y="197.3" font-size="10.2" text-anchor="end" fill="#475569">0%</text>
+<line x1="64" y1="219.6" x2="542" y2="219.6" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="56" y="223.6" font-size="10.2" text-anchor="end" fill="#475569">-1%</text>
+<line x1="64" y1="245.8" x2="542" y2="245.8" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="56" y="249.8" font-size="10.2" text-anchor="end" fill="#475569">-2%</text>
+<line x1="64" y1="272.0" x2="542" y2="272.0" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="56" y="276.0" font-size="10.2" text-anchor="end" fill="#475569">-3%</text>
+<line x1="64" y1="298.2" x2="542" y2="298.2" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="56" y="302.2" font-size="10.2" text-anchor="end" fill="#475569">-4%</text>
+<line x1="64" y1="324.4" x2="542" y2="324.4" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="56" y="328.4" font-size="10.2" text-anchor="end" fill="#475569">-5%</text>
+<line x1="64" y1="350.7" x2="542" y2="350.7" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="56" y="354.7" font-size="10.2" text-anchor="end" fill="#475569">-6%</text>
+<line x1="64" y1="376.9" x2="542" y2="376.9" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="56" y="380.9" font-size="10.2" text-anchor="end" fill="#475569">-7%</text>
+<text x="22" y="272" font-size="11.5" text-anchor="middle" font-weight="600" transform="rotate(-90 22 272)">Prefill Wall-Time Delta vs Static EP (%)</text>
+<rect x="74" y="119" width="458" height="25" fill="#FFFFFF" fill-opacity="0.94" stroke="#E2E8F0" rx="3"/>
+<rect x="82" y="126" width="10" height="10" fill="#93C5FD" stroke="#2563EB" rx="2"/>
+<text x="96" y="135" font-size="9.8">T1: #73053</text>
+<rect x="170" y="126" width="10" height="10" fill="#94A3B8" stroke="#475569" rx="2"/>
+<text x="184" y="135" font-size="9.8">#73053+Default (red: regresses)</text>
+<rect x="360" y="126" width="10" height="10" fill="#0D9488" stroke="#0F766E" rx="2"/>
+<text x="374" y="135" font-size="9.8">T1+T2: #73053+Cov-EPLB</text>
+<rect x="80.8" y="193.3" width="26" height="70.8" fill="#93C5FD" stroke="#2563EB" stroke-width="1.1" rx="2"/>
+<text x="93.8" y="276.1" font-size="8.8" font-weight="700" text-anchor="middle" fill="#1E3A8A">-2.70%</text>
+<rect x="110.8" y="193.3" width="26" height="134.3" fill="#94A3B8" stroke="#475569" stroke-width="1.1" rx="2"/>
+<text x="123.8" y="338.6" font-size="8.8" font-weight="600" text-anchor="middle" fill="#475569">-5.12%</text>
+<rect x="140.8" y="193.3" width="26" height="176.7" fill="#0D9488" stroke="#0F766E" stroke-width="1.1" rx="2"/>
+<text x="153.8" y="382.1" font-size="9.0" font-weight="700" text-anchor="middle" fill="#0F766E">-6.74%</text>
+<text x="123.8" y="415" font-size="11.2" font-weight="700" text-anchor="middle">C1: PG-19</text>
+<text x="123.8" y="430" font-size="9.5" text-anchor="middle" fill="#475569">41.00s static</text>
+<rect x="200.2" y="193.3" width="26" height="58.0" fill="#93C5FD" stroke="#2563EB" stroke-width="1.1" rx="2"/>
+<text x="213.2" y="263.3" font-size="8.8" font-weight="700" text-anchor="middle" fill="#1E3A8A">-2.21%</text>
+<rect x="230.2" y="193.3" width="26" height="62.9" fill="#94A3B8" stroke="#475569" stroke-width="1.1" rx="2"/>
+<text x="243.2" y="278.3" font-size="8.8" font-weight="600" text-anchor="middle" fill="#475569">-2.40%</text>
+<rect x="260.2" y="193.3" width="26" height="132.2" fill="#0D9488" stroke="#0F766E" stroke-width="1.1" rx="2"/>
+<text x="273.2" y="337.5" font-size="9.0" font-weight="700" text-anchor="middle" fill="#0F766E">-5.04%</text>
+<text x="243.2" y="415" font-size="11.2" font-weight="700" text-anchor="middle">C2: LongBench</text>
+<text x="243.2" y="430" font-size="9.5" text-anchor="middle" fill="#475569">42.40s static</text>
+<rect x="319.8" y="193.3" width="26" height="41.2" fill="#93C5FD" stroke="#2563EB" stroke-width="1.1" rx="2"/>
+<text x="332.8" y="246.5" font-size="8.8" font-weight="700" text-anchor="middle" fill="#1E3A8A">-1.57%</text>
+<rect x="349.8" y="193.3" width="26" height="29.9" fill="#EF4444" stroke="#B91C1C" stroke-width="1.1" rx="2"/>
+<text x="362.8" y="234.2" font-size="8.8" font-weight="600" text-anchor="middle" fill="#B91C1C">-1.14%</text>
+<rect x="379.8" y="193.3" width="26" height="97.5" fill="#0D9488" stroke="#0F766E" stroke-width="1.1" rx="2"/>
+<text x="392.8" y="302.9" font-size="9.0" font-weight="700" text-anchor="middle" fill="#0F766E">-3.72%</text>
+<text x="362.8" y="415" font-size="11.2" font-weight="700" text-anchor="middle">C3: Gateway</text>
+<text x="362.8" y="430" font-size="9.5" text-anchor="middle" fill="#475569">41.61s static</text>
+<line x1="422.5" y1="154.0" x2="422.5" y2="390.0" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="4,3"/>
+<rect x="439.2" y="193.3" width="26" height="56.6" fill="#93C5FD" stroke="#2563EB" stroke-width="1.1" rx="2"/>
+<text x="452.2" y="262.0" font-size="8.8" font-weight="700" text-anchor="middle" fill="#1E3A8A">-2.16%</text>
+<rect x="469.2" y="193.3" width="26" height="75.3" fill="#94A3B8" stroke="#475569" stroke-width="1.1" rx="2"/>
+<text x="482.2" y="279.6" font-size="8.8" font-weight="600" text-anchor="middle" fill="#475569">-2.87%</text>
+<rect x="499.2" y="193.3" width="26" height="135.3" fill="#0D9488" stroke="#0F766E" stroke-width="1.1" rx="2"/>
+<text x="512.2" y="340.6" font-size="9.0" font-weight="700" text-anchor="middle" fill="#0F766E">-5.16%</text>
+<text x="482.2" y="415" font-size="11.2" font-weight="700" text-anchor="middle">3-Suite Mean</text>
+<text x="482.2" y="430" font-size="9.5" text-anchor="middle" fill="#475569">41.67s static</text>
+<text x="610" y="88" font-size="13.5" font-weight="700">(b) DeepSeek-V4.1-Flash (DP=8, 40L, E=384, 3 reps)</text>
+<text x="610" y="103" font-size="11" fill="#475569">T1: -1.59% mean | T1+T2: -3.11% vs Static EP (-1.55% vs #73053)</text>
+<rect x="610" y="112" width="478" height="284" fill="#F8FAFC" stroke="#E2E8F0" rx="4"/>
+<rect x="611" y="154.0" width="476" height="39.3" fill="#FEF2F2" opacity="0.5"/>
+<rect x="611" y="193.3" width="476" height="196.7" fill="#F0FDFA" opacity="0.35"/>
+<line x1="610" y1="167.1" x2="1088" y2="167.1" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="602" y="171.1" font-size="10.2" text-anchor="end" fill="#475569">+1%</text>
+<line x1="610" y1="193.3" x2="1088" y2="193.3" stroke="#334155" stroke-width="1.4"/>
+<text x="602" y="197.3" font-size="10.2" text-anchor="end" fill="#475569">0%</text>
+<line x1="610" y1="219.6" x2="1088" y2="219.6" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="602" y="223.6" font-size="10.2" text-anchor="end" fill="#475569">-1%</text>
+<line x1="610" y1="245.8" x2="1088" y2="245.8" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="602" y="249.8" font-size="10.2" text-anchor="end" fill="#475569">-2%</text>
+<line x1="610" y1="272.0" x2="1088" y2="272.0" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="602" y="276.0" font-size="10.2" text-anchor="end" fill="#475569">-3%</text>
+<line x1="610" y1="298.2" x2="1088" y2="298.2" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="602" y="302.2" font-size="10.2" text-anchor="end" fill="#475569">-4%</text>
+<line x1="610" y1="324.4" x2="1088" y2="324.4" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="602" y="328.4" font-size="10.2" text-anchor="end" fill="#475569">-5%</text>
+<line x1="610" y1="350.7" x2="1088" y2="350.7" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="602" y="354.7" font-size="10.2" text-anchor="end" fill="#475569">-6%</text>
+<line x1="610" y1="376.9" x2="1088" y2="376.9" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="602" y="380.9" font-size="10.2" text-anchor="end" fill="#475569">-7%</text>
+<text x="568" y="272" font-size="11.5" text-anchor="middle" font-weight="600" transform="rotate(-90 568 272)">Prefill Wall-Time Delta vs Static EP (%)</text>
+<rect x="620" y="119" width="458" height="25" fill="#FFFFFF" fill-opacity="0.94" stroke="#E2E8F0" rx="3"/>
+<rect x="628" y="126" width="10" height="10" fill="#93C5FD" stroke="#2563EB" rx="2"/>
+<text x="642" y="135" font-size="9.8">T1: #73053</text>
+<rect x="716" y="126" width="10" height="10" fill="#94A3B8" stroke="#475569" rx="2"/>
+<text x="730" y="135" font-size="9.8">#73053+Default (red: regresses)</text>
+<rect x="906" y="126" width="10" height="10" fill="#0D9488" stroke="#0F766E" rx="2"/>
+<text x="920" y="135" font-size="9.8">T1+T2: #73053+Cov-EPLB</text>
+<rect x="626.8" y="193.3" width="26" height="60.6" fill="#93C5FD" stroke="#2563EB" stroke-width="1.1" rx="2"/>
+<text x="639.8" y="265.9" font-size="8.8" font-weight="700" text-anchor="middle" fill="#1E3A8A">-2.31%</text>
+<rect x="656.8" y="193.3" width="26" height="153.7" fill="#94A3B8" stroke="#475569" stroke-width="1.1" rx="2"/>
+<text x="669.8" y="358.0" font-size="8.8" font-weight="600" text-anchor="middle" fill="#475569">-5.86%</text>
+<rect x="686.8" y="193.3" width="26" height="168.1" fill="#0D9488" stroke="#0F766E" stroke-width="1.1" rx="2"/>
+<text x="699.8" y="373.4" font-size="9.0" font-weight="700" text-anchor="middle" fill="#0F766E">-6.41%</text>
+<text x="669.8" y="415" font-size="11.2" font-weight="700" text-anchor="middle">C1: PG-19</text>
+<text x="669.8" y="430" font-size="9.5" text-anchor="middle" fill="#475569">29.38s static</text>
+<rect x="746.2" y="193.3" width="26" height="43.0" fill="#93C5FD" stroke="#2563EB" stroke-width="1.1" rx="2"/>
+<text x="759.2" y="248.3" font-size="8.8" font-weight="700" text-anchor="middle" fill="#1E3A8A">-1.64%</text>
+<rect x="776.2" y="173.7" width="26" height="19.7" fill="#EF4444" stroke="#B91C1C" stroke-width="1.1" rx="2"/>
+<text x="789.2" y="169.7" font-size="8.8" font-weight="700" text-anchor="middle" fill="#B91C1C">+0.75%</text>
+<rect x="806.2" y="193.3" width="26" height="51.9" fill="#0D9488" stroke="#0F766E" stroke-width="1.1" rx="2"/>
+<text x="819.2" y="257.3" font-size="9.0" font-weight="700" text-anchor="middle" fill="#0F766E">-1.98%</text>
+<text x="789.2" y="415" font-size="11.2" font-weight="700" text-anchor="middle">C2: LongBench</text>
+<text x="789.2" y="430" font-size="9.5" text-anchor="middle" fill="#475569">30.38s static</text>
+<rect x="865.8" y="193.3" width="26" height="23.1" fill="#93C5FD" stroke="#2563EB" stroke-width="1.1" rx="2"/>
+<text x="878.8" y="228.4" font-size="8.8" font-weight="700" text-anchor="middle" fill="#1E3A8A">-0.88%</text>
+<rect x="895.8" y="178.4" width="26" height="14.9" fill="#EF4444" stroke="#B91C1C" stroke-width="1.1" rx="2"/>
+<text x="908.8" y="174.4" font-size="8.8" font-weight="700" text-anchor="middle" fill="#B91C1C">+0.57%</text>
+<rect x="925.8" y="193.3" width="26" height="30.7" fill="#0D9488" stroke="#0F766E" stroke-width="1.1" rx="2"/>
+<text x="938.8" y="236.0" font-size="9.0" font-weight="700" text-anchor="middle" fill="#0F766E">-1.17%</text>
+<text x="908.8" y="415" font-size="11.2" font-weight="700" text-anchor="middle">C3: Gateway</text>
+<text x="908.8" y="430" font-size="9.5" text-anchor="middle" fill="#475569">32.20s static</text>
+<line x1="968.5" y1="154.0" x2="968.5" y2="390.0" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="4,3"/>
+<rect x="985.2" y="193.3" width="26" height="41.7" fill="#93C5FD" stroke="#2563EB" stroke-width="1.1" rx="2"/>
+<text x="998.2" y="247.0" font-size="8.8" font-weight="700" text-anchor="middle" fill="#1E3A8A">-1.59%</text>
+<rect x="1015.2" y="193.3" width="26" height="37.2" fill="#EF4444" stroke="#B91C1C" stroke-width="1.1" rx="2"/>
+<text x="1028.2" y="241.6" font-size="8.8" font-weight="600" text-anchor="middle" fill="#B91C1C">-1.42%</text>
+<rect x="1045.2" y="193.3" width="26" height="81.6" fill="#0D9488" stroke="#0F766E" stroke-width="1.1" rx="2"/>
+<text x="1058.2" y="286.9" font-size="9.0" font-weight="700" text-anchor="middle" fill="#0F766E">-3.11%</text>
+<text x="1028.2" y="415" font-size="11.2" font-weight="700" text-anchor="middle">3-Suite Mean</text>
+<text x="1028.2" y="430" font-size="9.5" text-anchor="middle" fill="#475569">30.65s static</text>
+</svg>
