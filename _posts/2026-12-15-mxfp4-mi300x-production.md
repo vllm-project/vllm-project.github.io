@@ -17,6 +17,13 @@ tags:
 - disaggregation
 ---
 
+<style>
+/* The website wraps each image in its own figure with an alt-text caption; keep only ours. */
+.mxfp4-figure figure { margin: 0; }
+.mxfp4-figure figure > figcaption { display: none; }
+.mxfp4-figure > figcaption { font-size: 0.875em; line-height: 1.55; margin-top: 0.65rem; }
+</style>
+
 <div style="display: flex; flex-wrap: wrap; gap: 16px 48px; margin: 0 0 2rem;">
   <div style="flex: 1 1 260px;">
     <p style="margin: 0 0 8px; font-size: 0.8em; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #6b7280;">Tesla</p>
@@ -85,7 +92,7 @@ Every request therefore carries three kinds of state: the MLA KV cache, the inde
 
 Prefill and decode stress the hardware differently. Prefill is compute-bound and bursty, while decode is memory-bound and steady. Running them on separate nodes lets each leg choose its own parallel layout and weight format, and lets the fleet grow prefill and decode capacity independently. The serving unit for GLM-5.3-Flash is one 8-GPU prefill node and one 8-GPU decode node (1P1D). For Kimi-K3.1-Pro, it is two prefill nodes and two decode nodes, with pipeline parallelism across the node pair (PP2 × TP8, plus EP8 for the experts). A router in front pins each session to one data-parallel rank, so that later turns can reuse its cached prefix.
 
-<figure>
+<figure class="mxfp4-figure">
   <img src="/assets/figures/2026-12-15-mxfp4-mi300x-production/deployment-1p1d.png" alt="1P1D deployment: both nodes load the 173 GB MXFP4 checkpoint; the prefill node converts experts exactly to FP8 128x128 blocks and runs FP8 MoE; MLA KV cache, DSA indexer keys and KDA state cross to the decode node over MoRIIO RDMA READ; the decode node keeps experts 4-bit in the FlyDSL W4A16 kernel, freeing 15.5 GiB per GPU for KV cache." width="100%" loading="lazy">
   <figcaption><em>Figure 1. The baseline GLM-5.3-Flash serving unit. Both nodes load the same MXFP4 checkpoint. Prefill runs the experts as exact FP8 blocks, three kinds of cache cross to decode over RDMA, and decode keeps the experts in 4 bits. In production, the prefill node uses the TP4 × DP2 layout of fix 1 below instead of EP8.</em></figcaption>
 </figure>
@@ -108,7 +115,7 @@ FP8 block quantization, as used by the GLM-5.3-Flash FP8 checkpoint, stores `e4m
 
 The conversion is therefore exact whenever the group exponents within a block span at most 11 binades. This property belongs to the checkpoint, not the format, so it was checked exhaustively. Across all 37,152 routed-expert matrices (18.6 million blocks) of GLM-5.3-Flash, the largest spread is 8, and almost every block spans one or two.
 
-<figure>
+<figure class="mxfp4-figure">
   <img src="/assets/figures/2026-12-15-mxfp4-mi300x-production/scale-spread.png" alt="Histogram of the spread of group scale exponents inside each 128x128 block across all 37,152 routed-expert matrices of GLM-5.3-Flash; the maximum spread is 8, below the bound of 11 for exact FP8 conversion." width="100%" loading="lazy">
   <figcaption><em>Figure 2. Spread of group scale exponents inside each 128 × 128 block, over every routed-expert matrix of GLM-5.3-Flash. Exact conversion holds up to 11.</em></figcaption>
 </figure>
@@ -165,7 +172,7 @@ With `VLLM_ROCM_MXFP4_DENSE_FP8BLOCK=1`, the shared experts in all 46 GLM-5.3-Fl
 
 Without changing any kernel code, we swept AITER's 16 precompiled Composable Kernel candidates with `splitK` from 0 to 4 on MI300X and added the 30 winning rows for `gfx942` with 304 compute units to the table. For decode, `splitK=3` (2³ = 8 splits along K) with 64-wide N tiles launches 64 × 8 = 512 workgroups across all 304 compute units. The kernel then reaches **3.58 TB/s**, taking 14.2 µs per layer, **3.43× faster**. That saves 1.59 ms per token, about **11% of end-to-end decode**. For prefill, the 128 × 128 tile without K splitting makes the shared-expert GEMMs **2.87–3.13× faster**.
 
-<figure>
+<figure class="mxfp4-figure">
   <img src="/assets/figures/2026-12-15-mxfp4-mi300x-production/shared-expert-splitk.svg" alt="Before: the default kernel for down_proj at M=2 uses 32 of 304 compute units, 48.7 microseconds per layer at 1.02 TB/s. After: splitK=3 with 64 N-tiles launches 512 workgroups on all 304 compute units, 14.2 microseconds per layer at 3.58 TB/s." width="100%" loading="lazy">
   <figcaption><em>Figure 3. The shared-expert <code>down_proj</code> GEMM at decode, before and after adding tuned rows for its shape.</em></figcaption>
 </figure>
@@ -180,7 +187,7 @@ Both model families use 512-dimensional Sparse-MLA attention over the 2,048 posi
 * **Prefill was limited by on-chip memory (both models).** Reducing software pipelining from `num_stages=2` to 1 removed register and LDS spilling on the 512-wide KV tiles. That freed enough on-chip memory to double `BLOCK_K` from 16 to 32 and write outputs in place. Kernel time fell from 14.44 to 11.46 ms per launch, at 3.00 TB/s of HBM traffic.
 * **Padded heads (Kimi-K3.1-Pro).** Under TP8, each GPU holds 8 heads. vLLM's wrapper padded them to 16 with `repeat_interleave(2)` before calling the Triton kernel, then discarded half the output. Relying on the kernel's boundary mask instead made Kimi's Sparse-MLA **1.77× faster in prefill** (216.4 → 122.5 ms) and **1.56× faster in decode** (134.8 → 86.4 µs per layer).
 
-<figure>
+<figure class="mxfp4-figure">
   <img src="/assets/figures/2026-12-15-mxfp4-mi300x-production/sparse-mla-splitk.svg" alt="Before: one workgroup per head group scans all 2,048 keys, 300.5 microseconds per layer with about 97% of compute units idle at concurrency 1. After: 16 parallel chunks of 128 keys plus a second-stage reduction, 48.3 microseconds per layer." width="100%" loading="lazy">
   <figcaption><em>Figure 4. Decode Sparse-MLA before and after the two-stage kernel. Splitting each query's 2,048 keys into 16 chunks gives 128 workgroups even at concurrency 1.</em></figcaption>
 </figure>
@@ -193,7 +200,7 @@ Once the kernels were faster, communication became a larger share of each step.
 * **Across nodes (Kimi-K3.1-Pro, PP2).** Traces of the pipeline transfers between the two nodes of each leg showed RCCL moving 470 MB per 8K-token prefill chunk over TCP on `eth0`, at **2.12 GB/s** (221.3 ms per chunk). With `NCCL_NET_GDR_LEVEL=SYS`, a PCIe peer check failed without an error, and the transfers fell back to TCP. Setting `NCCL_NET_GDR_LEVEL=0`, which disables GPUDirect RDMA and stages buffers in host memory, brought up the 4 × 400G RoCEv2 path at **38.4 GB/s**. Pipeline transfer time per prefill chunk fell **18.1×** (221.3 → 12.2 ms, under 1.2% of the step), and the decode round trip fell **4.4×** (0.694 → 0.159 ms per token).
 * **P/D KV handoff (both models).** GLM-5.3-Flash uses MoRIIO in READ mode, where the decode node pulls each request's completed caches from the prefill node. Kimi-K3.1-Pro uses NIXL over UCX. In both cases, the handoff adds under 2% to TTFT, and decode ITL is isolated from prefill bursts.
 
-<figure>
+<figure class="mxfp4-figure">
   <img src="/assets/figures/2026-12-15-mxfp4-mi300x-production/compute-vs-comm.svg" alt="A: GLM-5.3-Flash prefill, TP1xDP8 is 91.1% compute and 8.9% XGMI; optimized TP4xDP2 is 67.7% compute and 32.3% XGMI. B: Kimi-K3.1-Pro cross-node transfer of 470 MB per 8K chunk takes 221.3 ms at 2.12 GB/s over TCP and 12.2 ms at 38.4 GB/s over RoCEv2." width="100%" loading="lazy">
   <figcaption><em>Figure 5. Compute against communication. Panel A: GLM-5.3-Flash prefill, where XGMI collectives become the largest remaining cost once compute is tuned. Panel B: Kimi-K3.1-Pro cross-node pipeline transfers before and after the transport fix.</em></figcaption>
 </figure>
@@ -210,7 +217,7 @@ Capacity runs send full, uncached prompts and measure the cost of a cold request
 | 256K: TTFT / decode | 32.51 s / 64.9 tok/s | 15.67 s / 76.2 tok/s | 15.44 s / 87.1 tok/s | 2.11× lower TTFT, +34% decode |
 | 512K: TTFT / decode | 70.18 s / 55.4 tok/s | 36.40 s / 75.1 tok/s | 35.84 s / 84.8 tok/s | 1.96× lower TTFT, +53% decode |
 
-<figure>
+<figure class="mxfp4-figure">
   <img src="/assets/figures/2026-12-15-mxfp4-mi300x-production/glm-capacity-results.png" alt="GLM-5.3-Flash capacity runs on 16 MI300X at 128K, 256K and 512K: TTFT falls from 15.4, 32.5 and 70.2 seconds to 7.0, 15.4 and 35.8 seconds; decode speed rises from 71, 65 and 55 to 84, 87 and 85 tokens per second." width="100%" loading="lazy">
   <figcaption><em>Figure 6. GLM-5.3-Flash capacity runs on 16 × MI300X. TP4 × DP2 prefill accounts for most of the TTFT gain; GEMM tuning and Sparse-MLA account for most of the decode gain at 128K and 256K.</em></figcaption>
 </figure>
@@ -238,7 +245,7 @@ Applying the same fixes (unpadded Sparse-MLA heads, TP8 sharding of `KimiRoutedI
 | 256K: p99 ITL | 738.7 ms | 53.2 ms | 13.9× lower |
 | 512K: decode / TTFT p50 | 18.6 tok/s / 29.40 s | 37.2 tok/s / 21.80 s | 2.0× decode, −25.9% TTFT |
 | NIAH recall, 8K–512K | 100% | 100% | unchanged |
-<figure>
+<figure class="mxfp4-figure">
   <img src="/assets/figures/2026-12-15-mxfp4-mi300x-production/kimi-agentx-results.png" alt="Kimi-K3.1-Pro AgentX on 32 MI300X at 128K, 256K and 512K: TTFT p50 falls from 4.1, 11.5 and 29.4 seconds to 3.2, 8.3 and 21.8 seconds; decode speed rises from 24.1, 18.3 and 18.6 to 35.8, 33.5 and 37.2 tokens per second." width="100%" loading="lazy">
   <figcaption><em>Figure 7. Kimi-K3.1-Pro on 32 × MI300X, AgentX replay. The 256K points are at concurrency 2.</em></figcaption>
 </figure>
