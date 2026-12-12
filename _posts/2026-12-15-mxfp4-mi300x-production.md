@@ -1,7 +1,7 @@
 ---
 layout: post
 title: 'Serving 4-Bit GLM-5.3-Flash and Kimi-K3 in Production on 640+ AMD Instinct MI300X GPUs'
-author: AMD and Tesla
+author: Tesla and AMD
 date: '2026-12-15'
 math: true
 summary: 'Tesla serves MXFP4 GLM-5.3-Flash and Kimi-K3 on 640+ AMD Instinct MI300X GPUs with disaggregated vLLM, at FP8 accuracy with 31% more decode KV cache, after profiling-driven fixes that halve long-context TTFT.'
@@ -16,6 +16,35 @@ tags:
 - quantization
 - disaggregation
 ---
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px 48px; margin: 0 0 2rem;">
+  <div style="flex: 1 1 260px;">
+    <p style="margin: 0 0 8px; font-size: 0.8em; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #6b7280;">Tesla</p>
+    <div style="display: flex; align-items: center; gap: 12px; margin: 10px 0;">
+      <span style="flex: none; width: 48px; height: 48px; border-radius: 50%; background: #e5e7eb; color: #374151; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;">VK</span>
+      <span>Viren Khandal</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 12px; margin: 10px 0;">
+      <span style="flex: none; width: 48px; height: 48px; border-radius: 50%; background: #e5e7eb; color: #374151; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;">MG</span>
+      <span>Mark Gerges</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 12px; margin: 10px 0;">
+      <span style="flex: none; width: 48px; height: 48px; border-radius: 50%; background: #e5e7eb; color: #374151; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;">RK</span>
+      <span>Reza Katebi</span>
+    </div>
+  </div>
+  <div style="flex: 1 1 260px;">
+    <p style="margin: 0 0 8px; font-size: 0.8em; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #6b7280;">AMD</p>
+    <div style="display: flex; align-items: center; gap: 12px; margin: 10px 0;">
+      <span style="flex: none; width: 48px; height: 48px; border-radius: 50%; background: #e5e7eb; color: #374151; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;">MD</span>
+      <a href="https://www.linkedin.com/in/mohitdeopujari">Mohit Deopujari</a>
+    </div>
+    <div style="display: flex; align-items: center; gap: 12px; margin: 10px 0;">
+      <span style="flex: none; width: 48px; height: 48px; border-radius: 50%; background: #e5e7eb; color: #374151; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;">AW</span>
+      <a href="https://www.linkedin.com/in/anuyawelling">Anuya Welling</a>
+    </div>
+  </div>
+</div>
 
 **TL;DR:** Tesla serves two families of hybrid-attention mixture-of-experts (MoE) models from their 4-bit MXFP4 checkpoints on AMD Instinct™ MI300X GPUs, using vLLM with prefill-decode (P/D) disaggregation. MI300X has no FP4 matrix instructions, so the same checkpoint runs two ways: prefill computes on exact FP8 copies of the 4-bit weights, while decode keeps the experts in 4 bits to free memory for KV cache.
 
@@ -218,7 +247,7 @@ The baseline recipes and container image for GLM-5.3-Flash on MI300X, including 
 
 ## Acknowledgments
 
-This work brings together the AMD ROCm team behind the GLM-5.3-Flash MXFP4 recipe, including Ravi Gupta, Mir Ali, Mohit Deopujari, Anuya Welling, Shivesh Sinha, Onil Gunawardana, Chuan (Richard) Li, Doug Lehr, Aswin Mathews, Mukhil Azhagan Mallaiyan Sathiaseelan, Vikram Appia, Peng Sun and Emad Barsoum, and Viren and the Tesla GenAI team, who profiled, optimized and run these models in production. We thank the vLLM, AITER and MoRI communities for reviews and upstream support.
+This work brings together the AMD ROCm team behind the GLM-5.3-Flash MXFP4 recipe, including Ravi Gupta, Mir Ali, Mohit Deopujari, Anuya Welling, Shivesh Sinha, Onil Gunawardana, Chuan (Richard) Li, Doug Lehr, Aswin Mathews, Mukhil Azhagan Mallaiyan Sathiaseelan, Vikram Appia, Peng Sun and Emad Barsoum, and Viren Khandal, Mark Gerges and Reza Katebi of Tesla, who profiled, optimized and run these models in production. We thank the vLLM, AITER and MoRI communities for reviews and upstream support.
 
 ## Benchmark notes
 
