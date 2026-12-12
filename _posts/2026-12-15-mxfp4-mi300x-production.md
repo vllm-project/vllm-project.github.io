@@ -48,6 +48,10 @@ tags:
   </div>
 </div>
 
+<div style="margin: 0 0 2rem; padding: 12px 16px; border-left: 3px solid #0a66c2; background: #f8fafc; border-radius: 4px;">
+  <p style="margin: 0;"><strong>Acknowledgments.</strong> This post builds on foundation work by <a href="https://rocm.blogs.amd.com/authors/ravi-gupta.html">Ravi Gupta</a> and the AMD ROCm team, published in two ROCm blog posts: <a href="https://rocm.blogs.amd.com/software-tools-optimization/di-glm53-mxfp4/README.html">Serve More Long-Context Sessions on MI300X and MI325X with 4-bit GLM-5.3-Flash at FP8 Accuracy</a> and <a href="https://rocm.blogs.amd.com/software-tools-optimization/di-kimi-k3-mxfp4/README.html">Serving Kimi-K3 MXFP4 Wide-EP Disaggregated on AMD Instinct MI300X and MI325X</a>. We also thank the vLLM, AITER and MoRI communities for reviews and upstream support.</p>
+</div>
+
 **TL;DR:** Tesla serves two families of hybrid-attention mixture-of-experts (MoE) models from their 4-bit MXFP4 checkpoints on AMD Instinct™ MI300X GPUs, using vLLM with prefill-decode (P/D) disaggregation. MI300X has no FP4 matrix instructions, so the same checkpoint runs two ways: prefill computes on exact FP8 copies of the 4-bit weights, while decode keeps the experts in 4 bits to free memory for KV cache.
 
 * **Production scale.** GLM-5.3-Flash runs on 30+ 8-GPU MI300X nodes (240+ GPUs, 15+ one-prefill/one-decode pools), and Kimi-K3 family models run on 50+ MI300X nodes (400+ GPUs), all on the same disaggregated architecture over 400G RoCEv2. The GLM-5.3-Flash fleet serves **500+ concurrent long-context agentic sessions**, with KV headroom past 1,000 at peak fill, and **30K+ aggregate output tokens/s** within interactive TTFT and tail inter-token latency (ITL) SLOs.
@@ -71,7 +75,7 @@ Prefill and decode stress the hardware differently. Prefill is compute-bound and
 
 ## Running 4-bit weights on a GPU without FP4 matrix cores
 
-MI300X (the CDNA 3 architecture, `gfx942`) has matrix instructions for FP8 and BF16 but not for FP4, so MXFP4 is only a storage format on this GPU. The full analysis is in AMD's [GLM-5.3-Flash MXFP4 post on the ROCm blog](https://rocm.blogs.amd.com/software-tools-optimization/di-glm53-mxfp4/README.html); this section summarizes the parts the production deployment depends on.
+MI300X (the CDNA 3 architecture, `gfx942`) has matrix instructions for FP8 and BF16 but not for FP4, so MXFP4 is only a storage format on this GPU. The full analysis is in AMD's ROCm blog posts on [GLM-5.3-Flash MXFP4](https://rocm.blogs.amd.com/software-tools-optimization/di-glm53-mxfp4/README.html) and [Kimi-K3 MXFP4 Wide-EP](https://rocm.blogs.amd.com/software-tools-optimization/di-kimi-k3-mxfp4/README.html); this section summarizes the parts the production deployment depends on.
 
 ### What MXFP4 stores
 
@@ -246,10 +250,6 @@ Because prefill and decode are separate pools, the fleet can shift capacity with
 ## Reproducing the stack
 
 The baseline recipes and container image for GLM-5.3-Flash on MI300X, including the TP4 × DP2 prefill card, are in [ROCm/MAD PR #288](https://github.com/ROCm/MAD/pull/288). The 4-bit decode path is upstream in AITER as the FlyDSL A16W4 MoE kernel with `gfx942` `e2m1` decode ([ROCm/aiter#6995](https://github.com/ROCm/aiter/pull/6995)), and [vllm-project/vllm#64640](https://github.com/vllm-project/vllm/pull/64640) exposes it as an opt-in MoE backend. The 30 tuned `a8w8_blockscale` rows and the Sparse-MLA changes are being upstreamed to AITER and vLLM.
-
-## Acknowledgments
-
-This work brings together the AMD ROCm team behind the GLM-5.3-Flash MXFP4 recipe, including Ravi Gupta, Mir Ali, Mohit Deopujari, Anuya Welling, Shivesh Sinha, Onil Gunawardana, Chuan (Richard) Li, Doug Lehr, Aswin Mathews, Mukhil Azhagan Mallaiyan Sathiaseelan, Vikram Appia, Peng Sun and Emad Barsoum, and Viren Khandal, Mark Gerges and Reza Katebi of Tesla, who profiled, optimized and run these models in production. We thank the vLLM, AITER and MoRI communities for reviews and upstream support.
 
 ## Benchmark notes
 
