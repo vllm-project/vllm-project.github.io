@@ -77,7 +77,7 @@ tags:
   </div>
 </div>
 
-**TL;DR:** Tesla serves two families of large mixture-of-experts (MoE) models, GLM-5.3-Flash and Kimi-K3, from their 4-bit MXFP4 checkpoints on AMD Instinct™ MI300X GPUs with vLLM. MI300X has no 4-bit matrix instructions, so the same checkpoint is run two ways: the prompt-processing phase (prefill) computes on exact 8-bit copies of the 4-bit weights, and the token-generation phase (decode) keeps the weights in 4 bits so that more GPU memory is left for conversation state.
+**Summary:** Tesla serves two families of large mixture-of-experts (MoE) models, GLM-5.3-Flash and Kimi-K3, from their 4-bit MXFP4 checkpoints on AMD Instinct™ MI300X GPUs with vLLM. MI300X has no 4-bit matrix instructions, so the same checkpoint is run two ways: the prompt-processing phase (prefill) computes on exact 8-bit copies of the 4-bit weights, and the token-generation phase (decode) keeps the weights in 4 bits so that more GPU memory is left for conversation state.
 
 * **In production.** GLM-5.3-Flash runs on 30+ eight-GPU MI300X nodes (240+ GPUs in 15+ serving pools), and Kimi-K3 family models run on 50+ MI300X nodes (400+ GPUs). The GLM-5.3-Flash fleet serves **500+ concurrent long-context agentic sessions**, has room for more than 1,000 at peak, and generates **30K+ output tokens/s** in total while staying within its interactive latency targets.
 * **4 bits at 8-bit accuracy.** On MI300X, the 4-bit checkpoint matches the 8-bit (FP8) checkpoint on GSM8K (97.35% against 97.19%) and answers all 178 long-context recall probes identically, while leaving **31% more memory per GPU for conversation state**.
