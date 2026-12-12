@@ -28,8 +28,9 @@ tags:
   <div style="flex: 1 1 260px;">
     <p style="margin: 0 0 8px; font-size: 0.8em; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #6b7280;">Tesla</p>
     <div style="display: flex; align-items: center; gap: 12px; margin: 10px 0;">
-      <span role="img" aria-label="Viren Khandal" style="flex: none; width: 56px; height: 56px; border-radius: 50%; background-color: rgba(127, 127, 127, 0.25); background-image: url('/blog-assets/figures/2026-12-15-mxfp4-mi300x-production/authors/viren-khandal-v2.jpg'), url('/assets/figures/2026-12-15-mxfp4-mi300x-production/authors/viren-khandal-v2.jpg'); background-size: cover; background-position: center;"></span>
+      <a href="https://www.linkedin.com/in/viren-khandal/" aria-label="Viren Khandal on LinkedIn" style="flex: none; width: 56px; height: 56px; border-radius: 50%; background-color: rgba(127, 127, 127, 0.25); background-image: url('/blog-assets/figures/2026-12-15-mxfp4-mi300x-production/authors/viren-khandal-v2.jpg'), url('/assets/figures/2026-12-15-mxfp4-mi300x-production/authors/viren-khandal-v2.jpg'); background-size: cover; background-position: center;"></a>
       <span>Viren Khandal</span>
+      <a href="https://www.linkedin.com/in/viren-khandal/" aria-label="Viren Khandal on LinkedIn" style="display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 3px; background: #0a66c2; color: #fff; font: 700 11px/1 Arial, Helvetica, sans-serif; text-decoration: none;">in</a>
     </div>
     <div style="display: flex; align-items: center; gap: 12px; margin: 10px 0;">
       <a href="https://www.linkedin.com/in/mark-gerges-9899967a/" aria-label="Mark Gerges on LinkedIn" style="flex: none; width: 56px; height: 56px; border-radius: 50%; background-color: rgba(127, 127, 127, 0.25); background-image: url('/blog-assets/figures/2026-12-15-mxfp4-mi300x-production/authors/mark-gerges-v2.jpg'), url('/assets/figures/2026-12-15-mxfp4-mi300x-production/authors/mark-gerges-v2.jpg'); background-size: cover; background-position: center;"></a>
