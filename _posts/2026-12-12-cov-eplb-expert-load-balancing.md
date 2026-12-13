@@ -19,7 +19,7 @@ tags:
 * **Load-time dispersion ([PR #73053](https://github.com/vllm-project/vllm/pull/73053)):** disperses co-activated experts once from checkpoint weights alone—zero warmup data, zero runtime overhead.
 * **Online covariance-aware swapping ([PR #73582](https://github.com/vllm-project/vllm/pull/73582)):** adjusts expert placement as the mix of incoming prompts changes.
 
-On 8×B200, combining the two techniques reduced prefill time relative to Static EP in **6/6 prefill benchmarks** (two models × three workloads). Across the three workloads, prefill throughput increased by **5.39%** on Inkling-FP8 and **3.40%** on DeepSeek-V4.1-Flash. On `C1` with Inkling-FP8, the gain reached **7.38%**, with a prefill time just 5 ms above the zero-imbalance oracle.
+On 8×B200, combining the two techniques reduced prefill time relative to Static EP in **6/6 prefill benchmarks** (two models × three workloads). Across the three workloads, prefill throughput increased by **5.39%** on Inkling-FP8 and **3.40%** on DeepSeek-V4.1-Flash. On `C1` dataset with Inkling-FP8, the gain reached **7.38%**, achieving near oracle performance.
 
 ## The hidden 70%: why 1st-order EP balancing stalls
 
