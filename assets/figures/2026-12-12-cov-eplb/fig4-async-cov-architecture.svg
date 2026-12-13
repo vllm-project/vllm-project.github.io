@@ -17,15 +17,13 @@
 <rect x="52" y="114" width="232" height="112" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5" rx="6"/>
 <text x="64" y="136" font-size="11.5" font-weight="700" fill="#0F172A">Fused / Fast-Path kK=0 Routing</text>
 <text x="64" y="156" font-size="10.2" fill="#334155">Inkling gate fuses map+record</text>
-<text x="64" y="173" font-size="10.2" fill="#334155">  (+2.66 ms → +0.07 ms/step)</text>
-<text x="64" y="190" font-size="10.2" fill="#334155">kK=0 map_stride=1 direct LUT</text>
-<text x="64" y="207" font-size="10.2" fill="#334155">  (skips hash &amp; modulo)</text>
+<text x="64" y="173" font-size="10.2" fill="#334155">kK=0 map_stride=1 direct LUT</text>
+<text x="64" y="190" font-size="10.2" fill="#334155">  (skips hash &amp; modulo)</text>
 <rect x="312" y="114" width="232" height="112" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5" rx="6"/>
 <text x="324" y="136" font-size="11.5" font-weight="700" fill="#0F172A">Lockstep Window Recording</text>
 <text x="324" y="156" font-size="10.2" fill="#334155">Records [W, L, P] token counts</text>
 <text x="324" y="173" font-size="10.2" fill="#334155">Pauses while async move runs</text>
 <text x="324" y="190" font-size="10.2" fill="#334155">  (old &amp; new layouts never mix)</text>
-<text x="324" y="207" font-size="10.2" fill="#334155">Skips &lt;8L MTP draft models</text>
 <rect x="572" y="114" width="232" height="112" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5" rx="6"/>
 <text x="584" y="136" font-size="11.5" font-weight="700" fill="#0F172A">Rebalance Boundary (~10 µs)</text>
 <text x="584" y="156" font-size="10.2" fill="#334155">Copy [W,L,P] → _window_snapshot</text>
@@ -65,8 +63,7 @@
 <text x="844" y="336" font-size="11.5" font-weight="700" fill="#0F172A">Changed-Only Async Transfer</text>
 <text x="844" y="356" font-size="10.2" fill="#334155">Sync layer_changed across ranks</text>
 <text x="844" y="373" font-size="10.2" fill="#334155">Unchanged layers: 0 NVLink bytes</text>
-<text x="844" y="390" font-size="10.2" fill="#334155">~18% churn vs ~261% DefaultEPLB</text>
-<text x="844" y="407" font-size="10.2" fill="#334155">Publish AsyncEplbLayerResult</text>
+<text x="844" y="390" font-size="10.2" fill="#334155">Publish AsyncEplbLayerResult</text>
 <line x1="286" y1="371" x2="309" y2="371" stroke="#0D9488" stroke-width="2" marker-end="url(#arrow-teal)"/>
 <line x1="546" y1="371" x2="569" y2="371" stroke="#0D9488" stroke-width="2" marker-end="url(#arrow-teal)"/>
 <line x1="806" y1="371" x2="829" y2="371" stroke="#0D9488" stroke-width="2" marker-end="url(#arrow-teal)"/>
