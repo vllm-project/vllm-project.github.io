@@ -15,6 +15,7 @@ tags:
 ---
 
 **TL;DR:** On Expert Parallelism (EP), **70%–76%** of cross-rank MoE load variance comes from **step-to-step fluctuations**. For example, co-activated experts placed on the same rank surge together, so one rank runs hot on one chunk and a different rank on the next, even when every rank's long-term average load is balanced. **Cov-EPLB** targets per-step fluctuations through two complementary techniques that require no extra expert replicas.
+
 * **Load-time dispersion ([PR #73053](https://github.com/vllm-project/vllm/pull/73053)):** disperses co-activated experts once from checkpoint weights alone—zero warmup data, zero runtime overhead.
 * **Online covariance-aware swapping ([PR #73582](https://github.com/vllm-project/vllm/pull/73582)):** adjusts expert placement as the mix of incoming prompts changes.
 
