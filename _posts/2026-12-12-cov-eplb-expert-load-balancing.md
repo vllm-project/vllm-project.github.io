@@ -2,7 +2,7 @@
 layout: post
 title: "Cov-EPLB: Covariance-Aware Expert Load Balancing for MoE Serving in vLLM"
 author: "Ziqi Yin, Bowen Wang, Jiachen Shi, Bin Cui"
-summary: "Cov-EPLB targets the 70–76% of MoE EP load variance from 2nd-order expert co-activation via two composable techniques: zero-data load-time dispersion (#73053) and online covariance-aware dynamic swapping (#73582)."
+summary: "On our prefill traces, step-to-step fluctuations account for 70%–76% of cross-rank load variance. Cov-EPLB addresses this with zero-data load-time dispersion (#73053) and online covariance-aware swapping (#73582)."
 image: /assets/figures/2026-12-12-cov-eplb/fig6-e2e-prefill-comparison.png
 social_image: /assets/figures/2026-12-12-cov-eplb/fig6-e2e-prefill-comparison.png
 math: true
@@ -14,12 +14,12 @@ tags:
   - kernels
 ---
 
-**TL;DR:** Under Expert Parallelism (EP), **70%–76%** of MoE load imbalance is **2nd-order**: co-activated experts placed on the same rank surge together, so one rank runs hot on one chunk and a different rank on the next, even when every rank's long-term average load is balanced. Standard 1st-order EPLB only balances those averages and misses this entirely. **Cov-EPLB** fills this gap at **zero extra HBM** with two composable techniques:
+**TL;DR:** On our prefill traces with Expert Parallelism (EP), **70%–76%** of cross-rank MoE load variance comes from **step-to-step fluctuations**. For example, co-activated experts placed on the same rank surge together, so one rank runs hot on one chunk and a different rank on the next, even when every rank's long-term average load is balanced. Standard EPLB balances average loads. **Cov-EPLB** also targets per-step fluctuations through two complementary techniques that require no extra expert replicas.
 
 * **Load-time dispersion ([PR #73053](https://github.com/vllm-project/vllm/pull/73053)):** disperses co-activated experts once from checkpoint weights alone—zero warmup data, zero runtime overhead.
-* **Online covariance-aware swapping ([PR #73582](https://github.com/vllm-project/vllm/pull/73582)):** adapts to live traffic shifts off with zero serving stalls.
+* **Online covariance-aware swapping ([PR #73582](https://github.com/vllm-project/vllm/pull/73582)):** adjusts expert placement as the mix of incoming prompts changes.
 
-On 8×B200, they win **12/12** prefill and pure-decode benchmarks with zero regressions, boosting prefill throughput by up to **+5.39%** on average (up to **+7.38%** on `C1`, reaching near-oracle performance) and pure-decode throughput by up to **+1.45%**, without a single extra replica slot.
+On 8×B200, combining the two techniques reduced prefill time relative to Static EP in **6/6 prefill benchmarks** (two models × three workloads). Across the three workloads, prefill throughput increased by **5.39%** on Inkling-FP8 and **3.40%** on DeepSeek-V4.1-Flash. On `C1` with Inkling-FP8, the gain reached **7.38%**, with a prefill time just 5 ms above the zero-imbalance oracle.
 
 ## The hidden 70%: why 1st-order EP balancing stalls
 
@@ -51,7 +51,7 @@ Four empirical findings motivate Cov-EPLB:
 1. **Severe standing straggler skew under `linear` EP.** Mean per-step max/mean rank load (`avg_hm`, `1.00×` = ideal) hits **`1.811×`** (p95 layer `2.066×`, worst `2.355×`) on Inkling-FP8 and **`1.405×–1.422×`** (worst `1.646×–1.714×`) on DeepSeek-V4.1-Flash.
 2. **70%–76% of imbalance is 2nd-order fluctuation.** Variance splits as `0.2088 = 0.0506 (24.2%) + 0.1583 (75.8%)` on Inkling-FP8 and `0.0605 = 0.0181 (29.9%) + 0.0424 (70.1%)` on DeepSeek-V4.1-Flash. Even a perfect 1st-order mean balancer leaves more than **70%** of cross-rank variance untouched.
 3. **Random shuffling does not fix it (`RandomPerm` ≈ 0% gain).** Over 10 seeds, random expert permutation degrades DeepSeek-V4.1-Flash (`+1.28%` on layers `0–19`, `+0.08%` on `20–39`) and saves only `-1.66%` on Inkling-FP8. Real speedup requires dispersing **semantically co-activated** experts.
-4. **1st-order runtime EPLB struggles at `kK=0`.** Beyond missing 2nd-order co-activation, `DefaultEplbPolicy` counts raw tokens rather than Grouped-GEMM tile work (treating a 16-token expert as 16× heavier than a 1-token expert even though both load full FFN weights from HBM in memory-bound decode), rebuilds placements from scratch every window (moving `~261%` of weights), and triggers main-stream stalls via synchronous stats and dynamic host-memory allocations.
+4. **Raw token counts miss tile costs.** `DefaultEplbPolicy` counts tokens per expert. A Grouped-GEMM kernel processes tokens in tiles, so two experts with different token counts can require the same number of M-tiles.
 
 Cov-EPLB ([vLLM PR #71797](https://github.com/vllm-project/vllm/pull/71797)) attacks this problem at two distinct timescales, both strictly with zero extra HBM:
 
@@ -177,24 +177,21 @@ $$
 * **Per-swap noise threshold ($2 / (E\sqrt{N})$):** Stops pairwise swaps once further gains fall within window sampling noise.
 * **Per-layer skip gate ($1 / \sqrt{N}$):** Skips migrating a layer entirely if its total relative variance reduction is below $1 / \sqrt{N}$, preserving the existing layout with zero weight transfers.
 
-## Evaluation
+## Prefill evaluation
 
 ### 1. Datasets
 
-All benchmarks run on dedicated 8×B200 GPUs in PD-disaggregated mode with `num_redundant_experts=0` (zero extra HBM) on **Inkling-FP8** (63 MoE layers, `E=256`, `TP=8` Prefill / `DEP=8` Decode) and **DeepSeek-V4.1-Flash** (40 MoE layers, `E=384`, `DP=8`).
+We benchmarked disaggregated prefill on eight dedicated B200 GPUs with `num_redundant_experts=0`. We ran each workload on **Inkling-FP8** (63 MoE layers, `E=256`, `TP=8`) and **DeepSeek-V4.1-Flash** (40 MoE layers, `E=384`, `DP=8`), requesting one output token per prompt.
 
-| Mode | Suite | Construction | Prompt Length | Output |
-| :--- | :---: | :--- | :---: | :---: |
-| **Prefill** | **`C1`** | Single-domain books (`256` reqs / `16M` tok on DSv4.1; `32` reqs / `2M` tok on Inkling) | `64K` | `1` tok |
-| **Prefill** | **`C2`** | 7-domain mix (`book`, `code`, `dialogue`, `icl`, `multi_qa`, `single_qa`, `struct`) | `32K–128K` | `1` tok |
-| **Prefill** | **`C3`** | 8-domain traffic with live domain shifts (adding `chat`, `math`) | `2K–128K` | `1` tok |
-| **Decode** | **`D1`** | `144` reqs (`3 waves × B=48`), single-domain books, Native MTP `K=3` | `16K` | `1024` tok |
-| **Decode** | **`D2`** | `192` reqs (`3 waves × B=64`), 7-domain natural mix, Native MTP `K=3` | `8K–16K` | `1024` tok |
-| **Decode** | **`D3`** | `256` reqs (`4 waves × B=64`), 8-domain wave-to-wave shifts, Native MTP `K=3` | `2K–24.5K` | `1024` tok |
+| Suite | Construction | Prompt Length |
+| :---: | :--- | :---: |
+| **`C1`** | Single-domain books (`256` reqs / `16M` tok on DSv4.1, `32` reqs / `2M` tok on Inkling) | `64K` |
+| **`C2`** | 7-domain mix (`book`, `code`, `dialogue`, `icl`, `multi_qa`, `single_qa`, `struct`) | `32K–128K` |
+| **`C3`** | Shifting traffic mix that adds `chat` and `math` to the long-context workloads | `2K–128K` |
 
 ---
 
-### 2. Disaggregated Prefill (`num_redundant_experts=0`)
+### 2. Disaggregated prefill results
 
 **Inkling-FP8 (`TP=8`, `W=256, S=256`, 4 reps):**
 
@@ -215,23 +212,3 @@ All benchmarks run on dedicated 8×B200 GPUs in PD-disaggregated mode with `num_
 | PR #1 + `DefaultEPLB` (`W=256, S=256`) | 27.655 s | 30.603 s | 32.384 s | 30.214 s | `1.014×` (`+1.44%`) |
 | **PR #1 + PR #2 (`#73053 + #73582`, `W=256, S=128`)** | **27.549 s** | **29.808 s** | **31.565 s** | **29.641 s** | **`1.034×` (`+3.40%`)** |
 | *0-Imbalance Oracle* | *26.882 s* | *29.339 s* | *30.756 s* | *28.992 s* | *`1.057×` (`+5.72%`)* |
-
----
-
-### 3. Pure Decode with Native MTP `K=3` (`num_redundant_experts=0`)
-
-**DeepSeek-V4.1-Flash (`DP=8`, `W=512, S=2048`, warm decode step):**
-
-| Configuration (`kK=0`) | D1 | D2 | D3 | 3-Suite Mean | Throughput vs Static |
-| :--- | ---: | ---: | ---: | ---: | ---: |
-| Static EP + MTP `K=3` | 10.176 ms | 11.199 ms | 11.239 ms | 10.871 ms | `1.000×` (`0.00%`) |
-| **PR #1 (`#73053`)** | 10.070 ms | 11.170 ms | 11.227 ms | 10.822 ms | **`1.005×` (`+0.45%`)** |
-| **PR #1 + PR #2 (`#73053 + #73582`)** | **10.022 ms** | **11.182 ms** | **11.204 ms** | **10.802 ms** | **`1.006×` (`+0.64%`)** |
-
-**Inkling-FP8 (`DEP=8`, `W=512, S=2048`, warm decode step):**
-
-| Configuration (`kK=0`) | D1 | D2 | D3 | 3-Suite Mean | Throughput vs Static |
-| :--- | ---: | ---: | ---: | ---: | ---: |
-| Static EP + MTP `K=3` | 33.326 ms | 37.408 ms | 38.170 ms | 36.301 ms | `1.000×` (`0.00%`) |
-| **PR #1 (`#73053`)** | 32.817 ms | 37.203 ms | 37.847 ms | 35.956 ms | **`1.010×` (`+0.96%`)** |
-| **PR #1 + PR #2 (`#73053 + #73582`)** | **32.471 ms** | **37.076 ms** | **37.802 ms** | **35.783 ms** | **`1.014×` (`+1.45%`)** |
