@@ -21,11 +21,25 @@ tags:
 
 On 8×B200, combining the two techniques reduced prefill time relative to Static EP in **6/6 prefill benchmarks** (two models × three workloads). Across the three workloads, prefill throughput increased by **5.39%** on Inkling-FP8 and **3.40%** on DeepSeek-V4.1-Flash. On `C1` dataset with Inkling-FP8, the gain reached **7.38%**, achieving near oracle performance.
 
-## The hidden 70%: why 1st-order EP balancing stalls
+## Motivation
 
-By default, vLLM's `linear` EP placement assigns each rank $r$  a contiguous block of expert IDs, $[rE/R, (r+1)E/R)$. Because all EP ranks synchronize at every layer's Dispatch and Combine, forward-pass latency is determined not by the average rank load, but by the maximum. Whenever co-activated experts fall into the same ranks, their host GPU becomes the Grouped-GEMM straggler while every other GPU waits.
+In vLLM's default `linear` placement, each expert parallel (EP) rank owns a contiguous block of experts. When a prefill chunk activates several experts on the same rank, that rank can take much longer to finish its work. The other ranks then wait for it at the MoE combine step.
 
-To quantify where that imbalance comes from, let $L_r(t)$ be rank $r$'s relative load at step $t$ (normalized so the cross-rank mean is $1.0$), and let $\bar{L}_r$ be its long-term average over steps. By the law of total variance, total cross-rank load variance decomposes into two non-overlapping terms summing to 100%:
+To mitigate this skew, [vLLM](https://docs.vllm.ai/en/latest/serving/expert_parallel_deployment/#expert-parallel-load-balancer-eplb) and [SGLang](https://docs.sglang.io/docs/advanced_features/expert_parallelism#workload-balancer) support [expert parallel load balancing (EPLB)](https://github.com/deepseek-ai/EPLB). A conventional EPLB policy tracks token counts per expert over a window of steps and periodically moves experts between ranks. If spare slots are available, it can also replicate hot experts. But two experts can have identical totals whether they peak together or take turns. A policy that sees only those totals cannot tell the difference.
+
+[Figure 1 (PDF)](https://github.com/Heisenberg-Yin/vllm-project.github.io/blob/12a9c35effe44372d701deebde47243a6c9d115d/assets/figures/2026-12-12-cov-eplb/fig_motivation.pdf) shows what this means for **Layer 22 of Inkling-2**. Across 64 prefill chunks, the eight ranks' mean loads range from **0.89× to 1.06×** the ideal load. Rank 7 is busy early in the window while rank 0 is lightly loaded. Later, their roles reverse. Their averages look almost identical at 1.06× and 1.02×, respectively.
+
+For each chunk, we divide the busiest rank's load by the mean load across all eight ranks. This ratio averages **1.79×** and peaks at **2.21×**. Averaging over the window hides the straggler because a different rank can be busiest on each chunk.
+
+<p align="center">
+<img src="/assets/figures/2026-12-12-cov-eplb/fig_motivation.png" alt="Rank 7 carries a heavy load early in the window and rank 0 carries a heavy load near the end, even though both average close to 1×." width="100%">
+<br>
+<em>Figure 1. Relative load across eight EP ranks in Layer 22 of Inkling-2. Each column shows one prefill chunk, with darker red indicating heavier load. The bars on the right show each rank's mean over all 64 chunks. The dashed line marks ideal balance (1×).</em>
+</p>
+
+### How much imbalance do window averages hide?
+
+Let $L_r(t)$ be the load on rank $r$ at step $t$, normalized by the mean across ranks at that step. Let $\bar{L}_r$ be the average of $L_r(t)$ over the window. We can split the average cross-rank variance into two terms.
 
 $$
 \underbrace{\mathbb{E}_t\big[\mathrm{Var}_r(L_r(t))\big]}_{\text{Total imbalance (100}\%\text{)}}
@@ -35,30 +49,27 @@ $$
 \underbrace{\mathbb{E}_t\big[\mathrm{Var}_r(L_r(t) - \bar{L}_r)\big]}_{\text{Per-step fluctuation (2nd-order)}}
 $$
 
-* **1st-order mean skew** ($\mathrm{Var}_r(\bar{L}_r)$): some ranks permanently hold hotter experts than others. This is the *only* term existing 1st-order EPLB (`DefaultEplbPolicy`) optimizes.
-* **2nd-order per-step fluctuation** ($\mathbb{E}_t[\mathrm{Var}_r(L_r(t) - \bar{L}_r)]$): on any single step, co-activated experts on the same rank surge together or go idle together. Even if different ranks spike on different domains so their long-term averages $\bar{L}_r$ look completely flat, every individual step still pays a straggler tax.
+* **Mean skew** measures how much the ranks differ in their average loads, as shown by the bars on the right of Figure 1.
+* **Step-to-step fluctuation** measures how far each rank moves away from its own average. When experts on a rank tend to activate together, their loads rise and fall together, increasing this second term.
 
-We measured this on real 16M-token prefill traces spanning three workloads: `C1` (PG-19 64K single-domain long context), `C2` (LongBench multi-task mix), and `C3` (ProdGateway abrupt domain shifts), across **Inkling-FP8** (`63L, TP=8, E=256`) and **DeepSeek-V4.1-Flash** (`40L, DP=8, E=384`).
+We measured both terms on 16M-token prefill traces from `C1` (PG-19 64K single-domain long context), `C2` (LongBench multi-task mix), and `C3` (ProdGateway abrupt domain shifts). We evaluated **Inkling-FP8** (`63L, TP=8, E=256`) and **DeepSeek-V4.1-Flash** (`40L, DP=8, E=384`).
 
-<p align="center">
-<img src="/assets/figures/2026-12-12-cov-eplb/fig1-variance-decomposition.svg" width="100%">
-<br>
-<em>Figure 1: (a) Decomposition of cross-rank load variance on real C1/C2/C3 prefill traces: over 70% is 2nd-order step-to-step fluctuation. (b) Real-trace prefill max/mean rank load (<code>avg_hm</code>, 10-seed mean): random shuffling leaves skew intact, whereas zero-data semantic dispersion reduces it by 4.6%–8.6%.</em>
-</p>
+Under `linear` placement, **step-to-step fluctuations accounted for 70%–76% of the variance** across the two models.
 
-Four empirical findings motivate Cov-EPLB:
+| Model | Total variance | Mean skew | Step-to-step fluctuation |
+| --- | ---: | ---: | ---: |
+| Inkling-FP8 | 0.2088 | 0.0506 (24.2%) | 0.1583 (75.8%) |
+| DeepSeek-V4.1-Flash | 0.0605 | 0.0181 (29.9%) | 0.0424 (70.1%) |
 
-1. **Severe standing straggler skew under `linear` EP.** Mean per-step max/mean rank load (`avg_hm`, `1.00×` = ideal) hits **`1.811×`** (p95 layer `2.066×`, worst `2.355×`) on Inkling-FP8 and **`1.405×–1.422×`** (worst `1.646×–1.714×`) on DeepSeek-V4.1-Flash.
-2. **70%–76% of imbalance is 2nd-order fluctuation.** Variance splits as `0.2088 = 0.0506 (24.2%) + 0.1583 (75.8%)` on Inkling-FP8 and `0.0605 = 0.0181 (29.9%) + 0.0424 (70.1%)` on DeepSeek-V4.1-Flash. Even a perfect 1st-order mean balancer leaves more than **70%** of cross-rank variance untouched.
-3. **Random shuffling does not fix it (`RandomPerm` ≈ 0% gain).** Over 10 seeds, random expert permutation degrades DeepSeek-V4.1-Flash (`+1.28%` on layers `0–19`, `+0.08%` on `20–39`) and saves only `-1.66%` on Inkling-FP8. Real speedup requires dispersing **semantically co-activated** experts.
-4. **Raw token counts miss tile costs.** `DefaultEplbPolicy` counts tokens per expert. A Grouped-GEMM kernel processes tokens in tiles, so two experts with different token counts can require the same number of M-tiles.
+Values are rounded independently. Moving experts can change both terms, so these percentages describe the measured placement.
 
-Cov-EPLB ([vLLM PR #71797](https://github.com/vllm-project/vllm/pull/71797)) attacks this problem at two distinct timescales, both strictly with zero extra HBM:
+The average per-step max/mean load ratio (`avg_hm`, where `1.00×` is ideal) reached **`1.811×`** (p95 layer `2.066×`, worst `2.355×`) on Inkling-FP8 and **`1.405×–1.422×`** (worst `1.646×–1.714×`) on DeepSeek-V4.1-Flash.
 
-* **Technique 1 ([PR #73053](https://github.com/vllm-project/vllm/pull/73053))** eliminates structural co-activation baked into `gate.weight` **once at model load time**, with zero warmup data and zero serving overhead.
-* **Technique 2 ([PR #73582](https://github.com/vllm-project/vllm/pull/73582))** tracks live, shifting traffic co-activation **online during serving** via off-stream CPU-Gloo tile-cost Gram matrices, warm-started 2-opt swaps, and zero-stall execution.
+Would shuffling the experts help? Averaged over 10 seeds, `RandomPerm` reduced `avg_hm` by just **1.66%** on Inkling-FP8 and increased it by **1.28%** on DeepSeek-V4.1-Flash layers `0–19` and **0.08%** on layers `20–39`. Random placement can still put experts that peak together on the same rank.
 
-Each technique works independently, and they stack cleanly: Technique 1 provides an optimal dispersed cold start at step zero, and Technique 2 warm-starts directly from it to follow live domain shifts.
+There is a second challenge. `DefaultEplbPolicy` counts tokens per expert, while Grouped-GEMM processes tokens in tiles. Two experts with different token counts can require the same number of M-tiles.
+
+[Cov-EPLB](https://github.com/vllm-project/vllm/pull/71797) uses co-activation to decide which experts to place apart. [Technique 1](https://github.com/vllm-project/vllm/pull/73053) estimates co-activation from router weights at load time. [Technique 2](https://github.com/vllm-project/vllm/pull/73582) tracks how experts' tile costs vary together during serving and swaps experts as the workload changes. The two techniques can run independently or together without extra expert replicas.
 
 ---
 
