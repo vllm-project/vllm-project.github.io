@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Animation 3 · Prefill GQA Shared Reads Explorer</title>
+<style>
+  :root {
+    --bg: #FAF9F6;
+    --card: #FFFFFF;
+    --alt: #F4F2ED;
+    --border: #DFDCD4;
+    --border-strong: #C8C3B8;
+    --ink: #181B1E;
+    --sub: #4A525B;
+    --muted: #6E7781;
+    --teal: #0F766E;
+    --teal-tint: #E6F4F2;
+    --teal-border: #2DD4BF;
+    --cobalt: #1D4ED8;
+    --cobalt-tint: #EFF6FF;
+    --cobalt-border: #93C5FD;
+    --violet: #6D28D9;
+    --amber: #B45309;
+    --amber-bright: #D97706;
+    --amber-tint: #FEF3C7;
+    --amber-border: #F59E0B;
+    --crimson: #B91C1C;
+    --crimson-tint: #FEF2F2;
+    --crimson-border: #FCA5A5;
+    --slate: #334155;
+    --idle: #ECEAE4;
+    --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 14px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  .frame {
+    container-type: inline-size;
+    max-width: 960px;
+    margin: 0 auto;
+    background: var(--bg);
+    border: 1px solid var(--border-strong);
+    border-radius: 14px;
+    padding: 16px 18px;
+  }
+  .top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .kicker { font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--teal); margin-bottom: 3px; }
+  h1 { font-size: 18px; font-weight: 800; margin: 0 0 4px 0; }
+  .subtitle { font-size: 12.5px; color: var(--sub); margin: 0; }
+  .stage-pill {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--teal-tint);
+    border: 1px solid var(--teal-border);
+    color: var(--teal);
+  }
+  .controls-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    background: var(--alt);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 12px;
+    margin-bottom: 12px;
+  }
+  .btn-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .ctrl-label { font-size: 12px; font-weight: 700; color: var(--sub); }
+  button {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    background: var(--card);
+    color: var(--ink);
+    border: 1px solid var(--border-strong);
+    border-radius: 7px;
+    padding: 5px 10px;
+    cursor: pointer;
+  }
+  button.primary-play { background: var(--slate); color: #FFF; border-color: var(--slate); min-width: 72px; }
+  button.active { background: var(--teal); color: #FFF; border-color: var(--teal); }
+  .arena {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 14px;
+    row-gap: 0;
+    margin-bottom: 12px;
+  }
+  @media (max-width: 720px) { .arena { grid-template-columns: 1fr; row-gap: 14px; } }
+  .panel {
+    min-width: 0;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+  }
+  .panel.amber-top { border-top: 4px solid var(--amber-bright); }
+  .panel.teal-top { border-top: 4px solid var(--teal); }
+  .p-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .p-title { font-size: 14px; font-weight: 750; }
+  .p-sub { font-family: var(--mono); font-size: 11px; color: var(--sub); margin-bottom: 10px; }
+  .badge { font-family: var(--mono); font-size: 10px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+  .b-amber { background: var(--amber-tint); border: 1px solid var(--amber-border); color: var(--amber); }
+  .b-teal { background: var(--teal-tint); border: 1px solid var(--teal-border); color: var(--teal); }
+  .bus-svg { width: 100%; height: auto; display: block; border-radius: 8px; background: #FCFBF8; border: 1px solid var(--border); margin-bottom: 10px; }
+  .metric-box {
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+  .m-crimson { background: var(--crimson-tint); border: 1px solid var(--crimson-border); }
+  .m-teal { background: var(--teal-tint); border: 1px solid var(--teal-border); }
+  .m-row { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11.5px; font-weight: 750; margin-bottom: 6px; }
+  .bar-track { height: 12px; background: var(--idle); border-radius: 6px; overflow: hidden; margin-bottom: 6px; }
+  .bar-fill { height: 100%; border-radius: 6px; transition: width 0.08s linear; }
+  .ic-note {
+    background: var(--alt);
+    border: 1px solid var(--border-strong);
+    border-radius: 9px;
+    padding: 9px 12px;
+    font-size: 11.5px;
+    color: var(--ink);
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .ic-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    background: var(--amber-tint);
+    border: 1px solid var(--amber-border);
+    color: var(--amber);
+    padding: 3px 9px;
+    border-radius: 999px;
+  }
+  /* Keep the static figure's proportions in the narrower blog column.
+     Equal header space aligns the diagrams even when a label wraps. */
+  @media (min-width: 721px) {
+    .top-row { position: relative; }
+    .top-row > div:first-child { width: 100%; }
+    .kicker { padding-right: 25%; font-size: clamp(7px, 1.15cqw, 11px); }
+    h1 { font-size: clamp(12px, 1.875cqw, 18px); }
+    .subtitle { font-size: clamp(9px, 1.3cqw, 12.5px); }
+    .stage-pill { position: absolute; top: 0; right: 0; font-size: clamp(8px, 1.15cqw, 11px); }
+    .controls-bar { gap: 6px; padding: 6px 8px; }
+    .btn-group { gap: 4px; }
+    .ctrl-label { font-size: clamp(8px, 1.25cqw, 12px); }
+    button { font-size: clamp(8px, 1.2cqw, 11.5px); padding: 4px 7px; }
+    button.primary-play { min-width: 50px; }
+    .panel { display: flex; flex-direction: column; }
+    .p-head { min-height: 26px; }
+    .bus-svg { flex-shrink: 0; }
+    .p-title { font-size: clamp(10px, 1.46cqw, 14px); }
+    .p-sub { font-size: clamp(8px, 1.15cqw, 11px); line-height: 1.4; min-height: 2.8em; }
+    .badge { font-size: clamp(7px, 1.04cqw, 10px); padding: 3px 6px; white-space: nowrap; }
+    .m-row { gap: 10px; font-size: clamp(8px, 1.2cqw, 11.5px); }
+    #leftFootTxt, #rightFootTxt { font-size: clamp(8px, 1.15cqw, 11px) !important; }
+    .ic-note { font-size: clamp(8px, 1.2cqw, 11.5px); }
+    .ic-tag { font-size: clamp(7px, 1.04cqw, 10px); }
+  }
+</style>
+<style>html,body{margin:0;overflow-x:hidden;background:#FAF9F6!important;}</style>
+</head>
+<body>
+<div class="frame">
+  <div class="top-row">
+    <div>
+      <div class="kicker">INTERACTIVE ANIMATION 3 · PREFILL GROUPED-QUERY ATTENTION (GQA) SHARED READS</div>
+      <h1>Separate Query-Head Loads vs. 1 Shared GQA Tile</h1>
+      <p class="subtitle">Select GQA group size <code>G</code> to see how packing <code>G</code> query heads into one WMMA tile cuts issued K/V loads</p>
+    </div>
+    <div class="stage-pill" id="stagePill">G = 6 · QWEN3.8-27B</div>
+  </div>
+
+  <div class="controls-bar">
+    <div class="btn-group">
+      <button class="primary-play" id="playBtn" type="button">Pause</button>
+      <button id="stepBackBtn" type="button">&larr; Step</button>
+      <button id="stepFwdBtn" type="button">Step &rarr;</button>
+      <button id="replayBtn" type="button">&#8634; Replay</button>
+    </div>
+    <div class="btn-group" role="group" aria-label="GQA group size G">
+      <span class="ctrl-label">GQA Ratio (G):</span>
+      <button type="button" class="g-btn" data-g="1">G=1 (MHA)</button>
+      <button type="button" class="g-btn" data-g="4">G=4</button>
+      <button type="button" class="g-btn active" data-g="6">G=6 (Qwen3.8-27B)</button>
+    </div>
+  </div>
+
+  <div class="arena">
+    <!-- Left: Separate Loads -->
+    <div class="panel amber-top">
+      <div class="p-head">
+        <div class="p-title">ROCM_ATTN (_fwd_kernel)</div>
+        <div class="badge b-amber">1 WG / QUERY HEAD</div>
+      </div>
+      <div class="p-sub" id="leftSubTxt">6 separate WGs request KV Head 0's pages 6 times</div>
+      <svg class="bus-svg" viewBox="0 0 400 185" id="leftSvg"></svg>
+      <div class="metric-box m-crimson">
+        <div class="m-row" style="color:var(--crimson);">
+          <span id="leftLoadsTxt">Issued loads: 48 / 48 (6x)</span>
+          <span id="leftMsTxt">6x K/V traffic</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" id="leftBar" style="background:var(--crimson);width:100%;"></div></div>
+        <div style="font-size:11px;color:var(--sub);font-family:var(--mono);" id="leftFootTxt">Issues 40 redundant page loads per 8-page window.</div>
+      </div>
+    </div>
+
+    <!-- Right: Shared GQA Tile -->
+    <div class="panel teal-top">
+      <div class="p-head">
+        <div class="p-title">Segmented &amp; AITER GQA Tile</div>
+        <div class="badge b-teal" id="rightBadgeTxt">6 Q-HEADS IN 1 TILE</div>
+      </div>
+      <div class="p-sub" id="rightSubTxt">qpos = m // 6, qh = kh * 6 + m % 6 -&gt; 1 shared load</div>
+      <svg class="bus-svg" viewBox="0 0 400 185" id="rightSvg"></svg>
+      <div class="metric-box m-teal">
+        <div class="m-row" style="color:var(--teal);">
+          <span id="rightLoadsTxt">Issued loads: 8 / 8 (1x)</span>
+          <span id="rightMsTxt">1x K/V traffic (6x fewer loads)</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" id="rightBar" style="background:var(--teal);width:12%;"></div></div>
+        <div style="font-size:11px;color:var(--sub);font-family:var(--mono);" id="rightFootTxt">Packs 6 query heads in 1 tile -&gt; 6x load reuse.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ic-note">
+    <span class="ic-tag">INFINITY CACHE NOTE</span>
+    <span>At 32K with FP8, one KV head's history is <strong>16.8 MB</strong> (32,768 tokens &times; 256 values &times; 2 for keys and values &times; 1 byte), which fits in R9700's <strong>64 MB Infinity Cache</strong>. Repeat reads can come from the cache instead of GDDR6 memory, so packing the six query heads saves load instructions more than memory traffic.</span>
+  </div>
+</div>
+
+<script>
+(function () {
+  var G = 6;
+  var totalSteps = 32;
+  var step = 28;
+  var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var playing = !reducedMotion;
+
+  function render() {
+    // Right completes in ~8 steps; Left takes ~8 * (G / 1.5) capped at 27 steps
+    var rightEnd = 7;
+    var leftEnd = G === 1 ? 7 : Math.min(27, 6 + G * 3);
+    var uR = Math.min(1.0, step / rightEnd);
+    var uL = Math.min(1.0, step / leftEnd);
+
+    document.getElementById("leftSubTxt").textContent =
+      G === 1
+        ? "MHA (G=1): 1 query head per KV head -> no redundant GQA loads"
+        : (G + " separate WGs request KV Head 0's pages " + G + " times");
+    document.getElementById("rightBadgeTxt").textContent = G + " Q-HEAD" + (G > 1 ? "S" : "") + " IN 1 TILE";
+    document.getElementById("rightSubTxt").textContent =
+      "qpos = m // " + G + ", qh = kh * " + G + " + m % " + G + " -> 1 shared K/V load";
+
+    // Build Left SVG dynamically for G lanes
+    var lSvg = [];
+    lSvg.push('<rect x="14" y="10" width="372" height="32" rx="6" fill="#FEF3C7" stroke="#D97706" stroke-width="1.2"/>');
+    lSvg.push('<text x="24" y="30" font-family="monospace" font-size="11" font-weight="700" fill="#B45309">KV Head 0 Cache (Pages P1..P8)</text>');
+
+    var slotW = 368 / G;
+    var wave = uL * G;
+    for (var q = 0; q < G; q++) {
+      var cx = 16 + slotW * (q + 0.5);
+      var qProg = Math.max(0, Math.min(1, wave - q));
+      var col = qProg > 0 ? "#D97706" : "#D6D3CB";
+      lSvg.push('<line x1="' + cx.toFixed(1) + '" y1="44" x2="' + cx.toFixed(1) + '" y2="122" stroke="' + col + '" stroke-width="2"/>');
+      if (qProg > 0.03 && qProg < 0.97) {
+        var py = 48 + 70 * qProg;
+        lSvg.push('<circle cx="' + cx.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="5.5" fill="#D97706" stroke="#FFF" stroke-width="1.4"/>');
+      }
+      var bw = Math.min(48, slotW - 6);
+      var bx = cx - bw / 2;
+      var done = qProg >= 0.99;
+      lSvg.push('<rect x="' + bx.toFixed(1) + '" y="126" width="' + bw.toFixed(1) + '" height="46" rx="6" fill="' + (done ? "#FEF3C7" : "#F4F2ED") + '" stroke="' + (done ? "#D97706" : "#C8C3B8") + '" stroke-width="1.2"/>');
+      lSvg.push('<text x="' + cx.toFixed(1) + '" y="144" font-family="monospace" font-size="9.5" font-weight="700" fill="#4A525B" text-anchor="middle">WG' + q + '</text>');
+      lSvg.push('<text x="' + cx.toFixed(1) + '" y="162" font-family="monospace" font-size="10.5" font-weight="700" fill="#181B1E" text-anchor="middle">Q' + (q + 1) + '</text>');
+    }
+    document.getElementById("leftSvg").innerHTML = lSvg.join("");
+
+    // Build Right SVG dynamically for 1 shared load -> G Q-heads
+    var rSvg = [];
+    rSvg.push('<rect x="14" y="10" width="372" height="32" rx="6" fill="#E6F4F2" stroke="#2DD4BF" stroke-width="1.2"/>');
+    rSvg.push('<text x="24" y="30" font-family="monospace" font-size="11" font-weight="700" fill="#0F766E">KV Head 0 Cache (Pages P1..P8)</text>');
+    rSvg.push('<line x1="200" y1="44" x2="200" y2="118" stroke="' + (uR > 0 ? "#0F766E" : "#D6D3CB") + '" stroke-width="3.2"/>');
+    rSvg.push('<rect x="210" y="64" width="144" height="22" rx="11" fill="#E6F4F2" stroke="#2DD4BF" stroke-width="1"/>');
+    rSvg.push('<text x="282" y="79" font-family="monospace" font-size="9.5" font-weight="700" fill="#0F766E" text-anchor="middle">1x SHARED LOAD (8 pg)</text>');
+    if (uR > 0.03 && uR < 0.95) {
+      var pry = 48 + 66 * uR;
+      rSvg.push('<circle cx="200" cy="' + pry.toFixed(1) + '" r="7" fill="#0F766E" stroke="#FFF" stroke-width="1.6"/>');
+    }
+    var rDone = uR >= 0.99;
+    rSvg.push('<rect x="14" y="122" width="372" height="50" rx="8" fill="' + (rDone ? "#E6F4F2" : "#F4F2ED") + '" stroke="' + (rDone ? "#0F766E" : "#C8C3B8") + '" stroke-width="1.4"/>');
+    rSvg.push('<text x="26" y="138" font-family="monospace" font-size="10" font-weight="700" fill="#0F766E">Shared WG 0 Tile (LDS / VGPR Broadcast)</text>');
+    var qSlot = 352 / G;
+    for (var j = 0; j < G; j++) {
+      var qcx = 24 + qSlot * (j + 0.5);
+      var pw = Math.min(44, qSlot - 6);
+      rSvg.push('<rect x="' + (qcx - pw / 2).toFixed(1) + '" y="144" width="' + pw.toFixed(1) + '" height="21" rx="10.5" fill="' + (rDone ? "#0F766E" : "#FFF") + '" stroke="#2DD4BF" stroke-width="1"/>');
+      rSvg.push('<text x="' + qcx.toFixed(1) + '" y="158" font-family="monospace" font-size="10" font-weight="700" fill="' + (rDone ? "#FFF" : "#0F766E") + '" text-anchor="middle">Q' + (j + 1) + '</text>');
+    }
+    document.getElementById("rightSvg").innerHTML = rSvg.join("");
+
+    var totalLeftLoads = 8 * G;
+    var curLeftLoads = Math.round(totalLeftLoads * uL);
+    var curRightLoads = Math.round(8 * uR);
+
+    document.getElementById("leftLoadsTxt").textContent =
+      "Issued loads: " + curLeftLoads + " / " + totalLeftLoads + " (" + G + "x)";
+    document.getElementById("rightLoadsTxt").textContent =
+      "Issued loads: " + curRightLoads + " / 8 (1x shared)";
+
+    {
+      document.getElementById("leftMsTxt").textContent = G + "x K/V traffic";
+      document.getElementById("rightMsTxt").textContent = "1x K/V traffic (" + G + "x fewer loads)";
+      document.getElementById("leftFootTxt").textContent =
+        G === 1 ? "At G=1 (MHA), both designs issue 8 loads per 8-page window." : ("Issues " + (totalLeftLoads - 8) + " redundant page loads per 8-page window.");
+      document.getElementById("rightFootTxt").textContent =
+        "Packs " + G + " query heads in 1 tile -> " + G + "x load reuse.";
+      document.getElementById("leftBar").style.width = (uL * 100).toFixed(1) + "%";
+      document.getElementById("rightBar").style.width = (uR * (100 / G)).toFixed(1) + "%";
+    }
+
+    document.getElementById("stagePill").textContent =
+      uR < 1.0 ? ("G=" + G + " · SHARED LOAD") : (uL < 1.0 ? ("SHARED DONE · " + G + "x STILL LOADING") : ("G=" + G + " · " + G + "x FEWER LOADS"));
+    document.getElementById("playBtn").textContent = playing ? "Pause" : "Play";
+  }
+
+  var timer = null;
+  function tick() {
+    clearTimeout(timer);
+    if (!playing) { return; }
+    var delay = (step === 0 || step === 8 || step === 29) ? 1350 : 150;
+    timer = setTimeout(function () {
+      step = (step + 1) % totalSteps;
+      render();
+      tick();
+    }, delay);
+  }
+
+  document.getElementById("playBtn").addEventListener("click", function () {
+    playing = !playing;
+    render();
+    tick();
+  });
+  document.getElementById("stepBackBtn").addEventListener("click", function () {
+    playing = false;
+    step = (step - 2 + totalSteps) % totalSteps;
+    render();
+  });
+  document.getElementById("stepFwdBtn").addEventListener("click", function () {
+    playing = false;
+    step = (step + 2) % totalSteps;
+    render();
+  });
+  document.getElementById("replayBtn").addEventListener("click", function () {
+    step = 0;
+    playing = true;
+    render();
+    tick();
+  });
+
+  var gBtns = document.querySelectorAll(".g-btn");
+  for (var i = 0; i < gBtns.length; i++) {
+    gBtns[i].addEventListener("click", function () {
+      for (var k = 0; k < gBtns.length; k++) { gBtns[k].classList.remove("active"); }
+      this.classList.add("active");
+      G = parseInt(this.getAttribute("data-g"), 10);
+      step = 0;
+      render();
+      notifyHeight();
+      tick();
+    });
+  }
+
+  function notifyHeight() {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({
+        type: "v7-anim-height",
+        id: "anim3_gqa_shared_reads",
+        height: (function(){var f=document.querySelector('.frame');return f?Math.ceil(f.getBoundingClientRect().height+28):document.body.scrollHeight})()
+      }, "*");
+    }
+  }
+  window.addEventListener("resize", notifyHeight);
+  render();
+  notifyHeight();
+  tick();
+})();
+</script>
+<script>
+(function(){
+  var WID = 'anim3_gqa_shared_reads';
+  function postH(){
+    var h = (function(){var f=document.querySelector('.frame');return f?Math.ceil(f.getBoundingClientRect().height+28):document.body.scrollHeight})();
+    if (window.parent && window.parent !== window && h > 100) {
+      window.parent.postMessage({ type: "v7-anim-height", id: WID, height: h }, "*");
+    }
+  }
+  if(window.ResizeObserver){var fr=document.querySelector('.frame');if(fr)new ResizeObserver(postH).observe(fr);}
+  window.addEventListener("load", function(){ postH(); setTimeout(postH, 120); setTimeout(postH, 450); });
+  window.addEventListener("resize", postH);
+  if (typeof ResizeObserver !== "undefined") {
+    try { new ResizeObserver(postH).observe(document.documentElement); } catch (e) {}
+  }
+  setInterval(postH, 700);
+})();
+</script>
+</body>
+</html>

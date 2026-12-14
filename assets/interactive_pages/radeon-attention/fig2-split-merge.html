@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Four work groups share one history</title>
+<style>
+:root{--figure-font:clamp(11px,1.5vw,15px);--bg:#ffffff;--card:#f6f5f2;--ink:#1a1a19;--ink2:#52514e;--muted:#8a8984;--line:#e3e2dd;--off:#e9e8e3;--offline:#d6d5cf;
+--p0:#fdf0c8;--p1:#f2cf6b;--p2:#c99332;--p3:#8b5d1e;--t0:#1a1a19;--t1:#1a1a19;--t2:#1a1a19;--t3:#fff;--piece-edge:#6b4a18;--piece-ink:#1a1a19;--history:#64635d;--history-ink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#1a1a19;--card:#232321;--ink:#f0efec;--ink2:#c3c2b7;--muted:#898781;--line:#34342f;--off:#2c2c29;--offline:#3a3a36;
+--p0:#3d2c12;--p1:#6b4b1c;--p2:#a77a32;--p3:#e0b75a;--t0:#f0efec;--t1:#f0efec;--t2:#161614;--t3:#161614;--piece-edge:#c9a25a;--piece-ink:#f0efec;--history:#929187;--history-ink:#161614}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:var(--figure-font)/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.card{border:1px solid var(--line);border-radius:12px;padding:20px 22px 16px;margin:2px;container-type:inline-size}
+.stage{border:1px solid var(--line);border-radius:10px;padding:4px 14px 14px;margin-top:4px}
+@container (min-width:660px){.layout{display:grid;grid-template-columns:190px minmax(0,1fr);gap:12px;align-items:start}.layout ol{margin:0}.layout .stage{margin-top:0}}
+h1{font-size:calc(var(--figure-font) * 1.200000);font-weight:650;margin:0 0 6px}
+.lead{color:var(--ink2);margin:0 0 12px;max-width:720px}
+ol{list-style:none;margin:0 0 12px;padding:0;max-width:780px}
+ol li{margin:0}
+ol .step{display:flex;width:100%;gap:10px;padding:7px 10px;border:0;border-radius:8px;text-align:left;background:transparent;color:var(--ink2);font:inherit}
+ol .step[aria-pressed=true]{background:var(--card);color:var(--ink)}
+ol li .n{flex:none;width:22px;height:22px;border-radius:50%;border:1px solid var(--offline);display:grid;place-items:center;font-size:calc(var(--figure-font) * 0.800000)}
+ol .step[aria-pressed=true] .n{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.scene{margin-top:4px;position:relative}
+.lab{font-size:calc(var(--figure-font) * 0.800000);color:var(--muted);margin:10px 0 4px}
+.pages{--cut:0;display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:calc(var(--cut)*4px)}
+.page-slot{height:30px;position:relative;background:var(--off);border-radius:calc(var(--cut)*4px)}
+.page-slot::before{content:attr(data-page);position:absolute;inset:0;display:grid;place-items:center;font:600 calc(var(--figure-font) * 0.733333) ui-monospace,Menlo,monospace;color:var(--ink2);opacity:calc(var(--cut)*.35)}
+.pg{position:absolute;top:0;left:0;width:100%;height:30px;z-index:2;border-radius:calc(var(--cut)*4px);background:var(--history);display:grid;place-items:center;font:600 calc(var(--figure-font) * 0.733333) ui-monospace,Menlo,monospace;color:var(--history-ink);transition:background .2s,color .2s;will-change:transform}
+.pg span{opacity:var(--cut)}
+.pg{box-shadow:inset 0 0 0 calc(var(--cut)*1px) var(--piece-edge)}
+.vector i{box-shadow:inset 0 0 0 1px var(--piece-edge)}
+.lanes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.lane{border-radius:6px;border-top:3px solid transparent;padding:9px;font:600 calc(var(--figure-font) * 0.800000) ui-monospace,Menlo,monospace;color:var(--ink2);background:var(--card);transition:background .3s,color .3s}
+.lane small{display:block;font:calc(var(--figure-font) * 0.800000)/1.5 system-ui,sans-serif;margin-top:2px}
+.lane.on{border-top-color:var(--piece-edge);background:color-mix(in srgb,var(--group-color) 18%,var(--bg));color:var(--ink)}
+.assigned-pages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin-top:9px}
+.page-target{height:30px}
+.lane .out{font:calc(var(--figure-font) * 0.800000)/1.5 system-ui,sans-serif;margin-top:9px;visibility:hidden}
+.lane .out.on{visibility:visible}
+.lane .out::before{content:'↓';display:block;text-align:center;color:var(--ink2);margin-bottom:5px;font-size:calc(var(--figure-font) * 0.933333)}
+.result-slot{position:relative;width:88px;height:24px;margin:0 auto}
+.partial-packet{position:absolute;left:0;top:0;width:88px;height:24px;display:flex;align-items:center;justify-content:center;gap:6px;z-index:3;will-change:transform,opacity}
+.vector{display:grid;grid-template-columns:repeat(3,8px);gap:2px;align-items:center}
+.vector i{display:block;height:20px;background:var(--group-color,var(--ink2));border-radius:2px;transition:height .4s}
+.partial-packet.weighted .vector i{height:calc(4px + 16px*var(--w))}
+.wtag{flex:none;padding:1px 5px;border:1px solid var(--ink2);border-radius:9px;background:var(--bg);color:var(--ink);font:600 calc(var(--figure-font) * 0.733333)/1.3 ui-monospace,Menlo,monospace;white-space:nowrap}
+.lane.left .out::before{visibility:hidden}
+.weight{display:grid;place-items:center;width:18px;height:18px;flex:none;border:1px solid var(--ink2);border-radius:50%;background:var(--bg);color:var(--ink);font:600 calc(var(--figure-font) * 0.733333)/1 system-ui,sans-serif}
+.result-key{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px 18px;margin:14px 0 0;color:var(--ink2);font-size:calc(var(--figure-font) * 0.800000)}
+.result-key>span{display:flex;align-items:center;gap:6px}
+.result-key .vector{grid-template-columns:repeat(3,5px)}
+.result-key .vector i{height:13px}
+.result-key .weight{width:16px;height:16px}
+[hidden]{display:none!important}
+.join{height:18px;margin:10px 12.5% 0;border:1px solid var(--line);border-top:0;border-radius:0 0 5px 5px}
+.stem{width:1px;height:14px;background:var(--line);margin:0 auto}
+.merge{max-width:430px;margin:0 auto;padding:10px 12px;border:1px solid var(--line);border-radius:7px;text-align:center;font-size:calc(var(--figure-font) * 0.933333)}
+.merge.active{box-shadow:inset 0 0 0 1px var(--ink2)}
+.merge-inputs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.merge-target{height:24px}
+.merge-inputs{min-height:24px}
+.merge p{margin:3px 0 0;color:var(--ink2);font-size:calc(var(--figure-font) * 0.800000)}
+.arrow{text-align:center;color:var(--ink2);margin:5px 0}
+.res{max-width:430px;margin:0 auto;padding:10px 12px;border-radius:7px;background:var(--card);text-align:center;font-size:calc(var(--figure-font) * 0.933333)}
+.res small{display:block;color:var(--ink2);font-size:calc(var(--figure-font) * 0.800000);margin-top:3px}
+.final-vector{display:flex;justify-content:center;gap:3px;margin:0 auto 7px}
+.final-vector i{width:10px;height:22px;border-radius:2px;background:var(--ink)}
+.mobile-join{display:none}
+.controls{display:flex;gap:8px;align-items:center;margin-top:14px}
+button{font:inherit;font-size:calc(var(--figure-font) * 0.866667);padding:5px 12px;border-radius:7px;border:1px solid var(--offline);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.measured{font-size:calc(var(--figure-font) * 0.833333);color:var(--ink2);margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+@media(max-width:600px){:root{--figure-font:14px}.card{padding:16px 12px}.pages{grid-template-columns:repeat(8,minmax(0,1fr))}.lanes{grid-template-columns:repeat(2,minmax(0,1fr))}.join,.stem{display:none}.mobile-join{display:block;text-align:center;color:var(--ink2);font-size:calc(var(--figure-font) * 0.800000);margin:12px 0 8px}}
+@media(pointer:coarse){button{min-height:44px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.notrans *{transition:none!important}
+</style></head>
+<body><div class="card" id="card">
+<h1>Four work groups share one history</h1>
+<p class="lead">One decode query reads a history of 16 pages. Select a step to see how the work is divided and combined.</p>
+<div class="layout">
+<ol id="steps">
+ <li><button type="button" class="step" data-s="0" aria-pressed="true" aria-controls="scene"><span class="n">1</span><span><b>Cut.</b> The history is divided into four equal pieces that do not overlap.</span></button></li>
+ <li><button type="button" class="step" data-s="1" aria-pressed="false" aria-controls="scene"><span class="n">2</span><span><b>Read.</b> Each work group gets four pages. The work groups read at the same time.</span></button></li>
+ <li><button type="button" class="step" data-s="2" aria-pressed="false" aria-controls="scene"><span class="n">3</span><span><b>Hand back.</b> Each work group hands back a partial answer for its piece and a score that says how much attention weight the piece holds.</span></button></li>
+ <li><button type="button" class="step" data-s="3" aria-pressed="false" aria-controls="scene"><span class="n">4</span><span><b>Merge.</b> A merge step turns each score into a weight and combines the partial answers into one output.</span></button></li>
+</ol>
+<div class="stage">
+<div class="scene" id="scene" role="img" aria-label="One dark grey history separates into 16 page blocks. The pages take their work group's color and four pages move to each group. Each work group produces a partial answer and a weight: 1, 0.25, 0.5 and 0.125. The four pairs move into the weighted merge, where each answer is scaled by its weight, and the merge produces one attention output.">
+ <div class="lab">History in the KV cache (P1–P16 are pages)</div>
+ <div class="pages" id="pages"></div>
+ <div class="lab">Work groups</div>
+ <div class="lanes" id="lanes"></div>
+ <div class="result-key" id="result-key" aria-hidden="true"><span><span class="vector"><i></i><i></i><i></i></span>partial answer</span><span><span class="wtag">w</span>weight, from the score</span></div>
+ <div id="merge-section">
+  <div class="join" aria-hidden="true"></div><div class="stem" aria-hidden="true"></div>
+  <div class="mobile-join">All four partial answers<br>↓</div>
+  <div class="merge" id="merge-kernel"><div class="merge-inputs" aria-hidden="true"><div class="merge-target" id="merge-target0"></div><div class="merge-target" id="merge-target1"></div><div class="merge-target" id="merge-target2"></div><div class="merge-target" id="merge-target3"></div></div><b>Weighted merge</b><p>Each partial answer counts in proportion to its weight.</p></div>
+  <div class="arrow" aria-hidden="true">↓</div>
+  <div class="res" id="final-output"><div class="final-vector" aria-hidden="true"><i></i><i></i><i></i></div><b>One attention output for the whole history</b><small>The same as one work group reading the whole history, up to rounding.</small></div>
+ </div>
+</div>
+</div>
+</div>
+<div class="controls"><button type="button" id="play" aria-pressed="false">Play</button><button type="button" id="replay">Replay</button></div>
+</div>
+<script>
+const C=['var(--p0)','var(--p1)','var(--p2)','var(--p3)'], W=['1','0.25','0.5','0.125'], WN=[1,.25,.5,.125];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $=id=>document.getElementById(id), L=[...document.querySelectorAll('#steps button')];
+$('pages').innerHTML=Array.from({length:16},(_,i)=>`<div class="page-slot" id="slot${i}" data-page="P${i+1}"><div class="pg" id="p${i}"><span>P${i+1}</span></div></div>`).join('');
+$('lanes').innerHTML=C.map((c,i)=>`<div class="lane" id="l${i}" style="--group-color:${c}">Work group ${i+1}<small>Reads P${4*i+1}–P${4*i+4}</small><div class="assigned-pages" id="assigned${i}" aria-hidden="true">${Array.from({length:4},(_,j)=>`<div class="page-target" id="target${i*4+j}"></div>`).join('')}</div><div class="out" id="o${i}"><div class="result-slot" id="result-slot${i}"><div class="partial-packet" id="result${i}" style="--w:${WN[i]}" aria-label="Work group ${i+1}: partial answer, weight ${W[i]}"><span class="vector" aria-hidden="true"><i></i><i></i><i></i></span><span class="wtag" aria-hidden="true">w ${W[i]}</span></div></div></div></div>`).join('');
+let cur=0,raf=null,playing=false,elapsed=0,lastTime=null,manual=false,advance=true;
+let layout=null,packetLayout=null,layoutStep=-1,progress=0;
+const DUR=[2600,1600,1800,2600], HOLD=[1000,1000,1000,5000]; // step 4 stays on screen longer
+const clamp=x=>Math.max(0,Math.min(1,x));
+const ease=x=>x*x*(3-2*x);
+function measure(s){
+ layout=Array.from({length:16},(_,i)=>{
+  const source=$('slot'+i).getBoundingClientRect();
+  const target=$('target'+i).getBoundingClientRect();
+  return {x:target.left-source.left,y:target.top-source.top,from:source.width,to:target.width};
+ });
+ packetLayout=s<2?null:Array.from({length:4},(_,i)=>{
+  const base=$('result-slot'+i).getBoundingClientRect();
+  const source=$('assigned'+i).getBoundingClientRect();
+  const target=$('merge-target'+i).getBoundingClientRect();
+  return {fromX:source.left+source.width/2-base.left-44,fromY:source.top+source.height/2-base.top-12,toX:target.left+target.width/2-base.left-44,toY:target.top+target.height/2-base.top-12};
+ });
+ layoutStep=s;
+}
+function set(s,p){ // p: progress 0..1 inside step s
+ progress=p;
+ L.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===s)));
+ const cut=s>0?1:ease(clamp((p-.2)/.65));
+ $('pages').style.setProperty('--cut',cut);
+ for(let k=0;k<4;k++){
+  $('l'+k).classList.toggle('on',s>=1);
+  $('assigned'+k).style.visibility=s<1?'hidden':'visible';
+  $('o'+k).classList.toggle('on',s>=2);
+  $('l'+k).classList.toggle('left',s===3&&p>.15);
+ }
+ $('merge-section').style.visibility=s<3?'hidden':'visible';
+ $('result-key').style.visibility=s<2?'hidden':'visible';
+ $('merge-kernel').classList.toggle('active',s===3&&p>=.5&&p<.85);
+ $('final-output').style.opacity=s===3?ease(clamp((p-.75)/.2)):0;
+ if(s>=1&&(!layout||layoutStep!==s))measure(s);
+ const moved=s>1?1:s===1?ease(clamp((p-.25)/.6)):0;
+ for(let i=0;i<16;i++){
+  const el=$('p'+i),k=Math.floor(i/4);
+  el.style.background=s>=1?C[k]:'var(--history)';
+  el.style.color=s>=1?`var(--t${k})`:'var(--history-ink)';
+  el.style.opacity=s>=2?.55:1;
+  if(s===0){el.style.transform='none';el.style.width='100%'}
+  else{
+   const r=layout[i];
+   el.style.transform=`translate(${r.x*moved}px,${r.y*moved}px)`;
+   el.style.width=(r.from+(r.to-r.from)*moved)+'px';
+  }
+ }
+ for(let i=0;i<4;i++){
+  const el=$('result'+i);
+  el.classList.remove('weighted');
+  if(s<2){el.style.opacity=0;el.style.transform='none';continue}
+  const r=packetLayout[i];
+  if(s===2){
+   const returned=ease(clamp((p-.1)/.7));
+   el.style.transform=`translate(${r.fromX*(1-returned)}px,${r.fromY*(1-returned)}px)`;
+   el.style.opacity=ease(clamp(p/.25));
+  }else{
+   const merged=ease(clamp((p-.1)/.45));
+   el.style.transform=`translate(${r.toX*merged}px,${r.toY*merged}px)`;
+   el.style.opacity=1;
+   el.classList.toggle('weighted',merged>.95);
+  }
+ }
+}
+function state(){ $('play').textContent=playing?'Pause':'Play';$('play').setAttribute('aria-pressed',String(playing)); }
+function pause(){playing=false;cancelAnimationFrame(raf);raf=null;lastTime=null;state()}
+function frame(t){
+ if(!playing)return;
+ if(lastTime!==null)elapsed+=t-lastTime;
+ lastTime=t;
+ if(!advance&&elapsed>=DUR[cur]){set(cur,1);pause();return}
+ if(elapsed>=DUR[cur]+HOLD[cur]){cur=(cur+1)%4;elapsed=0}
+ set(cur,reduce?1:Math.min(1,elapsed/DUR[cur]));
+ raf=requestAnimationFrame(frame);
+}
+function play(){playing=true;lastTime=null;state();raf=requestAnimationFrame(frame)}
+L.forEach((button,i)=>button.onclick=()=>{manual=true;pause();cur=i;elapsed=0;layout=null;advance=false;set(i,reduce?1:0);if(!reduce)play()});
+$('play').onclick=()=>{manual=true;if(playing)pause();else{advance=true;if(elapsed>=DUR[cur])elapsed=0;play()}};
+$('replay').onclick=()=>{manual=true;pause();cur=0;elapsed=0;layout=null;advance=true;set(0,reduce?1:0);play()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+const Q=new URLSearchParams(location.search);
+if(Q.has('static')||Q.has('step'))document.documentElement.classList.add('notrans');
+const requested=Number(Q.get('step'));
+cur=Q.has('step')&&Number.isInteger(requested)&&requested>=0&&requested<4?requested:3;
+set(cur,1);
+if(!Q.has('static')&&!Q.has('step')&&!reduce){const observer=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){observer.disconnect();if(!manual){cur=0;elapsed=0;layout=null;advance=true;set(0,0);play()}}}),{threshold:.4});observer.observe($('card'))}
+function resize(){const h=Math.ceil($('card').getBoundingClientRect().height+4);parent.postMessage({type:'vllm-embed-resize',height:h},'*');parent.postMessage({type:'v7-anim-height',id:'fig2_split_merge',height:h},'*')}
+window.addEventListener('resize',()=>{layout=null;set(cur,progress)});
+new ResizeObserver(resize).observe(document.body);new ResizeObserver(resize).observe($('card'));resize();window.addEventListener('load',function(){resize();setTimeout(resize,120);setTimeout(resize,450)});
+</script></body></html>

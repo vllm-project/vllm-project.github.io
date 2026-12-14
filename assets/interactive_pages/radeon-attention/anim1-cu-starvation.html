@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Animation 1 · 64-CU R9700 Decode Race &amp; Active-Session Explorer</title>
+<style>
+  :root {
+    --figure-font: clamp(11px, 1.5vw, 15px);
+    --bg: #FAF9F6;
+    --card: #FFFFFF;
+    --alt: #F4F2ED;
+    --border: #DFDCD4;
+    --border-strong: #C8C3B8;
+    --ink: #181B1E;
+    --sub: #4A525B;
+    --muted: #6E7781;
+    --teal: #0F766E;
+    --teal-dark: #115E59;
+    --teal-tint: #E6F4F2;
+    --teal-border: #2DD4BF;
+    --amber: #B45309;
+    --amber-bright: #D97706;
+    --amber-tint: #FEF3C7;
+    --amber-border: #F59E0B;
+    --crimson: #B91C1C;
+    --crimson-tint: #FEF2F2;
+    --crimson-border: #FCA5A5;
+    --slate: #334155;
+    --idle: #ECEAE4;
+    --idle-stroke: #D6D3CB;
+    --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 14px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  .frame {
+    max-width: 960px;
+    margin: 0 auto;
+    background: var(--bg);
+    border: 1px solid var(--border-strong);
+    border-radius: 14px;
+    padding: 16px 18px;
+  }
+  .top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .kicker {
+    font-family: var(--mono);
+    font-size: calc(var(--figure-font) * 0.733333);
+    font-weight: 700;
+    color: var(--teal);
+    letter-spacing: 0.03em;
+    margin-bottom: 3px;
+  }
+  h1 {
+    font-size: calc(var(--figure-font) * 1.200000);
+    font-weight: 800;
+    margin: 0 0 4px 0;
+    line-height: 1.2;
+  }
+  .subtitle {
+    font-size: calc(var(--figure-font) * 0.833333);
+    color: var(--sub);
+    margin: 0;
+  }
+  .stage-pill {
+    font-family: var(--mono);
+    font-size: calc(var(--figure-font) * 0.733333);
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--teal-tint);
+    border: 1px solid var(--teal-border);
+    color: var(--teal);
+    white-space: nowrap;
+  }
+  .controls-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    background: var(--alt);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 12px;
+    margin-bottom: 12px;
+  }
+  .btn-group, .session-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .ctrl-label {
+    font-size: calc(var(--figure-font) * 0.800000);
+    font-weight: 700;
+    color: var(--sub);
+    margin-right: 2px;
+  }
+  button {
+    font-family: var(--mono);
+    font-size: calc(var(--figure-font) * 0.766667);
+    font-weight: 700;
+    background: var(--card);
+    color: var(--ink);
+    border: 1px solid var(--border-strong);
+    border-radius: 7px;
+    padding: 5px 10px;
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  button:hover {
+    background: #F9F8F3;
+    border-color: var(--slate);
+  }
+  button.active {
+    background: var(--teal);
+    color: #FFFFFF;
+    border-color: var(--teal);
+  }
+  button.primary-play {
+    background: var(--slate);
+    color: #FFFFFF;
+    border-color: var(--slate);
+    min-width: 74px;
+  }
+  .arena {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 12px;
+  }
+  @media (max-width: 720px) {
+    .arena { grid-template-columns: 1fr; }
+  }
+  .gpu-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    position: relative;
+    overflow: hidden;
+  }
+  .gpu-card.amber-top { border-top: 4px solid var(--amber-bright); }
+  .gpu-card.teal-top { border-top: 4px solid var(--teal); }
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .card-title {
+    font-size: calc(var(--figure-font) * 0.933333);
+    font-weight: 750;
+  }
+  .wg-badge {
+    font-family: var(--mono);
+    font-size: calc(var(--figure-font) * 0.700000);
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+  }
+  .wg-amber { background: var(--amber-tint); border: 1px solid var(--amber-border); color: var(--amber); }
+  .wg-teal { background: var(--teal-tint); border: 1px solid var(--teal-border); color: var(--teal); }
+  .card-sub {
+    font-family: var(--mono);
+    font-size: calc(var(--figure-font) * 0.733333);
+    color: var(--sub);
+    margin-bottom: 10px;
+  }
+  .cu-and-stats {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 10px;
+    align-items: stretch;
+  }
+  @media (max-width: 460px) {
+    .cu-and-stats { grid-template-columns: 1fr; }
+  }
+  .cu-grid {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 4px;
+  }
+  .cu-cell {
+    aspect-ratio: 1 / 1;
+    border-radius: 5px;
+    background: var(--idle);
+    border: 1px solid var(--idle-stroke);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-size: calc(var(--figure-font) * 0.600000);
+    font-weight: 700;
+    color: var(--muted);
+    position: relative;
+    overflow: hidden;
+    min-height: clamp(18px, 2.4vw, 24px);
+  }
+  .cu-fill {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 0%;
+    transition: height 0.06s linear;
+    z-index: 0;
+  }
+  .cu-lbl {
+    position: relative;
+    z-index: 1;
+  }
+  .side-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .stat-box {
+    background: var(--alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    flex: 1;
+  }
+  .stat-box.crimson { background: var(--crimson-tint); border-color: var(--crimson-border); }
+  .stat-box.teal { background: var(--teal-tint); border-color: var(--teal-border); }
+  .stat-k { font-size: calc(var(--figure-font) * 0.700000); color: var(--sub); font-weight: 600; }
+  .stat-v { font-family: var(--mono); font-size: calc(var(--figure-font) * 0.900000); font-weight: 800; margin: 2px 0; }
+  .stat-note { font-family: var(--mono); font-size: calc(var(--figure-font) * 0.666667); color: var(--sub); }
+  .prog-wrap {
+    margin-top: 10px;
+    background: var(--alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+  .prog-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: calc(var(--figure-font) * 0.733333);
+    font-weight: 650;
+    color: var(--sub);
+    margin-bottom: 5px;
+  }
+  .prog-track {
+    height: 9px;
+    background: var(--idle);
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  .prog-bar {
+    height: 100%;
+    width: 0%;
+    border-radius: 5px;
+  }
+  .skip-banner {
+    display: none;
+    margin-top: 8px;
+    padding: 6px 10px;
+    border-radius: 7px;
+    background: var(--teal-tint);
+    border: 1px solid var(--teal-border);
+    color: var(--teal);
+    font-family: var(--mono);
+    font-size: calc(var(--figure-font) * 0.733333);
+    font-weight: 700;
+  }
+  .footer-note {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    background: var(--alt);
+    border: 1px solid var(--border-strong);
+    border-radius: 9px;
+    padding: 8px 12px;
+    font-size: calc(var(--figure-font) * 0.766667);
+    color: var(--ink);
+  }
+  .scale-tag {
+    font-family: var(--mono);
+    font-size: calc(var(--figure-font) * 0.666667);
+    font-weight: 700;
+    background: var(--slate);
+    color: #FFFFFF;
+    padding: 3px 8px;
+    border-radius: 999px;
+  }
+
+  @media (max-width: 600px) { :root { --figure-font: 15px; } }
+</style>
+<style>html,body{margin:0;overflow-x:hidden;background:#FAF9F6!important;}</style>
+</head>
+<body>
+<div class="frame" id="rootFrame">
+  <div class="top-row">
+    <div>
+      <div class="kicker">INTERACTIVE ANIMATION 1 · RADEON AI PRO R9700 (64 CUs = 32 WGPs)</div>
+      <h1>64-CU Decode Race &amp; Live Active-Session Explorer</h1>
+      <p class="subtitle">Qwen3.8-27B-FP8 (TP=2: 2 KV heads/GPU) at 32,768 tokens · Pick <code>C</code> below to watch both grids adapt live</p>
+    </div>
+    <div class="stage-pill" id="stagePill">BEAT 1/4 · READY</div>
+  </div>
+
+  <div class="controls-bar">
+    <div class="btn-group">
+      <button class="primary-play" id="playBtn" type="button">Pause</button>
+      <button id="stepBackBtn" type="button" title="Step backward">&larr; Step</button>
+      <button id="stepFwdBtn" type="button" title="Step forward">Step &rarr;</button>
+      <button id="replayBtn" type="button" title="Restart cycle">&#8634; Replay</button>
+    </div>
+    <div class="session-group" role="group" aria-label="Active sessions C">
+      <span class="ctrl-label">Active sessions (C):</span>
+      <button type="button" class="c-btn active" data-c="1">C=1</button>
+      <button type="button" class="c-btn" data-c="2">C=2</button>
+      <button type="button" class="c-btn" data-c="4">C=4</button>
+      <button type="button" class="c-btn" data-c="8">C=8</button>
+      <button type="button" class="c-btn" data-c="32">C=32</button>
+      <button type="button" class="c-btn" data-c="64">C=64</button>
+    </div>
+  </div>
+
+  <div class="arena">
+    <!-- Left: ROCM_ATTN Unsplit 2D -->
+    <div class="gpu-card amber-top">
+      <div class="card-head">
+        <div class="card-title">ROCM_ATTN (Unsplit 2D)</div>
+        <div class="wg-badge wg-amber" id="leftWgBadge">2 WORK GROUPS</div>
+      </div>
+      <div class="card-sub" id="leftGridSub">grid = (1, 2) -&gt; 4 of 64 CUs active (60 idle)</div>
+      <div class="cu-and-stats">
+        <div class="cu-grid" id="leftCuGrid"></div>
+        <div class="side-stack">
+          <div class="stat-box">
+            <div class="stat-k">Per-WG Scan</div>
+            <div class="stat-v" style="color:var(--amber);" id="leftPagesTxt">32,768</div>
+            <div class="stat-note">of 32,768 tokens / KV head</div>
+          </div>
+          <div class="stat-box crimson">
+            <div class="stat-k" id="leftRateLabel">CU Occupancy</div>
+            <div class="stat-v" style="color:var(--crimson);" id="leftTimerTxt">4.37 ms</div>
+            <div class="stat-note" id="leftRateNote">7.7 GB/s (1.2% of 640 GB/s)</div>
+          </div>
+        </div>
+      </div>
+      <div class="prog-wrap">
+        <div class="prog-row">
+          <span id="leftProgLbl">Each WG reads all 32,768 tokens in order</span>
+          <span style="font-family:var(--mono);color:var(--amber);" id="leftPctTxt">100%</span>
+        </div>
+        <div class="prog-track"><div class="prog-bar" id="leftProgBar" style="background:var(--amber-bright);width:100%;"></div></div>
+      </div>
+    </div>
+
+    <!-- Right: ROCM_SEGMENTED_ATTN Split-KV -->
+    <div class="gpu-card teal-top">
+      <div class="card-head">
+        <div class="card-title">ROCM_SEGMENTED_ATTN</div>
+        <div class="wg-badge wg-teal" id="rightWgBadge">64 WORK GROUPS</div>
+      </div>
+      <div class="card-sub" id="rightGridSub">grid = (2, 1, 32 splits) -&gt; all 64 CUs active</div>
+      <div class="cu-and-stats">
+        <div class="cu-grid" id="rightCuGrid"></div>
+        <div class="side-stack">
+          <div class="stat-box">
+            <div class="stat-k">Per-WG Slice</div>
+            <div class="stat-v" style="color:var(--teal);" id="rightPagesTxt">1,024 / 1,024</div>
+            <div class="stat-note" id="rightSliceNote">32 splits / KV head</div>
+          </div>
+          <div class="stat-box teal">
+            <div class="stat-k">Stage + Merge</div>
+            <div class="stat-v" style="color:var(--teal);" id="rightTimerTxt">0.099 ms</div>
+            <div class="stat-note" id="rightRateNote">348 GB/s (44x @ C=1)</div>
+          </div>
+        </div>
+      </div>
+      <div class="prog-wrap">
+        <div class="prog-row">
+          <span id="rightProgLbl">Parallel slice sweep across 64 CUs</span>
+          <span style="font-family:var(--mono);color:var(--teal);" id="rightPctTxt">100%</span>
+        </div>
+        <div class="prog-track"><div class="prog-bar" id="rightProgBar" style="background:var(--teal);width:100%;"></div></div>
+      </div>
+      <div class="skip-banner" id="skipBanner">SPLITS == 1 -&gt; Merge kernel auto-skipped! Zero reduction overhead.</div>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    <span class="scale-tag">SLOW-MOTION SCALE</span>
+    <span id="footerExplain">At <strong>C=1</strong>, measured R9700 layer time drops <strong>4.37 ms &rarr; 0.099 ms (44x)</strong> = <strong>1.69x</strong> from the kernel code &times; <strong>26x</strong> from splitting (<strong>26.9x</strong> for the split kernel alone + 2.5 &mu;s merge).</span>
+  </div>
+</div>
+
+<script>
+(function () {
+  var leftGridEl = document.getElementById("leftCuGrid");
+  var rightGridEl = document.getElementById("rightCuGrid");
+  var leftCells = [];
+  var rightCells = [];
+
+  for (var i = 0; i < 64; i++) {
+    var lc = document.createElement("div");
+    lc.className = "cu-cell";
+    lc.innerHTML = '<div class="cu-fill"></div><span class="cu-lbl"></span>';
+    leftGridEl.appendChild(lc);
+    leftCells.push(lc);
+
+    var rc = document.createElement("div");
+    rc.className = "cu-cell";
+    rc.innerHTML = '<div class="cu-fill"></div><span class="cu-lbl"></span>';
+    rightGridEl.appendChild(rc);
+    rightCells.push(rc);
+  }
+
+  var currentC = 1;
+  var totalSteps = 40;
+  var stepIdx = 36;
+  var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var playing = !reducedMotion;
+
+  function nextPow2(x) {
+    var p = 1;
+    while (p < x) { p *= 2; }
+    return p;
+  }
+
+  function computeConfig(C) {
+    var caches = C * 2; // TP=2 -> 2 KV heads per GPU
+    var rawSplits = nextPow2(Math.ceil(64 / caches));
+    var splits = Math.min(64, rawSplits);
+    var leftWgs = caches;
+    // On RDNA 4, 32 WGPs = 64 CUs (each WGP pairs 2 CUs)
+    var leftActiveCus = Math.min(64, leftWgs * 2);
+    var rightWgs = caches * splits;
+    var rightActiveCus = Math.min(64, rightWgs);
+    var pagesPerSplit = Math.ceil(32768 / splits);
+    // Relative visual race speed: right finishes early when splits > 1, ties on occupancy when C >= 32 (plus 1.69x from the kernel code)
+    var rightFinishStep = splits >= 16 ? 11 : (splits >= 4 ? 15 : 22);
+    return {
+      C: C,
+      caches: caches,
+      splits: splits,
+      leftWgs: leftWgs,
+      leftActiveCus: leftActiveCus,
+      rightWgs: rightWgs,
+      rightActiveCus: rightActiveCus,
+      pagesPerSplit: pagesPerSplit,
+      rightFinishStep: rightFinishStep
+    };
+  }
+
+  function render() {
+    var cfg = computeConfig(currentC);
+    var uLeft = Math.min(1.0, stepIdx / 34.0);
+    var uRight = Math.min(1.0, stepIdx / cfg.rightFinishStep);
+    var mergeDone = uRight >= 1.0;
+
+    document.getElementById("leftWgBadge").textContent = cfg.leftWgs + " WORK GROUPS";
+    var idleLeft = Math.max(0, 64 - cfg.leftActiveCus);
+    document.getElementById("leftGridSub").textContent =
+      "grid = (" + cfg.C + ", 2) -> " + cfg.leftActiveCus + " of 64 CUs reached (" + idleLeft + " idle)";
+
+    document.getElementById("rightWgBadge").textContent = cfg.rightWgs + " WORK GROUPS";
+    document.getElementById("rightGridSub").textContent =
+      "grid = (2, " + cfg.C + ", " + cfg.splits + " split" + (cfg.splits > 1 ? "s" : "") + ") -> " + cfg.rightActiveCus + "/64 CUs active";
+
+    for (var i = 0; i < 64; i++) {
+      var lc = leftCells[i];
+      var lFill = lc.firstChild;
+      var lLbl = lc.lastChild;
+      if (i < cfg.leftActiveCus) {
+        lc.style.background = "var(--amber-tint)";
+        lc.style.borderColor = "var(--amber-bright)";
+        lc.style.color = "var(--amber)";
+        lFill.style.background = "rgba(217, 119, 6, 0.34)";
+        lFill.style.height = (uLeft * 100).toFixed(0) + "%";
+        lLbl.textContent = "W" + Math.floor(i / 2);
+      } else {
+        lc.style.background = "var(--idle)";
+        lc.style.borderColor = "var(--idle-stroke)";
+        lc.style.color = "var(--muted)";
+        lFill.style.height = "0%";
+        lLbl.textContent = "";
+      }
+
+      var rc = rightCells[i];
+      var rFill = rc.firstChild;
+      var rLbl = rc.lastChild;
+      if (i < cfg.rightActiveCus) {
+        rc.style.background = "var(--teal-tint)";
+        rc.style.borderColor = "var(--teal-border)";
+        rFill.style.background = i < 32 ? "var(--teal)" : "var(--teal-dark)";
+        rFill.style.height = (uRight * 100).toFixed(0) + "%";
+        rc.style.color = uRight > 0.55 ? "#FFFFFF" : "var(--teal)";
+        rLbl.textContent = cfg.splits > 1 ? ("S" + (i % cfg.splits)) : ("C" + i);
+      } else {
+        rc.style.background = "var(--idle)";
+        rc.style.borderColor = "var(--idle-stroke)";
+        rFill.style.height = "0%";
+        rc.style.color = "var(--muted)";
+        rLbl.textContent = "";
+      }
+    }
+
+    var pLeft = Math.round(32768 * uLeft);
+    var pRight = Math.round(cfg.pagesPerSplit * uRight);
+    document.getElementById("leftPagesTxt").textContent = pLeft.toLocaleString();
+    document.getElementById("rightPagesTxt").textContent = pRight.toLocaleString() + " / " + cfg.pagesPerSplit.toLocaleString();
+    document.getElementById("rightSliceNote").textContent =
+      cfg.splits + " split" + (cfg.splits > 1 ? "s" : "") + " / KV head";
+
+    if (cfg.C === 1) {
+      document.getElementById("leftTimerTxt").textContent = (4.37 * uLeft).toFixed(2) + " ms";
+      document.getElementById("leftRateNote").textContent = "7.7 GB/s (1.2% of 640 GB/s)";
+      var rMs = 0.0963 * uRight + (mergeDone ? 0.0025 : 0.0);
+      document.getElementById("rightTimerTxt").textContent = rMs.toFixed(3) + " ms";
+      document.getElementById("rightRateNote").textContent = mergeDone ? "DONE (+2.5 µs merge)" : "348 GB/s (54% of 640 GB/s)";
+      document.getElementById("footerExplain").innerHTML =
+        "At <strong>C=1</strong>, measured R9700 layer time drops <strong>4.37 ms &rarr; 0.099 ms (44x)</strong> = <strong>1.69x</strong> from the kernel code &times; <strong>26x</strong> from splitting (<strong>26.9x</strong> for the split kernel alone + 2.5 &mu;s merge).";
+    } else if (cfg.C === 8) {
+      document.getElementById("leftTimerTxt").textContent = cfg.leftWgs + " WGs";
+      document.getElementById("leftRateNote").textContent = "32K C=8: 11.45 tok/s";
+      document.getElementById("rightTimerTxt").textContent = cfg.splits + " splits/cache";
+      document.getElementById("rightRateNote").textContent = "32K C=8: 21.31 tok/s (1.9x)";
+      document.getElementById("footerExplain").innerHTML =
+        "At <strong>C=8</strong> (16 caches on 2× R9700), <code>ROCM_SEGMENTED_ATTN</code> dials back to <strong>4 splits/cache = 64 WGs</strong>, lifting 32K C=8 output throughput from <strong>11.45 &rarr; 21.31 tok/s</strong> (21.79 AITER).";
+    } else if (cfg.splits === 1) {
+      document.getElementById("leftTimerTxt").textContent = cfg.leftWgs + " WGs (full)";
+      document.getElementById("leftRateNote").textContent = "All 64 CUs already busy";
+      document.getElementById("rightTimerTxt").textContent = "1 split (no merge)";
+      document.getElementById("rightRateNote").textContent = "0 merge launches!";
+      document.getElementById("footerExplain").innerHTML =
+        "At <strong>C=" + cfg.C + "</strong> (" + cfg.caches + " caches &ge; 64 CUs), <code>splits = 1</code>: the stage kernel writes <code>OUT</code> directly and <strong>skips the reduce kernel completely</strong>!";
+    } else {
+      document.getElementById("leftTimerTxt").textContent = cfg.leftActiveCus + "/64 CUs";
+      document.getElementById("leftRateNote").textContent = idleLeft + " CUs still idle";
+      document.getElementById("rightTimerTxt").textContent = cfg.splits + " splits/cache";
+      document.getElementById("rightRateNote").textContent = cfg.rightWgs + " WGs cover 64 CUs";
+      document.getElementById("footerExplain").innerHTML =
+        "At <strong>C=" + cfg.C + "</strong> (" + cfg.caches + " caches/GPU), unsplit 2D reaches at most <strong>" + cfg.leftActiveCus + " CUs</strong>, while <strong>" + cfg.splits + " splits/cache</strong> keeps all 64 CUs fed.";
+    }
+
+    document.getElementById("leftPctTxt").textContent = Math.round(uLeft * 100) + "%";
+    document.getElementById("leftProgBar").style.width = (uLeft * 100).toFixed(1) + "%";
+    document.getElementById("rightPctTxt").textContent = Math.round(uRight * 100) + "%";
+    document.getElementById("rightProgBar").style.width = (uRight * 100).toFixed(1) + "%";
+
+    document.getElementById("skipBanner").style.display = cfg.splits === 1 ? "block" : "none";
+
+    var pill = document.getElementById("stagePill");
+    if (stepIdx <= 2) {
+      pill.textContent = "BEAT 1/4 · DISPATCH C=" + cfg.C;
+    } else if (!mergeDone) {
+      pill.textContent = "BEAT 2/4 · PARALLEL SLICE SWEEP";
+    } else if (uLeft < 1.0) {
+      pill.textContent = cfg.splits === 1 ? "BEAT 3/4 · UNSPLIT RACE" : "SPLIT-KV DONE · 2D STILL SCANNING";
+    } else {
+      pill.textContent = "BEAT 4/4 · CYCLE COMPLETE";
+    }
+    document.getElementById("playBtn").textContent = playing ? "Pause" : "Play";
+  }
+
+  var timer = null;
+  function scheduleNext() {
+    clearTimeout(timer);
+    if (!playing) { return; }
+    var cfg = computeConfig(currentC);
+    var delay = 140;
+    if (stepIdx === 0) { delay = 1200; }
+    else if (stepIdx === cfg.rightFinishStep) { delay = 1350; }
+    else if (stepIdx === 35) { delay = 1550; }
+    timer = setTimeout(function () {
+      stepIdx = (stepIdx + 1) % totalSteps;
+      render();
+      scheduleNext();
+    }, delay);
+  }
+
+  document.getElementById("playBtn").addEventListener("click", function () {
+    playing = !playing;
+    render();
+    scheduleNext();
+  });
+  document.getElementById("stepBackBtn").addEventListener("click", function () {
+    playing = false;
+    stepIdx = (stepIdx - 1 + totalSteps) % totalSteps;
+    render();
+  });
+  document.getElementById("stepFwdBtn").addEventListener("click", function () {
+    playing = false;
+    stepIdx = (stepIdx + 1) % totalSteps;
+    render();
+  });
+  document.getElementById("replayBtn").addEventListener("click", function () {
+    stepIdx = 0;
+    playing = true;
+    render();
+    scheduleNext();
+  });
+
+  var cBtns = document.querySelectorAll(".c-btn");
+  for (var b = 0; b < cBtns.length; b++) {
+    cBtns[b].addEventListener("click", function () {
+      for (var k = 0; k < cBtns.length; k++) { cBtns[k].classList.remove("active"); }
+      this.classList.add("active");
+      currentC = parseInt(this.getAttribute("data-c"), 10);
+      stepIdx = 0;
+      render();
+      notifyHeight();
+      scheduleNext();
+    });
+  }
+
+  function notifyHeight() {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({
+        type: "v7-anim-height",
+        id: "anim1_cu_starvation",
+        height: (function(){var f=document.querySelector('.frame');return f?Math.ceil(f.getBoundingClientRect().height+28):document.body.scrollHeight})()
+      }, "*");
+    }
+  }
+  window.addEventListener("resize", notifyHeight);
+  render();
+  notifyHeight();
+  scheduleNext();
+})();
+</script>
+<script>
+(function(){
+  var WID = 'anim1_cu_starvation';
+  function postH(){
+    var h = (function(){var f=document.querySelector('.frame');return f?Math.ceil(f.getBoundingClientRect().height+28):document.body.scrollHeight})();
+    if (window.parent && window.parent !== window && h > 100) {
+      window.parent.postMessage({ type: "v7-anim-height", id: WID, height: h }, "*");
+    }
+  }
+  if(window.ResizeObserver){var fr=document.querySelector('.frame');if(fr)new ResizeObserver(postH).observe(fr);}
+  window.addEventListener("load", function(){ postH(); setTimeout(postH, 120); setTimeout(postH, 450); });
+  window.addEventListener("resize", postH);
+  if (typeof ResizeObserver !== "undefined") {
+    try { new ResizeObserver(postH).observe(document.documentElement); } catch (e) {}
+  }
+  setInterval(postH, 700);
+})();
+</script>
+</body>
+</html>
