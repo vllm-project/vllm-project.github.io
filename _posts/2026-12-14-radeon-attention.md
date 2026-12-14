@@ -724,7 +724,7 @@ vllm bench serve --model dbirks/Qwen3.8-27B-W4A16-AutoRound --dataset-name rando
 ### Acknowledgements
 {: #acknowledgements}
 
-- **Special thanks:** [Jun Kang Chow](https://github.com/junkang1991), [Pin Siang Tan](https://github.com/tanpinsiang), [Yehur Cheung](https://github.com/vllmellm), [Geramy Loveless](https://github.com/Geramy), Mei Ling Leung, [Hongxia Yang](https://github.com/hongxiayang), [Chuan (Richard) Li](https://github.com/ChuanLi1101), and [Peng Sun](https://github.com/sunway513).
+- **Special thanks:** [Jun Kang Chow](https://github.com/junkang1991), [Pin Siang Tan](https://github.com/tanpinsiang), [Ye Hur Cheung](https://github.com/vllmellm), [Geramy Loveless](https://github.com/Geramy), Mei Ling Leung, [Hongxia Yang](https://github.com/hongxiayang), [Chuan (Richard) Li](https://github.com/ChuanLi1101), and [Peng Sun](https://github.com/sunway513).
 - **GPU hardware:** Thanks to [Nextify](https://www.nextifynow.com/) for providing the AMD Radeon AI PRO R9700 GPU server.
 - **Octave KV & Radeon stack:**
   - [Miguel Ángel Hidalgo Mora](https://github.com/JartX) of [Neurothic.io](https://www.linkedin.com/company/neurothic-io/) and [In Cloud Solutions](https://www.linkedin.com/company/incloud-solutions/) for creating Octave KV (PR `#59774`) and co-authoring AMD's ROCm Octave KV blog with [Douglas Lehr](https://github.com/dllehr-amd).
