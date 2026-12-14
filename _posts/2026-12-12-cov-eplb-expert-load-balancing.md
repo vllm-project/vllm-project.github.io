@@ -16,8 +16,8 @@ tags:
 
 **TL;DR:** Under Expert Parallelism (EP), the majority of cross-rank MoE load variance stems from **second-order** step-to-step fluctuations rather than first-order mean skew. For example, co-activated experts placed on the same rank surge together, so one rank runs hot on one chunk and another on the next, even when every rank's long-term average load is balanced. Cov-EPLB directly targets these **second-order** fluctuations through two complementary techniques that require no extra expert replicas.
 
-* **Load-time dispersion ([PR #73053](https://github.com/vllm-project/vllm/pull/73053)):** disperses co-activated experts once from checkpoint weights alone—zero warmup data, zero runtime overhead.
-* **Online covariance-aware swapping ([PR #73582](https://github.com/vllm-project/vllm/pull/73582)):** adjusts expert placement as the mix of incoming prompts changes.
+- **Load-time dispersion** ([PR #73053](https://github.com/vllm-project/vllm/pull/73053)): spreads co-activated experts across ranks based on checkpoint weights alone, with no warmup data and zero serving overhead.
+- **Online covariance-aware swapping** ([PR #73582](https://github.com/vllm-project/vllm/pull/73582)): dynamically rebalances co-activated experts as incoming traffic shifts, using asynchronous migration with no extra HBM.
 
 On 8×B200, combining the two techniques reduced prefill time relative to Static EP in **6/6 prefill benchmarks** (two models × three workloads). Across the three workloads, prefill throughput increased by **5.39%** on Inkling-FP8 and **3.40%** on DeepSeek-V4.1-Flash. On `C1` dataset with Inkling-FP8, the gain reached **7.38%**, achieving near oracle performance.
 
