@@ -21,6 +21,8 @@ Figure 1 shows the measured decode operating points on Atlas 950 SuperPoD at DEP
 **Figure 1.** vLLM-Ascend measurements (W4A4 path) on the 128K/1K workload, with official DeepInfer points for reference.
 
 <style>
+/* The website repeats image alt text above the numbered captions. */
+img[src*="/figures/atlas-950-superpod-deepseek-v41-flash/"] + figcaption { display: none; }
 #decode-table[open] .when-closed, #wide-ep-table[open] .when-closed { display: none; }
 #decode-table[open] .when-open, #wide-ep-table[open] .when-open { display: inline !important; }
 </style>
