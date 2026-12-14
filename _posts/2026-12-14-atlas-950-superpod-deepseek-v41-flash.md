@@ -1,7 +1,7 @@
 ---
 layout: post
 title: "Serving DeepSeek-V4.1-Flash on Atlas 950 SuperPoD with vLLM Ascend"
-author: "Huawei vllm Ascend team"
+author: "The Ascend Team on vLLM"
 summary: "We evaluated DeepSeek-V4.1-Flash decode with vLLM Ascend on a 64-NPU Atlas 950 SuperPoD configuration. The 128K/1K benchmark covers six batch sizes."
 image: /assets/figures/atlas-950-superpod-deepseek-v41-flash/atlas-950-superpod-hardware.png
 tags:
