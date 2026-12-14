@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
 <title id="title">Cov-EPLB prefill throughput gains over Static EP</title>
-<desc id="desc">On eight NVIDIA B200 GPUs, load-time dispersion alone improves throughput by 2.35% on Inkling-FP8 and 1.31% on DeepSeek-V4.1-Flash. Adding online swapping raises the gains to 5.04% and 2.94%.</desc>
+<desc id="desc">On eight NVIDIA B200 GPUs, load-time dispersion alone improves throughput by 2.35% on Inkling-FP8 and 1.36% on DeepSeek-V4.1-Flash. Adding online swapping raises the gains to 5.04% and 3.29%.</desc>
 <rect width="1200" height="630" fill="#fff"/>
 <text x="55" y="77" fill="#102844" font-family="Arial, Helvetica, sans-serif" font-size="53" font-weight="700" text-anchor="start">Cov-EPLB prefill throughput gains</text>
 <text x="57" y="122" fill="#485f76" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="400" text-anchor="start">Relative to Static EP across C1, C2 and C3 on 8 × NVIDIA B200 GPUs</text>
@@ -30,8 +30,8 @@
 <text x="1025.12" y="346" fill="#007D72" font-family="Arial, Helvetica, sans-serif" font-size="31" font-weight="700" text-anchor="start">+5.04%</text>
 <text x="55" y="472" fill="#102844" font-family="Arial, Helvetica, sans-serif" font-size="27" font-weight="700" text-anchor="start">DeepSeek-V4.1-Flash</text>
 <text x="55" y="509" fill="#485f76" font-family="Arial, Helvetica, sans-serif" font-size="23" font-weight="400" text-anchor="start">DP = 8</text>
-<rect x="365" y="422" width="167.68" height="46" rx="4" fill="#3979CB"/>
-<text x="547.6800000000001" y="456" fill="#3979CB" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="700" text-anchor="start">+1.31%</text>
-<rect x="365" y="482" width="376.32" height="46" rx="4" fill="#007D72"/>
-<text x="756.3199999999999" y="516" fill="#007D72" font-family="Arial, Helvetica, sans-serif" font-size="31" font-weight="700" text-anchor="start">+2.94%</text>
+<rect x="365" y="422" width="174.08" height="46" rx="4" fill="#3979CB"/>
+<text x="554.08" y="456" fill="#3979CB" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="700" text-anchor="start">+1.36%</text>
+<rect x="365" y="482" width="421.12" height="46" rx="4" fill="#007D72"/>
+<text x="801.12" y="516" fill="#007D72" font-family="Arial, Helvetica, sans-serif" font-size="31" font-weight="700" text-anchor="start">+3.29%</text>
 </svg>
