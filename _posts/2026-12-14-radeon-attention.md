@@ -16,11 +16,197 @@ tags:
 - attention
 ---
 
-<link rel="stylesheet" href="/assets/css/radeon-attention.css">
+<style>
+/* Inline because vllm.ai does not serve stylesheets linked from a post. */
+/* Only this post's media and tables use the draft's light figure palette. */
+/* Match vllm.ai's 48rem article column in this repository's Minima preview. */
+.page-content > .wrapper:has(.radeon-attention-post) { max-width: 48rem; }
+.radeon-publication-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+  color: var(--minima-brand-color, #828282);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.radeon-author { margin-bottom: 0; font-size: 14px; }
+.radeon-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.radeon-tags a { color: var(--minima-brand-color, #828282); font-size: 12px; }
+.radeon-tags a:hover { color: #329bff; }
+.radeon-attention-post {
+  --bg: #faf9f6;
+  --card: #fff;
+  --card-alt: #f4f2ed;
+  --border: #dfdcd4;
+  --ink: #181b1e;
+  --ink-sub: #4a525b;
+  --ink-muted: #6e7781;
+  --teal: #0f766e;
+  --slate: #334155;
+  min-width: 0;
+}
+.radeon-attention-post h2,
+.radeon-attention-post h3,
+.radeon-attention-post h4 { scroll-margin-top: 24px; }
+.radeon-attention-post .radeon-toc {
+  padding: 1rem 1.25rem;
+  margin: 1.5rem 0;
+  border: 1px solid #b5c3d0;
+  border-radius: 6px;
+}
+.radeon-attention-post summary { cursor: pointer; }
+.radeon-attention-post .radeon-fold { margin-bottom: 1.5rem; }
+.radeon-attention-post .radeon-fold > summary { font-weight: 600; }
+.radeon-attention-post span[id] { scroll-margin-top: 6rem; }
+.radeon-attention-post .radeon-toc > summary { font-weight: 600; }
+.radeon-attention-post .radeon-toc[open] > summary { margin-bottom: 1rem; }
+.radeon-attention-post .radeon-toc > summary:focus-visible {
+  outline: 3px solid #0065b3;
+  outline-offset: 4px;
+}
+.radeon-attention-post .radeon-toc ul {
+  margin: 0 0 1rem;
+  padding-left: 1.5rem;
+  list-style: disc;
+}
+@media (max-width: 600px) {
+  .radeon-attention-post .radeon-toc { padding: 0.75rem; }
+}
+.radeon-attention-post .table-wrap {
+  margin: 24px 0;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+}
+.radeon-attention-post table {
+  width: 100%;
+  margin: 0;
+  color: var(--ink);
+  border-collapse: collapse;
+  font-size: 0.85em;
+  line-height: 1.5;
+}
+.radeon-attention-post th,
+.radeon-attention-post td {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  vertical-align: top;
+  text-align: left;
+}
+.radeon-attention-post th { background: var(--card-alt); }
+.radeon-attention-post td { background: var(--card); }
+.radeon-attention-post tr.row-hl td { background: #e6f0fb; font-weight: 600; }
+.radeon-attention-post .table-note { font-size: 0.85em; }
+.radeon-attention-post sup.cite { font-size: 0.7em; }
+.radeon-attention-post .media-card {
+  margin: 28px 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--card);
+  color: var(--ink);
+}
+.radeon-attention-post .media-card *,
+.radeon-attention-post .table-wrap * { box-sizing: border-box; }
+.radeon-attention-post .media-toolbar,
+.radeon-attention-post .media-kicker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.radeon-attention-post .media-toolbar {
+  justify-content: space-between;
+  padding: 12px;
+  background: var(--card-alt);
+  border-bottom: 1px solid var(--border);
+}
+.radeon-attention-post .badge {
+  padding: 3px 9px;
+  border-radius: 20px;
+  background: var(--slate);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.radeon-attention-post .badge-teal { background: var(--teal); }
+.radeon-attention-post .tab-group {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 8px;
+  background: #e9e6de;
+}
+.radeon-attention-post .tab-btn {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-sub);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.radeon-attention-post .tab-btn.active { background: var(--card); color: var(--teal); }
+.radeon-attention-post button:focus-visible,
+.radeon-attention-post summary:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
+.radeon-attention-post .tab-panel,
+.radeon-attention-post .static-wrap { padding: 12px; background: var(--bg); }
+.radeon-attention-post .tab-panel { display: none; }
+.radeon-attention-post .tab-panel.active { display: block; }
+/* vllm.ai wraps each image in a captioned figure and each iframe in a padded box. */
+.radeon-attention-post .tab-panel > figure,
+.radeon-attention-post .static-wrap > figure { margin: 0; }
+.radeon-attention-post .tab-panel > figure > figcaption,
+.radeon-attention-post .static-wrap > figure > figcaption { display: none; }
+.radeon-attention-post .panel-interactive > div { margin: 0; padding: 0; background: none; }
+.radeon-attention-post .tab-panel img,
+.radeon-attention-post .static-wrap img { display: block; width: 100%; height: auto; }
+.radeon-attention-post iframe.anim-frame {
+  display: block;
+  width: 100%;
+  height: 600px;
+  border: 0;
+  background: var(--bg);
+}
+.radeon-attention-post .media-caption {
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  color: var(--ink-sub);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.radeon-attention-post .cap-note { display: block; margin-top: 4px; color: var(--ink-muted); }
+.radeon-attention-post .media-card code,
+.radeon-attention-post .table-wrap code {
+  background: #efece5;
+  color: #1f2937;
+  border-color: var(--border);
+  overflow-wrap: anywhere;
+}
+.radeon-attention-post .matrix-details { margin: 16px 0; }
+@media (max-width: 680px) {
+  .radeon-attention-post .media-toolbar { padding: 8px; }
+  .radeon-attention-post .tab-panel,
+  .radeon-attention-post .static-wrap { padding: 4px; }
+}
+@media (scripting: none) {
+  .radeon-attention-post .tab-group,
+  .radeon-attention-post .panel-interactive.active { display: none; }
+  .radeon-attention-post .print-always { display: block; }
+}
+@media print {
+  .radeon-attention-post .no-print { display: none !important; }
+  .radeon-attention-post .print-always { display: block !important; }
+  .radeon-attention-post .media-card { break-inside: avoid; }
+}
+</style>
 
 <div class="radeon-attention-post" markdown="1">
-
-<p class="radeon-subtitle">Splitting the history across work groups, sharing KV loads across query heads, and compressing the cache with Octave, measured on AMD RDNA™ 3, RDNA™ 3.5 and RDNA™ 4.</p>
 
 <details class="radeon-toc" markdown="0">
 <summary>In this article</summary>
@@ -32,6 +218,7 @@ tags:
 <li><a href="#backend-rules-at-a-glance">5. The Six Backends at a Glance</a></li>
 <li><a href="#experiments">6. Experiments</a></li>
 <li><a href="#summary-and-flags">7. Summary and How to Run It</a></li>
+<li><a href="#acknowledgements">Acknowledgements</a></li>
 <li><a href="#appendix-how-we-measured">Appendix: How We Measured</a></li>
 <li><a href="#sources">Sources</a></li>
 </ul>
@@ -63,8 +250,9 @@ We measure them on three generations of AMD Radeon™ Graphics:
 
 ---
 
+<span id="count-parallelism-first"></span>
+
 ## 1. Count Parallelism First: How Many Work Groups Does One Request Get?
-{: #count-parallelism-first}
 
 Imagine a grocery store with <strong>64 checkout clerks</strong> who work in pairs, and one shopper with two very large carts. Each cart goes to one pair of clerks, so at most <strong>four clerks</strong> scan items one by one while at least <strong>60 clerks</strong> stand idle. Opening more lanes does not help. The only way to use the idle clerks is to split the carts across the empty counters.
 
@@ -84,7 +272,7 @@ On a GPU, the clerks are <strong>compute units (CUs)</strong> and the work a ker
 <iframe class="anim-frame" loading="lazy" name="anim1_cu_starvation" sandbox="allow-scripts" scrolling="no" src="/assets/interactive_pages/radeon-attention/anim1-cu-starvation.html" title="Animation 1: 64-CU R9700 decode at 32,768 tokens: 2 work groups each read the whole history, against 64 work groups that each read a 1,024-token piece."></iframe>
 </div>
 <div aria-labelledby="radeon-tab-1-static" class="tab-panel panel-static print-always" data-panel="static" id="radeon-panel-1-static" role="tabpanel">
-<img alt="Figure 1: 64-CU R9700 at 32,768 tokens, one request: unsplit ROCM_ATTN with 2 work groups (4.37 ms per layer) against ROCM_SEGMENTED_ATTN with 32 pieces per KV head and 64 work groups (0.099 ms)." height="1338" loading="lazy" src="/assets/figures/2026-12-13-radeon-attention/figure-1-work-groups.png" width="2000"/>
+  <img alt="Figure 1: 64-CU R9700 at 32,768 tokens, one request: unsplit ROCM_ATTN with 2 work groups (4.37 ms per layer) against ROCM_SEGMENTED_ATTN with 32 pieces per KV head and 64 work groups (0.099 ms)." height="1338" loading="lazy" src="/assets/figures/2026-12-13-radeon-attention/figure-1-work-groups.png" width="2000"/>
 </div>
 <figcaption class="media-caption"><strong>Figure 1 &amp; Animation 1:</strong> One request at <code>32K</code> on one 64-CU R9700 GPU, which holds two of the model's four KV heads: <code>ROCM_ATTN</code> launches two work groups (one per KV head), each reading all 32,768 tokens (4.37 ms per layer); <code>ROCM_SEGMENTED_ATTN</code> cuts each KV head's history into 32 pieces of 1,024 tokens, so it launches 2 × 32 = 64 work groups (0.099 ms including the merge). Times are from the kernel traces in Section 6; the race itself is slowed down to be visible. Use the concurrency buttons to see how the piece count drops as requests are added. The read-rate labels in the animation compare with the R9700’s theoretical 640 GB/s; against the measured 623.5 GB/s, the unsplit read is also 1.2% and the split read is 56%.</figcaption>
 </figure>
@@ -102,14 +290,12 @@ During decode, each request adds one token per step. If the backend does not spl
 </tbody></table></div>
 
 ### How Slow is One Unsplit Layer?
-{: #how-slow-is-one-unsplit-layer}
 
 To see what the idle CUs cost, we time the attention kernel with <code>rocprofv3</code>, AMD's profiler, which records how long each GPU kernel runs (the traces are described in Section 6). We use <code>ROCM_ATTN</code>, which does not split the history for this model (the next subsection explains why).
 
 At <code>32,768</code> tokens, one KV head's keys and values take <code>32,768 × 256 × 2 × 1 B = 16.8 MB</code> in FP8, so each R9700 GPU (two KV heads) reads <strong>33.55 MB</strong> per full-attention layer per decode step. With a 16-bit cache, each RX 7900 XTX GPU (two KV heads) reads <strong>67.1 MB</strong>, and Strix Halo (one GPU, all four KV heads) reads <strong>134.2 MB</strong>. The <code>ROCM_ATTN</code> kernel takes <strong>4.37 ms</strong> per layer on R9700 and <strong>4.71 ms</strong> on RX 7900 XTX (decode at <code>32K</code>, concurrency 1), an effective read rate of <strong>7.7 GB/s</strong> and <strong>14.3 GB/s</strong>. On Strix Halo it takes <strong>5.16 ms</strong>, an effective read rate of <strong>26.0 GB/s</strong>. For scale, a 512 MiB sustained-read probe (larger than the on-chip AMD Infinity Cache™, independent of vLLM) measures <strong>623.5 GB/s</strong> on R9700, <strong>897.4 GB/s</strong> on RX 7900 XTX and <strong>241.1 GB/s</strong> on Strix Halo, 93.5%–97.4% of their 640 / 960 / 256 GB/s specifications <sup class="cite">[<a href="#src-12">12</a>]</sup>. The specification is the theoretical peak from the memory clock and bus width; the probe measures what the GPU sustains in practice. Percentages in this post use the measured rate. With two work groups per GPU, the <code>ROCM_ATTN</code> kernel reads at 1.2% of the R9700's measured rate and 1.6% of the RX 7900 XTX's. With four work groups on Strix Halo, it reads at 10.8% of that machine's measured rate.
 
 ### Which Backend Runs by Default
-{: #what-vllm-selects}
 
 Whether a request runs into this limit depends on the attention backend. This post compares six of vLLM's attention backends on Radeon GPUs. <code>ROCM_ATTN</code>, used above, does not split the history for this model; the other five in this post do (Section 2). So the next question is which backend you get.
 
@@ -148,8 +334,9 @@ This post uses <code>ROCM_ATTN</code> as the reference on every machine. Section
 
 ---
 
+<span id="split-the-history"></span>
+
 ## 2. Split the History Across Work Groups: 32K TPOT 108.4 → 38.0 to 42.4 ms on R9700
-{: #split-the-history}
 
 To use the idle compute units (CUs), <strong>split-KV</strong> decoding cuts each KV head's history into pieces and gives each piece its own work group, so one decode step launches more work groups. It is like asking a team to summarize a long report: instead of one person reading every page, each person reads one section and writes a short summary, and an editor combines the summaries.
 
@@ -176,13 +363,12 @@ In decode, a split takes four steps (Figure 2):
 <iframe class="anim-frame" loading="lazy" name="fig2_split_merge" sandbox="allow-scripts" scrolling="no" src="/assets/interactive_pages/radeon-attention/fig2-split-merge.html" title="Figure 2: four work groups share one 16-page history: cut, read in parallel, hand back a partial answer and a weight, then merge."></iframe>
 </div>
 <div aria-labelledby="radeon-tab-2-static" class="tab-panel panel-static print-always" data-panel="static" id="radeon-panel-2-static" role="tabpanel">
-<img alt="Figure 2: a 16-page history cut into four pieces of four pages; four work groups each read one piece and hand back a partial answer with weight 1, 0.25, 0.5 and 0.125; a weighted merge gives one output." height="1516" loading="lazy" src="/assets/figures/2026-12-13-radeon-attention/figure-2-split-merge.png" width="2000"/>
+  <img alt="Figure 2: a 16-page history cut into four pieces of four pages; four work groups each read one piece and hand back a partial answer with weight 1, 0.25, 0.5 and 0.125; a weighted merge gives one output." height="1516" loading="lazy" src="/assets/figures/2026-12-13-radeon-attention/figure-2-split-merge.png" width="2000"/>
 </div>
 <figcaption class="media-caption"><strong>Figure 2:</strong> The four steps of a split in decode: cut, read, hand back and merge. Four work groups share one 16-page history; each hands back a partial answer and a weight (1, 0.25, 0.5 and 0.125, the values in the worked example below), and the merge combines them into one output. This example uses powers of 2, as <code>ROCM_SEGMENTED_ATTN</code> does.</figcaption>
 </figure>
 
 ### Where the Weights in Figure 2 Come From
-{: #worked-4-split-base-2-example}
 
 While a work group reads its piece, it keeps three running values for each query head:
 
@@ -205,7 +391,6 @@ Say the four pieces in Figure 2 hand back piece scores of 10, 8, 9 and 7. The me
 The division makes the shares add up to 100%, so the output is a weighted average of the partial answers. Without it, the output would be 1.875 times the correct value.
 
 ### How Each Backend Splits and Merges
-{: #how-each-backend-splits-and-merges}
 
 Every backend in this post that splits follows the four steps in Figure 2. The backends differ in four details: how the history is cut, what a work group hands back, where the merge runs, and whether the token weights are computed as powers of 2 or powers of <em>e</em>. The parts below explain three of these details, and the table after them lists all four for each backend <sup class="cite">[<a href="#src-2">2</a>]</sup><sup class="cite">[<a href="#src-3">3</a>]</sup><sup class="cite">[<a href="#src-7">7</a>]</sup>.
 
@@ -241,7 +426,6 @@ The table below lists the four details for each backend in this post.
 </ul>
 
 ### How Many Pieces Each Backend Chooses
-{: #how-many-pieces}
 
 Each backend picks the number of pieces with its own rule. Most rules aim for a target number of work groups on the GPU. The table below lists each backend's rule and the result for one request with a <code>32K</code> history.
 
@@ -267,7 +451,7 @@ The table shows one request. With more requests in a decode step, each request b
 </div>
 </div>
 <div class="static-wrap">
-<img alt="Figure 3: Decode pieces per request and work groups per full-attention layer at 32,768 tokens, C = 1 to 8. Work groups on R9700: TRITON_ATTN 64 to 256, ROCM_SEGMENTED_ATTN 64, ROCM_AITER_UNIFIED_ATTN 256 to 1,024, ROCM_OCTAVE 512 to 2,048. Strix Halo: ROCM_RDNA_ATTN 120 at C = 1, then 16 to 64." height="1843" loading="lazy" src="/assets/figures/2026-12-13-radeon-attention/figure-3-split-counts.png" width="3000"/>
+  <img alt="Figure 3: Decode pieces per request and work groups per full-attention layer at 32,768 tokens, C = 1 to 8. Work groups on R9700: TRITON_ATTN 64 to 256, ROCM_SEGMENTED_ATTN 64, ROCM_AITER_UNIFIED_ATTN 256 to 1,024, ROCM_OCTAVE 512 to 2,048. Strix Halo: ROCM_RDNA_ATTN 120 at C = 1, then 16 to 64." height="1843" loading="lazy" src="/assets/figures/2026-12-13-radeon-attention/figure-3-split-counts.png" width="3000"/>
 </div>
 <figcaption class="media-caption"><strong>Figure 3:</strong> Top: how each backend that splits picks its number of pieces in decode. Bottom: the resulting pieces and work groups per GPU for one full-attention layer with a 32,768-token history, at concurrency 1, 2, 4 and 8; the first four backends on R9700 (gfx1201), <code>ROCM_RDNA_ATTN</code> on Strix Halo (gfx1151). <code>ROCM_SEGMENTED_ATTN</code> keeps 64 work groups at every concurrency. <code>TRITON_ATTN</code> and <code>ROCM_AITER_UNIFIED_ATTN</code> use more work groups as concurrency grows. <code>ROCM_OCTAVE</code> uses 512 to 2,048 work groups; its piece count follows the length of the page table, which <code>--max-model-len</code> sets, rather than the history length. <code>ROCM_RDNA_ATTN</code> uses 120 work groups at concurrency 1 and 16 at concurrency 2, where it switches to a different kernel. <code>ROCM_ATTN</code> runs unsplit, with one work group per request and KV head.</figcaption>
 </figure>
@@ -275,7 +459,6 @@ The table shows one request. With more requests in a decode step, each request b
 Splitting adds one step: a merge, which reads one partial answer per piece. On R9700 at <code>32K</code>, concurrency 1, <code>ROCM_SEGMENTED_ATTN</code> takes 96 µs per layer to read the 32 pieces and 2.5 µs to merge them, 99 µs in total. With splitting turned off, the same kernel takes 2,590 µs, 26 times as long. <code>TRITON_ATTN</code> merges 32 pieces in 3.4 µs, and <code>ROCM_AITER_UNIFIED_ATTN</code> merges 128 pieces in 28.8 µs, about 10% of its 300 µs per layer. Section 6 compares these times across the backends.
 
 ### Does Prefill Split?
-{: #does-prefill-split}
 
 Before generating its first token, the GPU must <strong>prefill</strong> the prompt: compute attention for every prompt token, in chunks of up to <code>--max-num-batched-tokens</code> tokens. Each chunk is divided into blocks of query tokens, and each block gets its own work group, so an <code>8,192</code>-token chunk already launches hundreds of work groups without splitting the history. A short chunk over a long history has few query blocks, and each block must read the whole history. For that case, some backends also split the history during prefill and merge the pieces as in decode.
 
@@ -312,8 +495,9 @@ For example, take one request with <code>32,768</code> tokens already cached and
 
 ---
 
+<span id="share-kv-loads"></span>
+
 ## 3. Share KV Loads Across Query Heads: 1.01 to 1.11× at 8K Chunks, 1.37 to 3.14× at 16 Tokens
-{: #share-kv-loads}
 
 In <code>Qwen3.8-27B</code>, <strong>six query heads</strong> (<code>Q1..Q6</code>) attend to the <strong>same KV head</strong>. A backend can load that KV head's history once and use it for all six query heads, or load it once per query head. This section shows which backends share the load and how much time the sharing saves.
 
@@ -331,7 +515,7 @@ In <code>Qwen3.8-27B</code>, <strong>six query heads</strong> (<code>Q1..Q6</cod
 <iframe class="anim-frame" loading="lazy" name="anim3_gqa_shared_reads" sandbox="allow-scripts" scrolling="no" src="/assets/interactive_pages/radeon-attention/anim3-gqa-shared-reads.html" title="Animation 3: six query heads sharing one KV head's history in prefill."></iframe>
 </div>
 <div aria-labelledby="radeon-tab-3-static" class="tab-panel panel-static print-always" data-panel="static" id="radeon-panel-3-static" role="tabpanel">
-<img alt="Figure 4: Six query heads share one KV head; packing them into one tile loads the history once instead of six times." height="1304" loading="lazy" src="/assets/figures/2026-12-13-radeon-attention/figure-4-shared-kv-loads.png" width="2200"/>
+  <img alt="Figure 4: Six query heads share one KV head; packing them into one tile loads the history once instead of six times." height="1304" loading="lazy" src="/assets/figures/2026-12-13-radeon-attention/figure-4-shared-kv-loads.png" width="2200"/>
 </div>
 <figcaption class="media-caption"><strong>Figure 4 &amp; Animation 3:</strong> In prefill, <code>ROCM_ATTN</code> loads each KV head's history once per query head (six times for Qwen3.8-27B); backends that pack the six query heads into one tile load it once and share it. Use the buttons to compare group sizes G = 1, 4 and 6. In the measured kernels, sharing saves 1 to 10% of prefill kernel time with 8,192-token chunks; with 16-token chunks, the kernel without sharing takes 1.37 to 3.14 times as long.</figcaption>
 </figure>
@@ -373,7 +557,6 @@ The <code>ROCM_OCTAVE</code> cells add up all of its prefill attention kernels f
 Both change the prefill time, so the table above shows their combined effect. The next part measures sharing alone.
 
 ### How Much Does Sharing Alone Save?
-{: #sharing-isolated}
 
 To separate the two, we ran an experiment that calls the <code>ROCM_SEGMENTED_ATTN</code> prefill kernel from the image twice with the same tile settings: once with the six query heads <strong>packed</strong> into one tile, and once <strong>unpacked</strong>, with one work group per query head. Only the packing changes, and the two outputs match. We test two KV layouts: one copy of the KV data shared by the six query heads, which fits in the Infinity Cache of R9700 (64 MB) and RX 7900 XTX (96 MB) and is close to the 32 MB of Strix Halo, and six separate copies, which do not fit, so repeated loads go to GPU memory. Times are medians of ten runs, with <code>32,768</code> tokens of history.
 
@@ -392,8 +575,9 @@ With 8,192-token chunks, the chunk size in our runs, sharing saves 1 to 10%. Eac
 
 ---
 
+<span id="compress-the-kv-cache"></span>
+
 ## 4. Compress the KV Cache with Octave: 1.86 to 3.59 Times the KV Tokens in Equal Memory
-{: #compress-the-kv-cache}
 
 Splitting and sharing change how the kernel reads the KV cache. <strong>Octave</strong> changes how many bytes it stores: <code>ROCM_OCTAVE</code> packs keys and values into 3-bit or 4-bit groups <sup class="cite">[<a href="#src-1">1</a>]</sup>. Native Octave kernels are merged for RDNA 3 (<code>gfx1100</code>, <a href="https://github.com/vllm-project/vllm/pull/59774" rel="noopener noreferrer" target="_blank">PR #59774</a>), RDNA 4 (<code>gfx1201</code>, <a href="https://github.com/vllm-project/vllm/pull/67844" rel="noopener noreferrer" target="_blank">PR #67844</a> and <a href="https://github.com/vllm-project/vllm/pull/70859" rel="noopener noreferrer" target="_blank">#70859</a>) and Strix Halo (<code>gfx1151</code>, <a href="https://github.com/vllm-project/vllm/pull/65696" rel="noopener noreferrer" target="_blank">PR #65696</a>, merged after the image used in this post, so Strix Halo is outside this post's Octave results) <sup class="cite">[<a href="#src-9">9</a>]</sup><sup class="cite">[<a href="#src-10">10</a>]</sup><sup class="cite">[<a href="#src-11">11</a>]</sup>.
 
@@ -415,8 +599,9 @@ Fewer bytes per token means more tokens fit in the same KV memory. The capacity 
 
 ---
 
+<span id="backend-rules-at-a-glance"></span>
+
 ## 5. The Six Backends at a Glance
-{: #backend-rules-at-a-glance}
 
 <div class="table-wrap"><table>
 <thead><tr><th>Backend</th><th>Machines in this post</th><th>Share (prefill): query heads per KV load</th><th>Split (decode): splits history?</th><th>Merge</th><th>Compress: KV formats</th><th>How it is selected</th></tr></thead>
@@ -431,11 +616,11 @@ Fewer bytes per token means more tokens fit in the same KV memory. The capacity 
 
 ---
 
+<span id="experiments"></span>
+
 ## 6. Experiments
-{: #experiments}
 
 ### 6.1 Setup
-{: #experiment-setup}
 
 All runs use the same image, the same model revision per machine, and the same server flags within each comparison; only <code>--attention-backend</code> (or, for Octave, the KV cache format) changes. Setup details are in the <a href="#appendix-how-we-measured">Appendix</a>. All numbers are rounded half up to the decimal places shown (for example, 12.446 tok/s becomes 12.4), and ratios and differences in the text are computed from the rounded values.
 
@@ -450,7 +635,6 @@ All runs use the same image, the same model revision per machine, and the same s
 <code>W4A16</code> means 4-bit weights with 16-bit activations.
 
 ### 6.2 Random Prompts on All Three Machines: <code>2K</code> and <code>32K</code> at Concurrency 1, 2, 4 and 8
-{: #random-prompts}
 
 Each case sends random prompts of <code>2,048</code> or <code>32,768</code> tokens and asks for <code>256</code> output tokens, at a fixed concurrency (the number of requests in flight). Each case runs 4 warmup requests and then 32 measured requests, once. TPOT is the time per output token after the first; TTFT is the time to the first token; output throughput is the output tokens of all requests divided by the run time, in tok/s. The table below shows one case, <code>32K</code> at concurrency 1; Figure 5 shows all cases, and the Appendix lists every value.
 
@@ -477,10 +661,10 @@ Each case sends random prompts of <code>2,048</code> or <code>32,768</code> toke
 </div>
 </div>
 <div aria-labelledby="radeon-tab-4-p32k" class="tab-panel active print-always" data-panel="p32k" id="radeon-panel-4-p32k" role="tabpanel">
-<img alt="Figure 5, 32,768-token prompts: TPOT, TTFT and output throughput at concurrency 1, 2, 4 and 8, one row per machine. At concurrency 8 (TPOT, TTFT, output throughput): 2× R9700: ROCM_ATTN 513.3 ms, 47.59 s, 11.45 tok/s; TRITON_ATTN 269.9 ms, 29.25 s, 20.85 tok/s; ROCM_SEGMENTED_ATTN 265.3 ms, 28.29 s, 21.31 tok/s; ROCM_AITER_UNIFIED_ATTN 269.9 ms, 25.00 s, 21.79 tok/s; ROCM_OCTAVE 246.5 ms, 26.19 s, 22.96 tok/s. 2× RX 7900 XTX: ROCM_ATTN 560.1 ms, 72.17 s, 9.34 tok/s; TRITON_ATTN 422.4 ms, 58.13 s, 12.21 tok/s; ROCM_SEGMENTED_ATTN 421.6 ms, 58.07 s, 12.23 tok/s; ROCM_AITER_UNIFIED_ATTN 438.6 ms, 60.30 s, 11.76 tok/s; ROCM_OCTAVE 443.1 ms, 49.26 s, 12.62 tok/s. Strix Halo: ROCM_ATTN 4,624.9 ms, 484.25 s, 1.23 tok/s; TRITON_ATTN 8,932.1 ms, 942.52 s, 0.64 tok/s; ROCM_SEGMENTED_ATTN 3,622.9 ms, 406.96 s, 1.54 tok/s; ROCM_AITER_UNIFIED_ATTN 3,547.8 ms, 384.99 s, 1.59 tok/s; ROCM_RDNA_ATTN 3,482.4 ms, 360.53 s, 1.64 tok/s." height="2676" loading="lazy" src="/assets/figures/2026-12-13-radeon-attention/figure-5-random-prompts-32k.png" width="3000"/>
+  <img alt="Figure 5, 32,768-token prompts: TPOT, TTFT and output throughput at concurrency 1, 2, 4 and 8, one row per machine. At concurrency 8 (TPOT, TTFT, output throughput): 2× R9700: ROCM_ATTN 513.3 ms, 47.59 s, 11.45 tok/s; TRITON_ATTN 269.9 ms, 29.25 s, 20.85 tok/s; ROCM_SEGMENTED_ATTN 265.3 ms, 28.29 s, 21.31 tok/s; ROCM_AITER_UNIFIED_ATTN 269.9 ms, 25.00 s, 21.79 tok/s; ROCM_OCTAVE 246.5 ms, 26.19 s, 22.96 tok/s. 2× RX 7900 XTX: ROCM_ATTN 560.1 ms, 72.17 s, 9.34 tok/s; TRITON_ATTN 422.4 ms, 58.13 s, 12.21 tok/s; ROCM_SEGMENTED_ATTN 421.6 ms, 58.07 s, 12.23 tok/s; ROCM_AITER_UNIFIED_ATTN 438.6 ms, 60.30 s, 11.76 tok/s; ROCM_OCTAVE 443.1 ms, 49.26 s, 12.62 tok/s. Strix Halo: ROCM_ATTN 4,624.9 ms, 484.25 s, 1.23 tok/s; TRITON_ATTN 8,932.1 ms, 942.52 s, 0.64 tok/s; ROCM_SEGMENTED_ATTN 3,622.9 ms, 406.96 s, 1.54 tok/s; ROCM_AITER_UNIFIED_ATTN 3,547.8 ms, 384.99 s, 1.59 tok/s; ROCM_RDNA_ATTN 3,482.4 ms, 360.53 s, 1.64 tok/s." height="2676" loading="lazy" src="/assets/figures/2026-12-13-radeon-attention/figure-5-random-prompts-32k.png" width="3000"/>
 </div>
 <div aria-labelledby="radeon-tab-4-p2k" class="tab-panel print-always" data-panel="p2k" id="radeon-panel-4-p2k" role="tabpanel">
-<img alt="Figure 5, 2,048-token prompts: TPOT, TTFT and output throughput at concurrency 1, 2, 4 and 8, one row per machine. At concurrency 8 (TPOT, TTFT, output throughput): 2× R9700: ROCM_ATTN 53.1 ms, 2.84 s, 124.86 tok/s; TRITON_ATTN 49.7 ms, 2.83 s, 131.83 tok/s; ROCM_SEGMENTED_ATTN 49.3 ms, 2.82 s, 132.80 tok/s; ROCM_AITER_UNIFIED_ATTN 51.2 ms, 2.74 s, 129.57 tok/s; ROCM_OCTAVE 49.9 ms, 2.83 s, 131.60 tok/s. 2× RX 7900 XTX: ROCM_ATTN 45.9 ms, 5.40 s, 119.65 tok/s; TRITON_ATTN 41.5 ms, 5.37 s, 128.39 tok/s; ROCM_SEGMENTED_ATTN 41.6 ms, 5.38 s, 128.05 tok/s; ROCM_AITER_UNIFIED_ATTN 42.6 ms, 5.27 s, 126.99 tok/s; ROCM_OCTAVE 41.9 ms, 5.31 s, 128.11 tok/s. Strix Halo: ROCM_ATTN 181.6 ms, 45.56 s, 22.28 tok/s; TRITON_ATTN 195.1 ms, 49.11 s, 20.71 tok/s; ROCM_SEGMENTED_ATTN 174.9 ms, 43.59 s, 23.22 tok/s; ROCM_AITER_UNIFIED_ATTN 178.5 ms, 44.58 s, 22.72 tok/s; ROCM_RDNA_ATTN 182.0 ms, 45.53 s, 22.27 tok/s." height="2676" loading="lazy" src="/assets/figures/2026-12-13-radeon-attention/figure-5-random-prompts-2k.png" width="3000"/>
+  <img alt="Figure 5, 2,048-token prompts: TPOT, TTFT and output throughput at concurrency 1, 2, 4 and 8, one row per machine. At concurrency 8 (TPOT, TTFT, output throughput): 2× R9700: ROCM_ATTN 53.1 ms, 2.84 s, 124.86 tok/s; TRITON_ATTN 49.7 ms, 2.83 s, 131.83 tok/s; ROCM_SEGMENTED_ATTN 49.3 ms, 2.82 s, 132.80 tok/s; ROCM_AITER_UNIFIED_ATTN 51.2 ms, 2.74 s, 129.57 tok/s; ROCM_OCTAVE 49.9 ms, 2.83 s, 131.60 tok/s. 2× RX 7900 XTX: ROCM_ATTN 45.9 ms, 5.40 s, 119.65 tok/s; TRITON_ATTN 41.5 ms, 5.37 s, 128.39 tok/s; ROCM_SEGMENTED_ATTN 41.6 ms, 5.38 s, 128.05 tok/s; ROCM_AITER_UNIFIED_ATTN 42.6 ms, 5.27 s, 126.99 tok/s; ROCM_OCTAVE 41.9 ms, 5.31 s, 128.11 tok/s. Strix Halo: ROCM_ATTN 181.6 ms, 45.56 s, 22.28 tok/s; TRITON_ATTN 195.1 ms, 49.11 s, 20.71 tok/s; ROCM_SEGMENTED_ATTN 174.9 ms, 43.59 s, 23.22 tok/s; ROCM_AITER_UNIFIED_ATTN 178.5 ms, 44.58 s, 22.72 tok/s; ROCM_RDNA_ATTN 182.0 ms, 45.53 s, 22.27 tok/s." height="2676" loading="lazy" src="/assets/figures/2026-12-13-radeon-attention/figure-5-random-prompts-2k.png" width="3000"/>
 </div>
 <figcaption class="media-caption"><strong>Figure 5:</strong> TPOT, TTFT and output throughput at concurrency 1, 2, 4 and 8. Use the buttons to switch between 32,768-token and 2,048-token prompts. Each row is one machine, and each panel has its own scale. The Appendix lists every value.</figcaption>
 </figure>
@@ -498,7 +682,6 @@ The gap grows with prompt length because each decode step's attention reads the 
 On Strix Halo, at <code>32K</code> prompts and concurrency 1, <code>ROCM_ATTN</code>'s TPOT is 137.1 ms, 1.33 to 1.67 times that of the other backends (82.1 to 103.0 ms). Time to the first token is 182.9 s with <code>ROCM_ATTN</code>, 150.7 to 156.0 s with <code>ROCM_RDNA_ATTN</code>, <code>ROCM_SEGMENTED_ATTN</code> and <code>ROCM_AITER_UNIFIED_ATTN</code>, and 397.9 s with <code>TRITON_ATTN</code>. In this image, <code>TRITON_ATTN</code> has tuned prefill and decode settings for R9700 and RX 7900 XTX only, and runs its default settings on Strix Halo, which gives it the longest TTFT and TPOT among the four backends that split.
 
 #### Where the Time Goes: Kernel Traces
-{: #where-the-time-goes}
 
 Changing the backend changes two things at once: the kernel code (tiles, FP8 handling) and the number of work groups. To separate them, we use one machine and one backend as the worked example: 2× R9700 with <code>ROCM_SEGMENTED_ATTN</code>. We trace one <code>32K</code> request at concurrency 1 with <code>rocprofv3</code> and add a control: <code>ROCM_SEGMENTED_ATTN</code> with splitting disabled (one piece, the same work-group count as <code>ROCM_ATTN</code>). End-to-end TPOT and TTFT come from separate runs without the profiler.
 
@@ -538,7 +721,7 @@ Figure 6 shows this check for decode, next to the TPOT of every backend on each 
 </div>
 </div>
 <div class="static-wrap">
-<img alt="Figure 6: TPOT at 32,768 tokens, concurrency 1. 2× R9700: ROCM_ATTN 108.4 ms, TRITON_ATTN 38.0, ROCM_SEGMENTED_ATTN 38.1, ROCM_AITER_UNIFIED_ATTN 42.4, ROCM_OCTAVE 38.5. 2× RX 7900 XTX: ROCM_ATTN 93.2 ms, TRITON_ATTN 18.6, ROCM_SEGMENTED_ATTN 19.2, ROCM_AITER_UNIFIED_ATTN 19.7, ROCM_OCTAVE 19.4. Strix Halo: ROCM_ATTN 137.1 ms, TRITON_ATTN 103.0, ROCM_SEGMENTED_ATTN 82.9, ROCM_AITER_UNIFIED_ATTN 85.3, ROCM_RDNA_ATTN 82.1. R9700 kernel steps: 4.37, 2.59 and 0.099 ms per layer; waterfall: ROCM_ATTN TPOT 108.4 ms, minus a traced saving of 68.4 ms (16 x 4.27 ms), predicts 40.0 ms; ROCM_SEGMENTED_ATTN measures 38.1 ms, so the trace explains 68.4 of 70.3 ms (97%)." height="2094" loading="lazy" src="/assets/figures/2026-12-13-radeon-attention/figure-6-decode-time.png" width="3000"/>
+  <img alt="Figure 6: TPOT at 32,768 tokens, concurrency 1. 2× R9700: ROCM_ATTN 108.4 ms, TRITON_ATTN 38.0, ROCM_SEGMENTED_ATTN 38.1, ROCM_AITER_UNIFIED_ATTN 42.4, ROCM_OCTAVE 38.5. 2× RX 7900 XTX: ROCM_ATTN 93.2 ms, TRITON_ATTN 18.6, ROCM_SEGMENTED_ATTN 19.2, ROCM_AITER_UNIFIED_ATTN 19.7, ROCM_OCTAVE 19.4. Strix Halo: ROCM_ATTN 137.1 ms, TRITON_ATTN 103.0, ROCM_SEGMENTED_ATTN 82.9, ROCM_AITER_UNIFIED_ATTN 85.3, ROCM_RDNA_ATTN 82.1. R9700 kernel steps: 4.37, 2.59 and 0.099 ms per layer; waterfall: ROCM_ATTN TPOT 108.4 ms, minus a traced saving of 68.4 ms (16 x 4.27 ms), predicts 40.0 ms; ROCM_SEGMENTED_ATTN measures 38.1 ms, so the trace explains 68.4 of 70.3 ms (97%)." height="2094" loading="lazy" src="/assets/figures/2026-12-13-radeon-attention/figure-6-decode-time.png" width="3000"/>
 </div>
 <figcaption class="media-caption"><strong>Figure 6:</strong> Left: time per output token at <code>32K</code>, concurrency 1, for each backend on each machine. Right: on 2× R9700, the decode attention kernel time of one full-attention layer in three steps (unsplit <code>ROCM_ATTN</code>, unsplit <code>ROCM_SEGMENTED_ATTN</code>, split <code>ROCM_SEGMENTED_ATTN</code>), and a waterfall from the <code>ROCM_ATTN</code> TPOT (108.4 ms): removing the traced saving of 16 layers × 4.27 ms (68.4 ms) predicts 40.0 ms, and <code>ROCM_SEGMENTED_ATTN</code> measures 38.1 ms. The trace explains 68.4 of the 70.3 ms gap (97%).</figcaption>
 </figure>
@@ -552,7 +735,7 @@ Figure 7 shows how much of TPOT and TTFT is attention for each of the five backe
 </div>
 </div>
 <div class="static-wrap">
-<img alt="Figure 7: Attention kernel time inside TPOT and TTFT on 2× R9700 at 32,768 tokens, concurrency 1. 2× R9700 decode: ROCM_ATTN 70.0 of 108.4 ms (65%), TRITON_ATTN 1.1 of 38.0 (3%), ROCM_SEGMENTED_ATTN 1.6 of 38.1 (4%), ROCM_AITER_UNIFIED_ATTN 4.8 of 42.4 (11%), ROCM_OCTAVE 1.4 of 38.5 (4%); prefill: 6.04 of 14.54 s (42%), 2.18 of 10.78 (20%), 1.83 of 10.41 (18%), 1.14 of 9.74 (12%), 1.02 of 9.64 (11%)." height="984" loading="lazy" src="/assets/figures/2026-12-13-radeon-attention/figure-7-attention-time.png" width="3000"/>
+  <img alt="Figure 7: Attention kernel time inside TPOT and TTFT on 2× R9700 at 32,768 tokens, concurrency 1. 2× R9700 decode: ROCM_ATTN 70.0 of 108.4 ms (65%), TRITON_ATTN 1.1 of 38.0 (3%), ROCM_SEGMENTED_ATTN 1.6 of 38.1 (4%), ROCM_AITER_UNIFIED_ATTN 4.8 of 42.4 (11%), ROCM_OCTAVE 1.4 of 38.5 (4%); prefill: 6.04 of 14.54 s (42%), 2.18 of 10.78 (20%), 1.83 of 10.41 (18%), 1.14 of 9.74 (12%), 1.02 of 9.64 (11%)." height="984" loading="lazy" src="/assets/figures/2026-12-13-radeon-attention/figure-7-attention-time.png" width="3000"/>
 </div>
 <figcaption class="media-caption"><strong>Figure 7:</strong> How much of TPOT and TTFT is attention on 2× R9700, at <code>32K</code>, concurrency 1. Each bar is the measured TPOT (left) or TTFT (right); the colored part is the attention kernel time of the 16 full-attention layers, and the gray part is everything else. On 2× R9700, attention is 65% of TPOT with <code>ROCM_ATTN</code> and 3 to 11% with the backends that split. In prefill, it is 11 to 42% of TTFT.</figcaption>
 </figure>
@@ -574,12 +757,10 @@ Once the history is split, attention is a small part of each decode step. The sa
 After splitting, dense matrix multiplies take 66% of GPU busy time and full attention takes 5%. Removing attention entirely would lower GPU busy time per step by 1.6 ms.
 
 ### 6.3 Case Study on 2× R9700: Multi-Turn Conversations and Agent Replay
-{: #case-study-r9700}
 
 The two experiments below run on 2× R9700 with the five backends of that machine. They use two other request patterns: conversations whose history grows each turn, and a recorded agent workload.
 
 #### Multi-Turn Conversations (GuideLLM)
-{: #multi-turn-guidellm}
 
 Each conversation has eight turns. Every turn adds <code>2,048</code> new prompt tokens and generates <code>512</code> output tokens, so the history grows each turn. We run one conversation at a time (concurrency 1) and eight at a time (concurrency 8). The table gives output tokens per second over the whole run and the mean TPOT. Here TPOT follows GuideLLM: the whole turn time, including TTFT, divided by the 512 output tokens. This differs from the TPOT of the random-prompt runs, which starts after the first token. Each conversation sends its next turn as soon as the last one ends, so one or eight turns are always running, and output tokens per second is within 0.2% of concurrency × 1000 / TPOT on every row.
 
@@ -597,7 +778,6 @@ Each conversation has eight turns. Every turn adds <code>2,048</code> new prompt
 At concurrency 1, <code>ROCM_ATTN</code> produces 16.8 tok/s, and the four backends that split the history produce 24.4 to 25.2 tok/s. At concurrency 8, <code>ROCM_ATTN</code> produces 98.1 tok/s, and the four splitting backends produce 123.8 to 133.6 tok/s.
 
 #### Agent Replay
-{: #agent-replay}
 
 We replay the same recorded agent workload against each of the five backends on R9700 with <code>agentperf-local</code> 0.3.4. It has 168 turns from eight tasks: three coding tasks from Django and Sphinx issues, and five others, such as meeting notes and Kubernetes debugging. Turns run one at a time. Prompts average 14,878 tokens, and each turn generates exactly the recorded number of output tokens (30,883 in total). Tool calls are not executed. Prefix caching is on, and each run uses its own cache namespace, so no run reuses another run's cached prompts.
 
@@ -614,7 +794,6 @@ We replay the same recorded agent workload against each of the five backends on 
 <code>ROCM_ATTN</code> takes 48.2 minutes, 2.1 to 2.2 times as long as the four other backends (21.7 to 23.1 minutes). Median TTFT ranges from 484 ms with <code>ROCM_AITER_UNIFIED_ATTN</code> to 781 ms with <code>ROCM_OCTAVE</code>.
 
 ### 6.4 Octave Capacity at Equal KV Memory
-{: #octave-capacity}
 
 On each machine we give <code>octave_k3v4</code> and the reference format (FP8 on R9700, 16-bit on RX 7900 XTX) the same KV memory budget. We fix the budget with <code>--kv-cache-memory-bytes 8589934592</code> (8 GiB per GPU) and run the <code>32K</code> concurrency-1 case, with <code>ROCM_SEGMENTED_ATTN</code> for the reference format and <code>ROCM_OCTAVE</code> for <code>octave_k3v4</code>.
 
@@ -634,8 +813,9 @@ The token counts and request counts come from the vLLM startup log. In the same 
 
 ---
 
+<span id="summary-and-flags"></span>
+
 ## 7. Summary and How to Run It
-{: #summary-and-flags}
 
 <ul>
 <li><strong>Split:</strong> at <code>32K</code> and concurrency 1, splitting the history takes the same <code>ROCM_SEGMENTED_ATTN</code> kernel from 2.59 to 0.099 ms per layer on R9700 (26 times as fast) and from 3.45 to 0.145 ms on RX 7900 XTX (24 times). TPOT with the backends that split is 38.0 to 42.4 ms against 108.4 ms with <code>ROCM_ATTN</code> on R9700, 18.6 to 19.7 against 93.2 ms on RX 7900 XTX, and 82.1 to 103.0 against 137.1 ms on Strix Halo. On R9700, the traced attention time accounts for 68.4 of the 70.3 ms gap.</li>
@@ -646,7 +826,6 @@ The token counts and request counts come from the vLLM startup log. In the same 
 Among the backends that split, TPOT at <code>32K</code> and concurrency 1 spans 4.4 ms on R9700, 1.1 ms on RX 7900 XTX and 20.9 ms on Strix Halo, and on each machine the backend with the lowest TPOT changes with prompt length and concurrency. Before a deployment, measure the candidate backends with your own prompt lengths, concurrency and hardware.
 
 ### Copy-Paste <code>vllm serve</code> Commands
-{: #vllm-serve-recipes}
 
 ```bash
 # Image: vllm/vllm-openai-rocm@sha256:46ec9cdee83e7dc01e7557d38f3e1923e149c93bd968446f8d3abf0c1de002c1
@@ -721,8 +900,9 @@ vllm bench serve --model dbirks/Qwen3.8-27B-W4A16-AutoRound --dataset-name rando
   --num-warmups 4 --num-prompts 32 --max-concurrency 1
 ```
 
-### Acknowledgements
-{: #acknowledgements}
+---
+
+## Acknowledgements
 
 - **Special thanks:** [Jun Kang Chow](https://github.com/junkang1991), [Pin Siang Tan](https://github.com/tanpinsiang), [Ye Hur Cheung](https://github.com/vllmellm), [Geramy Loveless](https://github.com/Geramy), Mei Ling Leung, [Hongxia Yang](https://github.com/hongxiayang), [Chuan (Richard) Li](https://github.com/ChuanLi1101), and [Peng Sun](https://github.com/sunway513).
 - **GPU hardware:** Thanks to [Nextify](https://www.nextifynow.com/) for providing the AMD Radeon AI PRO R9700 GPU server.
@@ -736,7 +916,9 @@ vllm bench serve --model dbirks/Qwen3.8-27B-W4A16-AutoRound --dataset-name rando
 ---
 
 ## Appendix: How We Measured
-{: #appendix-how-we-measured}
+
+<details class="radeon-fold" markdown="1">
+<summary>Show machines, setup and full results</summary>
 
 <div class="table-wrap"><table>
 <thead><tr><th>Machine</th><th>GPU &amp; memory</th><th>Host CPU / RAM</th><th>OS &amp; kernel</th></tr></thead>
@@ -813,10 +995,14 @@ vllm bench serve --model dbirks/Qwen3.8-27B-W4A16-AutoRound --dataset-name rando
 </tbody></table></div>
 </details>
 
+</details>
+
 ---
 
 ## Sources
-{: #sources}
+
+<details class="radeon-fold" markdown="1">
+<summary>Show all 13 sources</summary>
 
 <ol>
 <li id="src-1"><strong>ROCm Blog (2026-12-04):</strong> <a href="https://rocm.blogs.amd.com/software-tools-optimization/octave-kv/README.html" rel="noopener noreferrer" target="_blank"><em>Octave KV: A Native 3-bit KV Cache for AMD GPUs in vLLM</em></a>.</li>
@@ -833,6 +1019,8 @@ vllm bench serve --model dbirks/Qwen3.8-27B-W4A16-AutoRound --dataset-name rando
 <li id="src-12"><strong>Hardware and setup measurements (<code>vllm 0.35.0rc1.dev208+g9bf392079</code>, <code>sha256:bb3c4f05…</code>, 2026-12-06/07):</strong> memory bandwidth probes on all three machines, segmented autotune startup timing, the <code>rocprofv3 --pmc</code> counter check, and the R9700 slow-boot analysis. Different image from the main results; used here only for methods, hardware bandwidth and setup choices.</li>
 <li id="src-13"><strong>AMD HIP documentation:</strong> <a href="https://rocm.docs.amd.com/projects/HIP/en/develop/how-to/hip_rtc.html#cu-mode-vs-wgp-mode" rel="noopener noreferrer" target="_blank"><em>CU mode vs WGP mode</em></a>. On RDNA GPUs, a work group runs on one CU (CU mode) or on a pair of CUs (WGP mode).</li>
 </ol>
+
+</details>
 
 <p class="table-note"><em>AMD, the AMD Arrow logo, Radeon, RDNA, Ryzen, ROCm, Infinity Cache, and combinations thereof are trademarks of Advanced Micro Devices, Inc. Other product names used in this publication are for identification purposes only and may be trademarks of their respective companies.</em></p>
 
