@@ -83,7 +83,7 @@ $$
 v_{l,i} = \frac{\tilde{w}_{l,i}}{\|\tilde{w}_{l,i}\|_2}
 $$
 
-Centering removes any shared logit offset (which leaves `Top-k` and `Softmax` unchanged) so that mutually exclusive experts point in opposite directions rather than clustering around a common mean.
+Centering removes any shared logit offset (which leaves `Top-k` unchanged) so that mutually exclusive experts point in opposite directions rather than clustering around a common mean.
 
 **How do we replace missing input tokens $X$?** Comparing experts with raw single-layer dot products $V_l V_l^\top = V_l I_H V_l^\top$ weights all $H$ hidden dimensions equally. This is noisy because Transformer hidden states spend most of their $H$ dimensions on non-routing features ([Elhage et al., 2021](https://transformer-circuits.pub/2021/framework/index.html); [Chi et al., NeurIPS 2022](https://arxiv.org/abs/2204.09179)). Yet every MoE layer reads from the **same residual stream**, so the semantic directions that drive routing recur across layers, while layer-local noise averages out when pooled across layers. Computing the layer-averaged router covariance from the checkpoint's `gate.weight` tensors alone,
 
