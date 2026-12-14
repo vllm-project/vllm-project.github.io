@@ -220,15 +220,15 @@ We benchmarked disaggregated prefill and pure decode on eight dedicated NVIDIA B
 | **PR #1 + PR #2 (`#73053 + #73582`)** | **38.480 s** | **40.095 s** | **40.444 s** | **39.673 s** | **`+5.04%`** |
 | *0-Imbalance Oracle* | *38.180 s* | *39.130 s* | *39.782 s* | *39.031 s* | *`+6.77%`* |
 
-**DeepSeek-V4.1-Flash (`DP=8`):**
+**DeepSeek-V4.1-Flash (`DP=8`, single-API setup):**
 
 | Configuration | C1 | C2 | C3 | 3-Suite Mean | Throughput vs Static |
 | :--- | ---: | ---: | ---: | ---: | ---: |
 | Static EP | 28.768 s | 29.237 s | 33.701 s | 30.568 s | `0.00%` |
 | **PR #1 (`#73053`)** | 28.158 s | 29.046 s | 33.318 s | 30.174 s | **`+1.31%`** |
-| PR #1 + `DefaultEPLB` (`W=256, S=256`)* | 27.655 s | 30.603 s | 32.384 s | 30.214 s | `+1.44%` |
 | **PR #1 + PR #2 (`#73053 + #73582`, `W=256, S=128`)** | **27.466 s** | **29.118 s** | **32.505 s** | **29.696 s** | **`+2.94%`** |
-| *0-Imbalance Oracle*\* | *26.882 s* | *29.339 s* | *30.756 s* | *28.992 s* | *`+5.72%`* |
+
+*In the earlier 8-API DP run, Static EP averaged `30.650 s` across C1–C3 (`29.375 s`, `30.376 s`, and `32.199 s`, respectively). Relative to that baseline, PR #1 + `DefaultEPLB` (`W=256, S=256`) averaged `30.214 s` (`+1.44%` throughput) and the `0-Imbalance Oracle` averaged `28.992 s` (`+5.72%` throughput).*
 
 ---
 
