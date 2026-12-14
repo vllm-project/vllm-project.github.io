@@ -154,7 +154,7 @@ Test configuration: Qwen-Image, eager BF16, TP=1, sequential CFG=4, a four-image
 | Mixed sizes, as above | 2635.0 → 2483.4 ms | **−5.8%** |
 | Four 768² images | 1607.2 → 1608.9 ms | **+0.1%** |
 
-For equal image lengths, the shared attention fallback keeps batch rows directly and caches the text mask. This removes repeated per-document repacking: same-size MixFusion step time falls from **2050.5 to 1608.9 ms** (**−21.5%**) versus the earlier implementation. Across both layouts, the fix preserves the final latent tensor payloads, per-step error records and PNGs for all eight images after 20 denoising steps. The [Ascend data package](https://raw.githubusercontent.com/vllm-project/vllm-project.github.io/1420c789b31982f36c34e8d9e167741d57c4b1c8/assets/figures/mixfusion/ascend-measurements.zip) and [scripts, source hashes and paired images](https://github.com/Bounty-hunter/vllm-project.github.io/tree/92356282e628b7b56fb4371019c9325610d04e0e/experiments/2026-12-10-ascend-fix) record these results.
+For equal image lengths, the shared attention fallback keeps batch rows directly and caches the text mask. This removes repeated per-document repacking: same-size MixFusion step time falls from **2050.5 to 1608.9 ms** (**−21.5%**) versus the earlier implementation. Across both layouts, the fix preserves the final latent tensor payloads, per-step error records and PNGs for all eight images after 20 denoising steps.
 
 ### Why mixed batches run faster
 
