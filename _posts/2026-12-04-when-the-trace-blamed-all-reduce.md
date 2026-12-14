@@ -5,8 +5,8 @@ date: '2026-12-04'
 author: AMD Team
 summary: "A trace blamed all-reduce in tensor-parallel vLLM. A transfer bound showed that the bytes could not explain the delay. The real causes were graph capture and the MoE GEMM."
 description: "A trace blamed all-reduce in tensor-parallel vLLM. A transfer bound showed that the bytes could not explain the delay. The real causes were graph capture and the MoE GEMM."
-image: /assets/figures/2026-12-04-when-the-trace-blamed-all-reduce/hero.png
-social_image: /assets/figures/2026-12-04-when-the-trace-blamed-all-reduce/hero.png
+image: /assets/figures/2026-12-04-when-the-trace-blamed-all-reduce/hero.png?v=20261214-4
+social_image: /assets/figures/2026-12-04-when-the-trace-blamed-all-reduce/hero.png?v=20261214-4
 math: true
 tags:
   - performance
@@ -15,7 +15,7 @@ tags:
   - moe
 ---
 
-<p align="center"><img src="/assets/figures/2026-12-04-when-the-trace-blamed-all-reduce/hero.png" alt="When the Trace Blamed All-Reduce: about 30x more delay in the trace than the bytes on the wire can explain" width="100%"></p>
+<p align="center"><img src="/assets/figures/2026-12-04-when-the-trace-blamed-all-reduce/hero.png?v=20261214-4" alt="AMD Instinct MI355X. When the Trace Blamed All-Reduce: using roofline analysis to uncover the real bottleneck in vLLM. Up to 63% higher decode-heavy throughput and up to 48% higher prefill-heavy throughput, compared with the published MI355X vLLM baseline." width="100%"></p>
 
 ## TL;DR
 
