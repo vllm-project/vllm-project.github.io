@@ -19,7 +19,7 @@ tags:
 - **Load-time dispersion** ([PR #73053](https://github.com/vllm-project/vllm/pull/73053)): spreads co-activated experts across ranks based on checkpoint weights alone, with no warmup data and zero serving overhead.
 - **Online covariance-aware swapping** ([PR #73582](https://github.com/vllm-project/vllm/pull/73582)): dynamically rebalances co-activated experts as incoming traffic shifts, using asynchronous migration with no extra HBM.
 
-On 8 NVIDIA B200 GPUs, combining both techniques improves disaggregated prefill throughput over Static EP by **5.04%** on Inkling-FP8 and **2.94%** on DeepSeek-V4.1-Flash across the three workloads, and improves high-concurrency pure-decode throughput (`B=512`/`768`, Native MTP `K=3`) by **1.07%** on Inkling-FP8 and **2.29%** on DeepSeek-V4.1-Flash.
+On 8 NVIDIA B200 GPUs, combining both techniques improves disaggregated prefill throughput over Static EP by **5.04%** on Inkling-FP8 and **3.29%** on DeepSeek-V4.1-Flash across the three workloads, and improves high-concurrency pure-decode throughput (`B=512`/`768`, Native MTP `K=3`) by **1.07%** on Inkling-FP8 and **2.29%** on DeepSeek-V4.1-Flash.
 
 ## Motivation
 
@@ -220,15 +220,15 @@ We benchmarked disaggregated prefill and pure decode on eight dedicated NVIDIA B
 | **PR #1 + PR #2 (`#73053 + #73582`)** | **38.480 s** | **40.095 s** | **40.444 s** | **39.673 s** | **`+5.04%`** |
 | *0-Imbalance Oracle* | *38.180 s* | *39.130 s* | *39.782 s* | *39.031 s* | *`+6.77%`* |
 
-**DeepSeek-V4.1-Flash (`DP=8`, single-API setup):**
+**DeepSeek-V4.1-Flash (`DP=8`):**
 
 | Configuration | C1 | C2 | C3 | 3-Suite Mean | Throughput vs Static |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| Static EP | 28.768 s | 29.237 s | 33.701 s | 30.568 s | `0.00%` |
-| **PR #1 (`#73053`)** | 28.158 s | 29.046 s | 33.318 s | 30.174 s | **`+1.31%`** |
-| **PR #1 + PR #2 (`#73053 + #73582`, `W=256, S=128`)** | **27.466 s** | **29.118 s** | **32.505 s** | **29.696 s** | **`+2.94%`** |
-
-*In the earlier 8-API DP run, Static EP averaged `30.650 s` across C1–C3 (`29.375 s`, `30.376 s`, and `32.199 s`, respectively). Relative to that baseline, PR #1 + `DefaultEPLB` (`W=256, S=256`) averaged `30.214 s` (`+1.44%` throughput) and the `0-Imbalance Oracle` averaged `28.992 s` (`+5.72%` throughput).*
+| Static EP | 29.375 s | 30.376 s | 32.199 s | 30.650 s | `0.00%` |
+| **ReLU PR #1 (`#73053`)** | 28.624 s | 30.150 s | 31.941 s | 30.238 s | **`+1.36%`** |
+| `DefaultEPLB` | 27.655 s | 30.603 s | 32.384 s | 30.214 s | `+1.44%` |
+| **ReLU PR #1 + PR #2 (`#73053 + #73582`, `c2`)** | **27.486 s** | **29.928 s** | **31.611 s** | **29.675 s** | **`+3.29%`** |
+| *0-Imbalance Oracle* | *26.882 s* | *29.339 s* | *30.756 s* | *28.992 s* | *`+5.72%`* |
 
 ---
 
