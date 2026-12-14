@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="456" viewBox="0 0 1100 456" role="img" aria-label="High-concurrency P to D handoff optimizations: per-group prefix skipping and opt-in deferred receive-block allocation">
+<svg xmlns="http://www.w3.org/2000/svg" class="chart" width="1100" height="456" viewBox="0 0 1100 456" style="display: block; width: 100%; height: auto;" role="img" aria-label="High-concurrency P to D handoff optimizations: per-group prefix skipping and opt-in deferred receive-block allocation">
   <defs>
     <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#475569"/>
