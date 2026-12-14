@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Serving DeepSeek-V4.1-Flash on Atlas 950 SuperPoD with vLLM Ascend</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink:#192128;
+  --muted:#4e5a64;
+  --link:#815318;
+  --edge:#e4dfd7;
+  --paper:#fff;
+  --wash:#faf8f4;
+  --amber:#c9801e;
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.7 "Segoe UI",system-ui,sans-serif; }
+:focus-visible { outline:3px solid #ad6b19; outline-offset:4px; }
+p { margin:.82rem 0; }
+.ic-wrap { position:relative; padding:.75rem .75rem .45rem; background:#fff; border-radius:.4rem; user-select:none; }
+.ic-head { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:.5rem 1rem; margin:0 0 .55rem; padding:0 .2rem; }
+.ic-title { margin:0; font-size:1.12rem; font-weight:720; color:#132337; letter-spacing:-.015em; line-height:1.25; }
+.ic-sub { margin:.18rem 0 0; font-size:.82rem; color:#526478; line-height:1.4; }
+.ic-controls { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; }
+.ic-btn { appearance:none; border:1px solid var(--edge); background:var(--wash); color:var(--ink); border-radius:999px; padding:.24rem .62rem; font:600 .78rem/1.3 inherit; cursor:pointer; display:inline-flex; align-items:center; gap:.38rem; transition:background .15s, border-color .15s, opacity .15s; }
+.ic-btn:hover { background:#f3ece1; border-color:#cfc5b7; }
+.ic-btn[aria-pressed="false"] { opacity:.42; background:#f8f7f5; }
+.ic-btn.ic-mode[aria-pressed="true"] { background:#132337; color:#fff; border-color:#132337; }
+.ic-btn.ic-mode[aria-pressed="false"] { opacity:1; }
+.ic-swatch { width:14px; height:4px; border-radius:2px; display:inline-block; flex-shrink:0; }
+.ic-swatch.dashed { background:repeating-linear-gradient(90deg,currentColor 0 5px,transparent 5px 8px); height:3px; }
+.ic-swatch.sq { width:10px; height:10px; border-radius:2.5px; }
+.ic-svg-box { position:relative; width:100%; }
+.ic-svg-box svg { width:100%; height:auto; display:block; overflow:visible; }
+.ic-tip { position:absolute; pointer-events:none; z-index:20; min-width:175px; max-width:270px; padding:.58rem .72rem; border-radius:.45rem; background:rgba(19,35,55,.95); color:#f8fafc; font-size:.79rem; line-height:1.48; box-shadow:0 10px 26px rgba(15,23,42,.22); opacity:0; transform:translateY(4px); transition:opacity .12s ease, transform .12s ease; }
+.ic-tip.show { opacity:1; transform:translateY(0); }
+.ic-tip-h { font-weight:700; font-size:.82rem; margin:0 0 .32rem; padding-bottom:.25rem; border-bottom:1px solid rgba(255,255,255,.15); display:flex; justify-content:space-between; gap:.6rem; }
+.ic-tip-row { display:flex; justify-content:space-between; align-items:center; gap:.75rem; margin:.12rem 0; font-variant-numeric:tabular-nums; }
+.ic-tip-k { color:#cbd5e1; display:inline-flex; align-items:center; gap:.35rem; }
+.ic-tip-v { font-weight:650; color:#fff; white-space:nowrap; }
+.ic-tip-dot { width:8px; height:8px; border-radius:50%; display:inline-block; flex-shrink:0; }
+.ic-tip-delta { margin-top:.32rem; padding-top:.26rem; border-top:1px solid rgba(255,255,255,.14); font-size:.75rem; color:#fcd34d; font-variant-numeric:tabular-nums; }
+.ic-hint { font-size:.75rem; color:#7b8794; margin:.35rem .2rem 0; }
+.ic-pt { cursor:pointer; transition:r .12s ease, opacity .15s ease; }
+.ic-bar-seg { cursor:pointer; transition:opacity .15s ease; }
+@media print {
+  .ic-tip, .ic-hint { display:none !important; }
+}
+.ic-tip:not(.show) { display:none; }
+.ic-tip.show { max-width:min(270px, 100%); }
+</style>
+</head>
+<body>
+<div class="ic-wrap"></div>
+<script>
+(() => {
+  const figure = new URLSearchParams(location.search).get('figure');
+  const chart = document.querySelector('.ic-wrap');
+  chart.id = ({ 1: 'chart-decode', 2: 'chart-wide-ep', 9: 'chart-megamoe' })[figure] || 'chart-decode';
+
+  if (window.parent !== window) {
+    new ResizeObserver(() => {
+      const height = Math.ceil(chart.getBoundingClientRect().height);
+      window.parent.postMessage({ type: 'vllm-embed-resize', height }, '*');
+    }).observe(chart);
+  }
+})();
+</script>
+<script>
+(() => {
+  const LANG = document.documentElement.lang.startsWith('zh') ? 'zh' : 'en';
+  const T = LANG === 'zh' ? {
+    c1Title: '64 NPU 下 DeepSeek-V4.1-Flash Decode 性能对比',
+    c1Sub: 'vLLM-Ascend 基准测试  |  DEP64  |  128K 输入 / 1K 输出',
+    c1Y: 'Decode 输出吞吐 (tok/s/NPU)',
+    c1X: '单用户生成速度 (tok/s/user)',
+    c1Hint: '提示：悬停数据点查看详情与对比增益，点击图例可切换曲线显示。',
+    sW4A4: 'vLLM-Ascend (W4A4)',
+    sDI: 'DeepInfer (官方数据)',
+    perUser: '单用户速度',
+    perNpu: '单卡输出吞吐',
+    vsDI: '对比 DeepInfer',
+    c2Title: 'vLLM-Ascend Wide-EP Decode 扩展性',
+    c2Sub: '单 NPU 32 并发  |  131,072 输入长度  |  每 NPU 1 个冗余目标专家',
+    c2Yms: '平均 Decode 单步耗时 (ms)',
+    c2Ypct: '各阶段耗时占比 (%)',
+    c2ModeMs: '耗时 (ms)',
+    c2ModePct: '占比 (%)',
+    c2Hint: '提示：悬停柱子查看完整拆解，点击图例高亮单个阶段，支持切换 ms / 占比视图。',
+    expertsSuffix: ' 个专家/NPU',
+    totalConc: '总并发',
+    engram: 'Engram',
+    throughput: '输出吞吐',
+    meanStep: '平均单步',
+    stOtherTarget: '目标模型其他部分',
+    stMegaMoE: '目标模型 MegaMoE',
+    stDSpark: 'DSpark 计算图',
+    stOther: '其他 / 调度',
+    stFree: 'D0 空闲',
+    c9Title: 'MegaMoE 加速比随单 Rank Batch 增大持续提升',
+    c9Sub: 'EP64  |  同输入规模算子基准测试  |  W4A4 相对 W4A8',
+    c9Y: '相对算子性能',
+    c9X: '单 Rank Batch Size（log₂ 刻度）',
+    c9Base: 'W4A8 基线',
+    c9Hint: '提示：悬停数据点查看精确加速比与相对 W4A8 的性能提升幅度。',
+    c9Speedup: '相对 W4A8 加速比',
+    c9Gain: '性能提升',
+    batchRank: '单 Rank Batch',
+  } : {
+    c1Title: 'DeepSeek-V4.1-Flash decode on 64 NPUs',
+    c1Sub: 'vLLM-Ascend benchmark  |  DEP64  |  128K input / 1K output',
+    c1Y: 'Decode output throughput (tok/s/NPU)',
+    c1X: 'Per-user decode speed (tok/s/user)',
+    c1Hint: 'Tip: Hover markers to inspect exact metrics and deltas; click legend items to toggle series.',
+    sW4A4: 'vLLM-Ascend (W4A4)',
+    sDI: 'DeepInfer (official)',
+    perUser: 'Per-user speed',
+    perNpu: 'Output throughput',
+    vsDI: 'vs DeepInfer',
+    c2Title: 'Decode scaling with vLLM-Ascend',
+    c2Sub: '32 requests per NPU  |  131,072-token context  |  One redundant target expert per NPU',
+    c2Yms: 'Mean decode step (ms)',
+    c2Ypct: 'Stage share (%)',
+    c2ModeMs: 'Time (ms)',
+    c2ModePct: 'Share (%)',
+    c2Hint: 'Tip: Hover bars for full stage breakdown; click legend items to spotlight a stage or switch ms / %.',
+    expertsSuffix: ' experts / NPU',
+    totalConc: 'Concurrency',
+    engram: 'Engram',
+    throughput: 'Throughput',
+    meanStep: 'Mean step',
+    stOtherTarget: 'Other target work',
+    stMegaMoE: 'Target MegaMoE',
+    stDSpark: 'DSpark graph',
+    stOther: 'Other / scheduling',
+    stFree: 'D0 free',
+    c9Title: 'MegaMoE gains increase with the per-rank batch',
+    c9Sub: 'EP64  |  Equal-input kernel benchmark  |  W4A4 relative to W4A8',
+    c9Y: 'Relative kernel speed',
+    c9X: 'Batch size per rank (log₂ scale)',
+    c9Base: 'W4A8 baseline',
+    c9Hint: 'Tip: Hover markers to inspect exact speedup and percentage gain over W4A8.',
+    c9Speedup: 'Speedup vs W4A8',
+    c9Gain: 'Gain over W4A8',
+    batchRank: 'Batch per rank',
+  };
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs = {}, text) => {
+    const n = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+    if (text !== undefined) n.textContent = text;
+    return n;
+  };
+  const fmt = (n, d = 2) => Number(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const fmtInt = (n) => Number(n).toLocaleString('en-US');
+
+  function placeTip(tip, box, clientX, clientY) {
+    const r = box.getBoundingClientRect();
+    const x = clientX - r.left;
+    const y = clientY - r.top;
+    tip.classList.add('show');
+    const tw = tip.offsetWidth || 210;
+    const th = tip.offsetHeight || 110;
+    let left = x + 14;
+    if (left + tw > r.width - 6) left = Math.max(6, x - tw - 14);
+    let top = y - th - 12;
+    if (top < 6) top = Math.min(r.height - th - 6, y + 16);
+    tip.style.left = left + 'px';
+    tip.style.top = top + 'px';
+  }
+
+  // =========================================================================
+  // Chart 1: Decode Pareto (vLLM-Ascend W4A4 vs DeepInfer)
+  // =========================================================================
+  const c1Host = document.getElementById('chart-decode');
+  if (c1Host) {
+    const batches = [8, 16, 32, 64, 128, 256];
+    const series = [
+      {
+        id: 'w4a4', name: T.sW4A4, color: '#cf7d17', dashed: false, shape: 'circle',
+        pts: [
+          { bs: 8, x: 319.88, y: 2559.02 },
+          { bs: 16, x: 276.31, y: 4420.92 },
+          { bs: 32, x: 206.40, y: 6604.65 },
+          { bs: 64, x: 132.96, y: 8509.57 },
+          { bs: 128, x: 77.84, y: 9964.15 },
+          { bs: 256, x: 43.21, y: 11062.70 },
+        ],
+      },
+      {
+        id: 'di', name: T.sDI, color: '#2772c5', dashed: false, shape: 'circle',
+        pts: [
+          { bs: 8, x: 332, y: 2660 },
+          { bs: 16, x: 295, y: 4730 },
+          { bs: 32, x: 213, y: 6810 },
+          { bs: 64, x: 131, y: 8390 },
+          { bs: 128, x: 71.3, y: 9130 },
+          { bs: 256, x: 38.8, y: 9940 },
+        ],
+      },
+    ];
+    const byBs = Object.fromEntries(batches.map((b, i) => [b, { w4a4: series[0].pts[i], di: series[1].pts[i] }]));
+    const visible = { w4a4: true, di: true };
+
+    c1Host.innerHTML = `
+      <div class="ic-head">
+        <div><p class="ic-title">${T.c1Title}</p><p class="ic-sub">${T.c1Sub}</p></div>
+        <div class="ic-controls" role="group" aria-label="Series toggles">
+          ${series.map(s => `<button type="button" class="ic-btn" data-sid="${s.id}" aria-pressed="true"><span class="ic-swatch ${s.dashed ? 'dashed' : ''}" style="${s.dashed ? 'color:' + s.color : 'background:' + s.color}"></span>${s.name}</button>`).join('')}
+        </div>
+      </div>
+      <div class="ic-svg-box"><div class="ic-tip" role="status" aria-live="polite"></div></div>
+      <p class="ic-hint">${T.c1Hint}</p>
+    `;
+
+    const svgBox = c1Host.querySelector('.ic-svg-box');
+    const tip = c1Host.querySelector('.ic-tip');
+    const W = 820, H = 435;
+    const M = { top: 34, right: 26, bottom: 54, left: 74 };
+    const pw = W - M.left - M.right, ph = H - M.top - M.bottom;
+    const sx = (v) => M.left + (v / 360) * pw;
+    const sy = (v) => M.top + ph - (v / 12000) * ph;
+
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': T.c1Title });
+    svgBox.insertBefore(svg, tip);
+
+    // Y grid & labels
+    svg.appendChild(el('text', { x: M.left, y: 18, fill: '#132337', 'font-size': 13.5, 'font-weight': 700 }, T.c1Y));
+    for (let yv = 0; yv <= 12000; yv += 2000) {
+      const y = sy(yv);
+      svg.appendChild(el('line', { x1: M.left, x2: W - M.right, y1: y, y2: y, stroke: yv === 0 ? '#94a3b8' : '#e5e7eb', 'stroke-width': yv === 0 ? 1.2 : 1 }));
+      svg.appendChild(el('text', { x: M.left - 10, y: y + 4, 'text-anchor': 'end', fill: '#526478', 'font-size': 12 }, fmtInt(yv)));
+    }
+    // X ticks & label
+    for (let xv = 0; xv <= 350; xv += 50) {
+      const x = sx(xv);
+      svg.appendChild(el('line', { x1: x, x2: x, y1: sy(0), y2: sy(0) + 5, stroke: '#94a3b8', 'stroke-width': 1 }));
+      svg.appendChild(el('text', { x, y: sy(0) + 20, 'text-anchor': 'middle', fill: '#526478', 'font-size': 12 }, String(xv)));
+    }
+    svg.appendChild(el('text', { x: M.left + pw / 2, y: H - 8, 'text-anchor': 'middle', fill: '#132337', 'font-size': 13.5, 'font-weight': 700 }, T.c1X));
+
+    // Crosshair group
+    const crossG = el('g', { opacity: 0, 'pointer-events': 'none' });
+    const crossV = el('line', { y1: M.top, y2: sy(0), stroke: '#94a3b8', 'stroke-dasharray': '4 4', 'stroke-width': 1 });
+    const crossH = el('line', { x1: M.left, x2: W - M.right, stroke: '#94a3b8', 'stroke-dasharray': '4 4', 'stroke-width': 1 });
+    const activeHalo = el('circle', { r: 10, fill: 'none', 'stroke-width': 2.5 });
+    crossG.append(crossV, crossH, activeHalo);
+    svg.appendChild(crossG);
+
+    const labelOffsets = {
+      8: [-18, 18],
+      16: [-20, 20],
+      32: [-24, 22],
+      64: [16, -12],
+      128: [18, -12],
+      256: [18, -12],
+    };
+
+    const groups = {};
+    series.forEach(s => {
+      const g = el('g', { 'data-sid': s.id });
+      const d = s.pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join(' ');
+      const path = el('path', { d, fill: 'none', stroke: s.color, 'stroke-width': s.id === 'w4a4' ? 2.8 : 2.3, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
+      if (s.dashed) path.setAttribute('stroke-dasharray', '7 4');
+      g.appendChild(path);
+
+      s.pts.forEach(p => {
+        const cx = sx(p.x), cy = sy(p.y);
+        let mark;
+        if (s.shape === 'diamond') {
+          const r = 5.6;
+          mark = el('polygon', {
+            points: `${cx},${cy - r} ${cx + r},${cy} ${cx},${cy + r} ${cx - r},${cy}`,
+            fill: s.color, stroke: '#fff', 'stroke-width': 1.8, class: 'ic-pt', tabindex: '0',
+          });
+        } else {
+          mark = el('circle', {
+            cx, cy, r: s.id === 'w4a4' ? 5.6 : 5.0,
+            fill: s.color, stroke: '#fff', 'stroke-width': 1.8, class: 'ic-pt', tabindex: '0',
+          });
+        }
+        const showTip = (ev) => {
+          const b = byBs[p.bs];
+          const diffDI = ((p.y / b.di.y - 1) * 100);
+
+          crossV.setAttribute('x1', cx); crossV.setAttribute('x2', cx);
+          crossH.setAttribute('y1', cy); crossH.setAttribute('y2', cy);
+          activeHalo.setAttribute('cx', cx); activeHalo.setAttribute('cy', cy); activeHalo.setAttribute('stroke', s.color);
+          crossG.setAttribute('opacity', '1');
+
+          let deltaHtml = '';
+          if (s.id === 'w4a4') {
+            deltaHtml = `<div class="ic-tip-delta">${T.vsDI}: ${diffDI >= 0 ? '+' : ''}${diffDI.toFixed(1)}%</div>`;
+          }
+          tip.innerHTML = `
+            <div class="ic-tip-h"><span>BS${p.bs}</span><span style="color:${s.color === '#cf7d17' ? '#fbbf24' : '#93c5fd'}">${s.name}</span></div>
+            <div class="ic-tip-row"><span class="ic-tip-k">${T.perNpu}</span><span class="ic-tip-v">${fmt(p.y)} tok/s/NPU</span></div>
+            <div class="ic-tip-row"><span class="ic-tip-k">${T.perUser}</span><span class="ic-tip-v">${fmt(p.x)} tok/s/user</span></div>
+            ${deltaHtml}
+          `;
+          const rect = mark.getBoundingClientRect();
+          const ex = ev.clientX || (rect.left + rect.width / 2);
+          const ey = ev.clientY || (rect.top + rect.height / 2);
+          placeTip(tip, svgBox, ex, ey);
+        };
+        const hideTip = () => { crossG.setAttribute('opacity', '0'); tip.classList.remove('show'); };
+        mark.addEventListener('mouseenter', showTip);
+        mark.addEventListener('mousemove', showTip);
+        mark.addEventListener('mouseleave', hideTip);
+        mark.addEventListener('focus', showTip);
+        mark.addEventListener('blur', hideTip);
+        g.appendChild(mark);
+
+        if (s.id === 'w4a4') {
+          const [dx, dy] = labelOffsets[p.bs];
+          g.appendChild(el('text', {
+            x: cx + dx, y: cy + dy, fill: '#924f08', 'font-size': 12.5, 'font-weight': 720, 'pointer-events': 'none',
+          }, 'BS' + p.bs));
+        }
+      });
+      groups[s.id] = g;
+      svg.appendChild(g);
+    });
+
+    c1Host.querySelectorAll('.ic-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const sid = btn.dataset.sid;
+        visible[sid] = !visible[sid];
+        btn.setAttribute('aria-pressed', String(visible[sid]));
+        groups[sid].style.display = visible[sid] ? '' : 'none';
+      });
+    });
+  }
+
+  // =========================================================================
+  // Chart 2: Wide EP Scaling (Stacked Bar Chart with ms / % toggle)
+  // =========================================================================
+  const c2Host = document.getElementById('chart-wide-ep');
+  if (c2Host) {
+    const stages = [
+      { key: 'otherTarget', name: T.stOtherTarget, color: '#aeb9c8' },
+      { key: 'megamoe', name: T.stMegaMoE, color: '#d48d2d' },
+      { key: 'dspark', name: T.stDSpark, color: '#3b73a5' },
+      { key: 'other', name: T.stOther, color: '#6b6285' },
+      { key: 'free', name: T.stFree, color: '#dce3ec' },
+    ];
+    const bars = [
+      { ep: 'EP8', engram: 'CPU offload', experts: 49, conc: 256, tput: 3409.63, mean: 30.13, otherTarget: 8.04, megamoe: 18.16, dspark: 1.92, other: 1.88, free: 0.13 },
+      { ep: 'EP16', engram: 'HBM', experts: 25, conc: 512, tput: 4738.41, mean: 21.46, otherTarget: 8.17, megamoe: 10.45, dspark: 1.75, other: 0.97, free: 0.13 },
+      { ep: 'EP32', engram: 'HBM', experts: 13, conc: 1024, tput: 5988.60, mean: 17.32, otherTarget: 7.93, megamoe: 6.69, dspark: 1.63, other: 0.95, free: 0.13 },
+      { ep: 'EP64', engram: 'HBM', experts: 7, conc: 2048, tput: 6604.65, mean: 15.80, otherTarget: 8.22, megamoe: 5.06, dspark: 1.52, other: 0.88, free: 0.12 },
+    ];
+    let mode = 'ms';
+    let focusStage = null;
+
+    c2Host.innerHTML = `
+      <div class="ic-head">
+        <div><p class="ic-title">${T.c2Title}</p><p class="ic-sub">${T.c2Sub}</p></div>
+        <div class="ic-controls" role="group" aria-label="View mode">
+          <button type="button" class="ic-btn ic-mode" data-mode="ms" aria-pressed="true">${T.c2ModeMs}</button>
+          <button type="button" class="ic-btn ic-mode" data-mode="pct" aria-pressed="false">${T.c2ModePct}</button>
+        </div>
+      </div>
+      <div class="ic-svg-box"><div class="ic-tip" role="status" aria-live="polite"></div></div>
+      <div class="ic-controls" style="justify-content:center;margin-top:.45rem" role="group" aria-label="Stage legend">
+        ${stages.map(st => `<button type="button" class="ic-btn" data-stage="${st.key}" aria-pressed="true"><span class="ic-swatch sq" style="background:${st.color}"></span>${st.name}</button>`).join('')}
+      </div>
+      <p class="ic-hint">${T.c2Hint}</p>
+    `;
+
+    const svgBox = c2Host.querySelector('.ic-svg-box');
+    const tip = c2Host.querySelector('.ic-tip');
+    const W = 800, H = 400;
+    const M = { top: 44, right: 24, bottom: 56, left: 56 };
+    const pw = W - M.left - M.right, ph = H - M.top - M.bottom;
+
+    const renderC2 = () => {
+      const oldSvg = svgBox.querySelector('svg');
+      if (oldSvg) oldSvg.remove();
+
+      const maxY = mode === 'ms' ? 33 : 100;
+      const stepY = mode === 'ms' ? 5 : 20;
+      const sy = (v) => M.top + ph - (v / maxY) * ph;
+      const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': T.c2Title });
+      svgBox.insertBefore(svg, tip);
+
+      svg.appendChild(el('text', { x: M.left, y: 20, fill: '#132337', 'font-size': 13.5, 'font-weight': 700 }, mode === 'ms' ? T.c2Yms : T.c2Ypct));
+      for (let yv = 0; yv <= (mode === 'ms' ? 30 : 100); yv += stepY) {
+        const y = sy(yv);
+        svg.appendChild(el('line', { x1: M.left, x2: W - M.right, y1: y, y2: y, stroke: yv === 0 ? '#94a3b8' : '#e5e7eb', 'stroke-width': yv === 0 ? 1.2 : 1 }));
+        svg.appendChild(el('text', { x: M.left - 10, y: y + 4, 'text-anchor': 'end', fill: '#526478', 'font-size': 12 }, mode === 'ms' ? String(yv) : yv + '%'));
+      }
+
+      const colW = pw / bars.length;
+      const barW = Math.min(104, colW * 0.56);
+
+      bars.forEach((b, idx) => {
+        const cx = M.left + colW * (idx + 0.5);
+        const bx = cx - barW / 2;
+        const sum = stages.reduce((acc, st) => acc + b[st.key], 0);
+        let cur = 0;
+
+        stages.forEach(st => {
+          const val = mode === 'ms' ? b[st.key] : (b[st.key] / sum) * 100;
+          const yTop = sy(cur + val);
+          const yBot = sy(cur);
+          const rectH = Math.max(0.8, yBot - yTop);
+          const rect = el('rect', {
+            x: bx, y: yTop, width: barW, height: rectH, fill: st.color,
+            class: 'ic-bar-seg', opacity: focusStage && focusStage !== st.key ? '0.22' : '1',
+            tabindex: '0',
+          });
+          const showTip = (ev) => {
+            const rows = stages.slice().reverse().map(s => {
+              const pct = ((b[s.key] / sum) * 100).toFixed(1);
+              const bold = s.key === st.key ? 'font-weight:750;color:#fbbf24' : '';
+              return `<div class="ic-tip-row"><span class="ic-tip-k" style="${bold}"><span class="ic-tip-dot" style="background:${s.color}"></span>${s.name}</span><span class="ic-tip-v" style="${bold}">${b[s.key].toFixed(2)} ms (${pct}%)</span></div>`;
+            }).join('');
+            tip.innerHTML = `
+              <div class="ic-tip-h"><span>${b.ep} · ${b.engram}</span><span>${fmt(b.tput)} tok/s</span></div>
+              <div class="ic-tip-row"><span class="ic-tip-k">${T.totalConc} / ${T.meanStep}</span><span class="ic-tip-v">${fmtInt(b.conc)} · ${b.mean.toFixed(2)} ms</span></div>
+              <div style="margin:.3rem 0 .2rem;border-top:1px solid rgba(255,255,255,.14)"></div>
+              ${rows}
+            `;
+            const r = rect.getBoundingClientRect();
+            placeTip(tip, svgBox, ev.clientX || (r.left + r.width / 2), ev.clientY || (r.top + r.height / 2));
+          };
+          const hideTip = () => tip.classList.remove('show');
+          rect.addEventListener('mouseenter', showTip);
+          rect.addEventListener('mousemove', showTip);
+          rect.addEventListener('mouseleave', hideTip);
+          rect.addEventListener('focus', showTip);
+          rect.addEventListener('blur', hideTip);
+          svg.appendChild(rect);
+
+          if ((st.key === 'otherTarget' || st.key === 'megamoe') && rectH > 20) {
+            const lbl = mode === 'ms' ? b[st.key].toFixed(2) : ((b[st.key] / sum) * 100).toFixed(0) + '%';
+            svg.appendChild(el('text', {
+              x: cx, y: yTop + rectH / 2 + 4.5, 'text-anchor': 'middle', fill: '#132337',
+              'font-size': 12.5, 'font-weight': 700, 'pointer-events': 'none',
+              opacity: focusStage && focusStage !== st.key ? '0.22' : '1',
+            }, lbl));
+          }
+          cur += val;
+        });
+
+        const topY = sy(cur) - 10;
+        svg.appendChild(el('text', { x: cx, y: topY, 'text-anchor': 'middle', fill: '#132337', 'font-size': 12.5, 'font-weight': 720 }, `${fmt(b.tput)} tok/s/NPU`));
+        svg.appendChild(el('text', { x: cx, y: sy(0) + 22, 'text-anchor': 'middle', fill: '#132337', 'font-size': 13, 'font-weight': 720 }, `${b.ep}  |  ${b.engram}`));
+        svg.appendChild(el('text', { x: cx, y: sy(0) + 40, 'text-anchor': 'middle', fill: '#526478', 'font-size': 11.5 }, `${b.experts}${T.expertsSuffix}`));
+      });
+    };
+
+    renderC2();
+
+    c2Host.querySelectorAll('.ic-mode').forEach(btn => {
+      btn.addEventListener('click', () => {
+        mode = btn.dataset.mode;
+        c2Host.querySelectorAll('.ic-mode').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+        renderC2();
+      });
+    });
+
+    c2Host.querySelectorAll('[data-stage]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const st = btn.dataset.stage;
+        focusStage = focusStage === st ? null : st;
+        c2Host.querySelectorAll('[data-stage]').forEach(b => b.setAttribute('aria-pressed', String(!focusStage || b.dataset.stage === focusStage)));
+        renderC2();
+      });
+    });
+  }
+
+
+  // =========================================================================
+  // Chart 9: EP64 MegaMoE W4A4 vs W4A8 Speedup
+  // =========================================================================
+  const c9Host = document.getElementById('chart-megamoe');
+  if (c9Host) {
+    const pts = [
+      { bs: 128, val: 1.065 },
+      { bs: 256, val: 1.085 },
+      { bs: 512, val: 1.226 },
+      { bs: 1024, val: 1.276 },
+    ];
+    c9Host.innerHTML = `
+      <div class="ic-head">
+        <div><p class="ic-title">${T.c9Title}</p><p class="ic-sub">${T.c9Sub}</p></div>
+      </div>
+      <div class="ic-svg-box"><div class="ic-tip" role="status" aria-live="polite"></div></div>
+      <p class="ic-hint">${T.c9Hint}</p>
+    `;
+
+    const svgBox = c9Host.querySelector('.ic-svg-box');
+    const tip = c9Host.querySelector('.ic-tip');
+    const W = 780, H = 370;
+    const M = { top: 44, right: 44, bottom: 58, left: 66 };
+    const pw = W - M.left - M.right, ph = H - M.top - M.bottom;
+    const sx = (i) => M.left + (i / (pts.length - 1)) * pw;
+    const sy = (v) => M.top + ph - ((v - 1.0) / 0.30) * ph;
+
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': T.c9Title });
+    svgBox.insertBefore(svg, tip);
+
+    svg.appendChild(el('rect', { x: 4, y: 4, width: W - 8, height: H - 8, rx: 12, fill: '#f5f8fb', stroke: '#dde5ee', 'stroke-width': 1 }));
+    svg.appendChild(el('text', { x: M.left, y: 28, fill: '#132337', 'font-size': 13.5, 'font-weight': 700 }, T.c9Y));
+
+    const defs = el('defs');
+    const grad = el('linearGradient', { id: 'mmAreaGrad', x1: '0', y1: '0', x2: '0', y2: '1' });
+    grad.append(
+      el('stop', { offset: '0%', 'stop-color': '#10b981', 'stop-opacity': '0.24' }),
+      el('stop', { offset: '100%', 'stop-color': '#10b981', 'stop-opacity': '0.03' }),
+    );
+    defs.appendChild(grad);
+    svg.appendChild(defs);
+
+    for (let yv = 1.00; yv <= 1.301; yv += 0.05) {
+      const y = sy(yv);
+      const isBase = Math.abs(yv - 1.0) < 0.001;
+      svg.appendChild(el('line', {
+        x1: M.left, x2: W - M.right, y1: y, y2: y,
+        stroke: isBase ? '#64748b' : '#dbe3ec',
+        'stroke-width': isBase ? 1.5 : 1,
+        'stroke-dasharray': isBase ? '6 5' : 'none',
+      }));
+      svg.appendChild(el('text', { x: M.left - 10, y: y + 4, 'text-anchor': 'end', fill: '#526478', 'font-size': 12 }, yv.toFixed(2) + '×'));
+    }
+    svg.appendChild(el('text', { x: W - M.right, y: sy(1.0) + 16, 'text-anchor': 'end', fill: '#526478', 'font-size': 11.5 }, T.c9Base));
+    svg.appendChild(el('text', { x: M.left + pw / 2, y: H - 14, 'text-anchor': 'middle', fill: '#526478', 'font-size': 12.5 }, T.c9X));
+
+    const lineD = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${sx(i).toFixed(1)},${sy(p.val).toFixed(1)}`).join(' ');
+    const areaD = `${lineD} L${sx(pts.length - 1).toFixed(1)},${sy(1.0).toFixed(1)} L${sx(0).toFixed(1)},${sy(1.0).toFixed(1)} Z`;
+    svg.appendChild(el('path', { d: areaD, fill: 'url(#mmAreaGrad)' }));
+    svg.appendChild(el('path', { d: lineD, fill: 'none', stroke: '#0f766e', 'stroke-width': 2.8, 'stroke-linejoin': 'round' }));
+
+    const guide = el('line', { y1: M.top, y2: sy(1.0), stroke: '#0f766e', 'stroke-dasharray': '4 4', 'stroke-width': 1.2, opacity: 0, 'pointer-events': 'none' });
+    const halo = el('circle', { r: 10, fill: 'none', stroke: '#0f766e', 'stroke-width': 2.5, opacity: 0, 'pointer-events': 'none' });
+    svg.append(guide, halo);
+
+    pts.forEach((p, i) => {
+      const cx = sx(i), cy = sy(p.val);
+      svg.appendChild(el('text', { x: cx, y: sy(1.0) + 30, 'text-anchor': 'middle', fill: '#132337', 'font-size': 13, 'font-weight': 720 }, fmtInt(p.bs)));
+      svg.appendChild(el('text', { x: cx, y: cy - 14, 'text-anchor': 'middle', fill: '#0f766e', 'font-size': 14, 'font-weight': 760 }, p.val.toFixed(3) + '×'));
+
+      const dot = el('circle', { cx, cy, r: 6, fill: '#0f766e', stroke: '#fff', 'stroke-width': 2, class: 'ic-pt', tabindex: '0' });
+      const showTip = (ev) => {
+        guide.setAttribute('x1', cx); guide.setAttribute('x2', cx); guide.setAttribute('opacity', '1');
+        halo.setAttribute('cx', cx); halo.setAttribute('cy', cy); halo.setAttribute('opacity', '1');
+        const gain = ((p.val - 1) * 100).toFixed(1);
+        tip.innerHTML = `
+          <div class="ic-tip-h"><span>${T.batchRank}: ${fmtInt(p.bs)}</span><span style="color:#5eead4">EP64</span></div>
+          <div class="ic-tip-row"><span class="ic-tip-k">${T.c9Speedup}</span><span class="ic-tip-v">${p.val.toFixed(3)}×</span></div>
+          <div class="ic-tip-row"><span class="ic-tip-k">${T.c9Gain}</span><span class="ic-tip-v">+${gain}%</span></div>
+        `;
+        const r = dot.getBoundingClientRect();
+        placeTip(tip, svgBox, ev.clientX || (r.left + r.width / 2), ev.clientY || (r.top + r.height / 2));
+      };
+      const hideTip = () => { guide.setAttribute('opacity', '0'); halo.setAttribute('opacity', '0'); tip.classList.remove('show'); };
+      dot.addEventListener('mouseenter', showTip);
+      dot.addEventListener('mousemove', showTip);
+      dot.addEventListener('mouseleave', hideTip);
+      dot.addEventListener('focus', showTip);
+      dot.addEventListener('blur', hideTip);
+      svg.appendChild(dot);
+    });
+  }
+})();
+</script>
+</body>
+</html>
