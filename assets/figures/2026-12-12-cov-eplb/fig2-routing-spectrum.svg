@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="680" height="550" viewBox="0 0 680 550" role="img" aria-labelledby="spectrum-title spectrum-desc">
   <title id="spectrum-title">Top 64 eigenvalues of the layer-averaged router covariance</title>
-  <desc id="spectrum-desc">The 40 MoE routers in DeepSeek-V4.1-Flash yield a leading eigenvalue of 40.6, or 82.1 times the median. The 64 MoE routers in Inkling-FP8 span one BF16 MoE layer and 63 FP8 MoE layers. Their leading eigenvalue is 30.71, or 54.9 times the median of 0.559. The shaded region covers ranks 1 through 16.</desc>
+  <desc id="spectrum-desc">The 40 MoE routers in DeepSeek-V4.1-Flash yield a leading eigenvalue of 40.6, or 82.1 times the median. The 64 MoE routers in Inkling-FP8 yield a leading eigenvalue of 30.71, or 54.9 times the median of 0.559. The shaded region covers ranks 1 through 16.</desc>
   <style>
     text { font-family: Arial, Helvetica, "Liberation Sans", sans-serif; font-size: 22px; fill: #334155; }
     .heading { font-weight: 700; fill: #0f172a; }
