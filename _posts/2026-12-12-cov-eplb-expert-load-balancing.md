@@ -251,3 +251,11 @@ Throughput is measured strictly over the synchronized pure-decode phase (excludi
 | Static EP | `0.00%` |
 | **PR #1 (`#73053`)** | **`+0.93%`** |
 | **PR #1 + PR #2 (`#73053 + #73582`)** | **`+1.07%`** |
+
+## Conclusion
+
+Balancing mean expert loads alone leaves substantial step-to-step imbalance in MoE serving. Cov-EPLB addresses this through load-time expert dispersion and online covariance-aware swapping, improving prefill throughput by up to **5.04%** and decode throughput by up to **2.29%** across the evaluated models, without additional expert replicas.
+
+## Credits
+
+We thank the vLLM community for their feedback and support.
