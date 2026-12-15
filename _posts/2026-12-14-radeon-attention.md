@@ -179,7 +179,7 @@ tags:
   border-top: 1px solid var(--border);
   color: var(--ink-sub);
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 1.65;
 }
 .radeon-attention-post .cap-note { display: block; margin-top: 4px; color: var(--ink-muted); }
 .radeon-attention-post .media-card code,
@@ -206,7 +206,7 @@ tags:
   .radeon-attention-post .media-card { break-inside: avoid; }
 }
 /* Backend names use the colors of Figures 3, 6 and 7, in light and dark mode. */
-.radeon-attention-post .be > code { border: 1px solid; border-radius: 5px; color: #1f2328; white-space: nowrap; word-break: normal; overflow-wrap: normal; }
+.radeon-attention-post .be > code { border: 1px solid; border-radius: 4px; padding: 0 0.3em; font-size: 0.88em; line-height: 1.2; color: #1f2328; white-space: nowrap; word-break: normal; overflow-wrap: normal; }
 .radeon-attention-post .be-rocm > code { background: #ecebe7; border-color: #b5b3ab; }
 .radeon-attention-post .be-triton > code { background: #dff0e8; border-color: #6ac9a7; }
 .radeon-attention-post .be-segmented > code { background: #e1eaf3; border-color: #74a6e2; }
