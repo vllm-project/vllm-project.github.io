@@ -1,6 +1,6 @@
 ---
 layout: post
-title: "Balancing KV Reuse and Load Across Agent Turns with vLLM-Router"
+title: "From Requests to Programs: Agent-Aware Scheduling in vLLM-Router"
 author: "Haichuan Hu"
 summary: "How vLLM-Router schedules multi-turn agents across replicas, with AgentX results for colocated and disaggregated inference on NVIDIA H20-3e and colocated inference on Ascend 910C."
 image: /assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/router-architecture.png
