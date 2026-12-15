@@ -2,7 +2,7 @@
 layout: post
 title: "Cov-EPLB: Covariance-Aware Expert Load Balancing for MoE Serving in vLLM"
 author: "Ziqi Yin, Bowen Wang, Jiachen Shi, Bin Cui"
-summary: "On our prefill traces, step-to-step fluctuations account for 70%–76% of cross-rank load variance. Cov-EPLB addresses this with zero-data load-time dispersion (#73053) and online covariance-aware swapping (#73582)."
+summary: "Cov-EPLB uses expert co-activation to balance MoE workloads, improving prefill throughput by up to 5.04% and decode throughput by up to 2.29%."
 image: /assets/figures/2026-12-12-cov-eplb/fig6-e2e-prefill-comparison.png
 social_image: /assets/figures/2026-12-12-cov-eplb/fig6-e2e-prefill-comparison.png
 math: true
@@ -14,44 +14,46 @@ tags:
   - kernels
 ---
 
-**TL;DR:** Under Expert Parallelism (EP), the majority of cross-rank MoE load variance stems from **second-order** step-to-step fluctuations rather than first-order mean skew. For example, co-activated experts placed on the same rank surge together, so one rank runs hot on one chunk and another on the next, even when every rank's long-term average load is balanced. Cov-EPLB directly targets these **second-order** fluctuations through two complementary techniques that require no extra expert replicas.
+**TL;DR:** Under Expert Parallelism (EP), the majority of cross-rank MoE load variance stems from **second-order** step-to-step fluctuations rather than first-order mean skew. For example, co-activated experts placed on the same rank surge together, so one rank runs hot on one chunk and another on the next, even when every rank's long-term average load is balanced. We propose **Cov-EPLB** to address these **second-order** fluctuations with two complementary techniques that require no extra expert replicas. Both are under review in vLLM.
 
 - **Load-time dispersion** ([PR #73053](https://github.com/vllm-project/vllm/pull/73053)): spreads co-activated experts across ranks based on checkpoint weights alone, with no warmup data and zero serving overhead.
 - **Online covariance-aware swapping** ([PR #73582](https://github.com/vllm-project/vllm/pull/73582)): dynamically rebalances co-activated experts as incoming traffic shifts, using asynchronous migration with no extra HBM.
 
-On 8 NVIDIA B200 GPUs, combining both techniques improves disaggregated prefill throughput over Static EP by **5.04%** on Inkling-FP8 and **3.29%** on DeepSeek-V4.1-Flash across the three workloads, and improves high-concurrency pure-decode throughput (`B=512`/`768`, Native MTP `K=3`) by **1.07%** on Inkling-FP8 and **2.29%** on DeepSeek-V4.1-Flash.
+In our benchmarks on 8 NVIDIA B200 GPUs, combining both techniques improves disaggregated prefill throughput over Static EP by **5.04%** on Inkling-FP8 and **3.29%** on DeepSeek-V4.1-Flash across the three workloads, and improves high-concurrency pure-decode throughput (batch sizes 512 and 768, respectively, with Native MTP `K=3`) by **1.07%** on Inkling-FP8 and **2.29%** on DeepSeek-V4.1-Flash.
 
 ## Motivation
 
 <p align="center">
-<img src="/assets/figures/2026-12-12-cov-eplb/fig_motivation.png" alt="Rank 7 carries a heavy load early in the window and rank 0 carries a heavy load near the end, even though both average close to 1×." width="100%">
+<img src="/assets/figures/2026-12-12-cov-eplb/fig_motivation.png" alt="Across 64 prefill chunks, rank 7 is busiest early and rank 0 is busiest later. The eight ranks average 0.89 to 1.06 times the ideal load." width="100%">
 <br>
-<em>Figure 1. Relative load across eight EP ranks in Layer 22 of Inkling-2. Each column shows one prefill chunk, with darker red indicating heavier load. The bars on the right show each rank's mean load over all 64 chunks, and the dashed line marks ideal balance (1x).</em>
+<em>Figure 1. Inkling-FP8, layer 22. Each row is an EP rank and each column is a prefill chunk. Darker red indicates higher load, up to 2× the ideal share or more. The bars on the right show the 64-chunk means, with a dashed line at 1×.</em>
 </p>
 
 In vLLM's default `linear` placement, each expert-parallel (EP) rank owns a contiguous block of experts. When a prefill chunk activates several experts on the same rank, that rank takes much longer to finish, forcing all other ranks to wait at the MoE combine step.
 
 To mitigate this skew, [vLLM](https://docs.vllm.ai/en/latest/serving/expert_parallel_deployment/#expert-parallel-load-balancer-eplb) and [SGLang](https://docs.sglang.io/docs/advanced_features/expert_parallelism#workload-balancer) support [expert-parallel load balancing (EPLB)](https://github.com/deepseek-ai/EPLB). A conventional EPLB policy tracks each expert's mean token count over a window of steps, periodically migrating experts across ranks and replicating hot ones when spare slots are available. However, balancing mean loads does not eliminate per-step spikes. Experts with similar window means may still spike on different steps, letting ranks take turns running hot while appearing balanced over the window.
 
-Figure 1 illustrates this effect on **Layer 22 of Inkling-2**. Across 64 prefill chunks, the mean loads of the eight ranks range from **0.89x to 1.06x** of the ideal load. However, early in the window, rank 7 runs hot while rank 0 stays lightly loaded; later, their roles reverse, leaving them with nearly balanced averages of 1.06x and 1.02x, respectively. Yet for each chunk, dividing the busiest rank's load by the eight-rank mean yields a straggler ratio averaging **1.79x** and peaking at **2.21x**. Windowed averages hide these stragglers because the busiest rank shifts from chunk to chunk.
-
+Figure 1 shows how the bottleneck moves. Rank 7 runs hot early in the window and rank 0 runs hot later. Their average loads are close to ideal (1.06× and 1.02×, respectively). Across all eight ranks the means range from **0.89× to 1.06×**. But the ratio of the busiest rank’s load to the mean rank load in each chunk averages **1.79×** and peaks at **2.21×**. A windowed average hides these spikes.
 
 ### How much imbalance do window averages hide?
 
 Let $L_r(t)$ be the load on rank $r$ at step $t$, normalized by the mean across ranks at that step. Let $\bar{L}_r$ be the average of $L_r(t)$ over the window. We can split the average cross-rank variance into two terms.
 
 $$
-\underbrace{\mathbb{E}_t\big[\mathrm{Var}_r(L_r(t))\big]}_{\text{Total imbalance (100}\%\text{)}}
-\;=\;
-\underbrace{\mathrm{Var}_r(\bar{L}_r)}_{\text{Mean skew (1st-order)}}
-\;+\;
-\underbrace{\mathbb{E}_t\big[\mathrm{Var}_r(L_r(t) - \bar{L}_r)\big]}_{\text{Per-step fluctuation (2nd-order)}}
+\begin{aligned}
+&\underbrace{\mathbb{E}_t[\mathrm{Var}_r(L_r(t))]}_{\text{Total imbalance (100\%)}}\\
+&=\underbrace{\mathrm{Var}_r(\bar{L}_r)}_{\text{Mean skew (1st order)}}\\
+&\quad+\underbrace{\mathbb{E}_t[\mathrm{Var}_r(L_r(t)-\bar{L}_r)]}_{\text{Per-step fluctuation (2nd order)}}.
+\end{aligned}
 $$
 
 * **Mean skew** measures how much the ranks differ in their average loads, as shown by the bars on the right of Figure 1.
 * **Step-to-step fluctuation** measures how far each rank moves away from its own average. When experts on a rank tend to activate together, their loads rise and fall together, increasing this second term.
 
-We measured both terms on 16M-token prefill traces from `C1` (PG-19 64K single-domain long context), `C2` (LongBench multi-task mix), and `C3` (ProdGateway mixed gateway traffic). We evaluated **Inkling-FP8** (`63L, TP=8, E=256`) and **DeepSeek-V4.1-Flash** (`40L, DP=8, E=384`).
+We measured both terms on the same prefill traces used for the end-to-end evaluation across `C1` (PG-19 books), `C2` (LongBench) and `C3` (mixed gateway traffic).
+
+- **Inkling-FP8** (`TP=8`, `E=256`) processed about 2.1M prompt tokens per suite, or **6.23M across 768 steps**. Its 64 MoE layers comprise one BF16 layer (layer 2) and 63 FP8 layers (layers 3–65). Load-time dispersion and Figure 2 use all 64 routers. Online EPLB and the traces cover the 63 FP8 layers.
+- **DeepSeek-V4.1-Flash** (`DP=8`, `E=384`) processed about 16.8M prompt tokens per suite, or **50.43M across 830 steps**. Its traces cover all 40 MoE layers.
 
 Under `linear` placement, **step-to-step fluctuations accounted for 70%–76% of the variance** across the two models.
 
@@ -64,7 +66,7 @@ The average per-step max/mean load ratio (`avg_hm`, where `1.00×` is ideal) rea
 
 **Would randomly shuffling the experts help?** Averaged over 10 seeds, `RandomPerm` reduced `avg_hm` by just **1.66%** on Inkling-FP8 and increased it by **1.28%** on DeepSeek-V4.1-Flash layers `0–19` and **0.08%** on layers `20–39`. Random placement can still put experts that peak together on the same rank.
 
-[Cov-EPLB](https://github.com/vllm-project/vllm/pull/71797) uses co-activation to decide which experts to place apart. [Technique 1](https://github.com/vllm-project/vllm/pull/73053) estimates co-activation from router weights at load time. [Technique 2](https://github.com/vllm-project/vllm/pull/73582) tracks how experts' tile costs vary together during serving and swaps experts as the workload changes. The two techniques can run independently or together without extra expert replicas.
+Cov-EPLB uses co-activation to decide which experts to place apart. [Technique 1](https://github.com/vllm-project/vllm/pull/73053) estimates co-activation from router weights at load time. [Technique 2](https://github.com/vllm-project/vllm/pull/73582) tracks how experts' tile costs vary together during serving and swaps experts as the workload changes. The two techniques can run independently or together without extra expert replicas.
 
 ---
 
@@ -74,55 +76,62 @@ At model load time, we have no input tokens $x$ and no serving traces, only each
 
 ### Step 1: Estimate expert co-activation using cross-layer router probes
 
-If we had real token hidden states $X \in \mathbb{R}^{M \times H}$, estimating which experts fire together in layer $l$ would be straightforward: project $X$ through layer $l$'s router, keep positive activations, and measure pairwise correlations between experts. At load time, however, we have **no input tokens**, only the checkpoint's router weights $W_0, \dots, W_{L-1} \in \mathbb{R}^{E \times H}$.
+With real token hidden states $X \in \mathbb{R}^{M \times H}$, we could run the router on each token and measure how often pairs of experts are selected together. At load time, we have **no input tokens**, only the checkpoint's router weights $W_0, \dots, W_{L-1} \in \mathbb{R}^{E \times H}$.
 
 We first center each layer's router weights across experts and normalize each row to unit $\ell_2$ norm, forming $V_l \in \mathbb{R}^{E \times H}$ with rows $v_{l,i}$:
 
 $$
-\tilde{W}_l = W_l - \frac{1}{E}\mathbf{1}\mathbf{1}^\top W_l, \qquad
-v_{l,i} = \frac{\tilde{w}_{l,i}}{\|\tilde{w}_{l,i}\|_2}
+\begin{aligned}
+\tilde{W}_l &= W_l-\frac{1}{E}\mathbf{1}\mathbf{1}^\top W_l,\\
+v_{l,i} &= \frac{\tilde{w}_{l,i}}{\|\tilde{w}_{l,i}\|_2}.
+\end{aligned}
 $$
 
 Centering removes any shared logit offset (which leaves `Top-k` unchanged) so that mutually exclusive experts point in opposite directions rather than clustering around a common mean.
 
-**How do we replace missing input tokens $X$?** Comparing experts with raw single-layer dot products $V_l V_l^\top = V_l I_H V_l^\top$ weights all $H$ hidden dimensions equally. This is noisy because Transformer hidden states spend most of their $H$ dimensions on non-routing features ([Elhage et al., 2021](https://transformer-circuits.pub/2021/framework/index.html); [Chi et al., NeurIPS 2022](https://arxiv.org/abs/2204.09179)). Yet every MoE layer reads from the **same residual stream**, so the semantic directions that drive routing recur across layers, while layer-local noise averages out when pooled across layers. Computing the layer-averaged router covariance from the checkpoint's `gate.weight` tensors alone,
+**How do we replace missing input tokens $X$?** Comparing experts with raw single-layer dot products $V_l V_l^\top = V_l I_H V_l^\top$ weights all $H$ hidden dimensions equally. This is noisy because Transformer hidden states spend most of their $H$ dimensions on non-routing features ([Elhage et al., 2021](https://transformer-circuits.pub/2021/framework/index.html); [Chi et al., NeurIPS 2022](https://arxiv.org/abs/2204.09179)). Yet every MoE layer reads from the **same residual stream**, so the semantic directions that drive routing recur across layers, while layer-local noise averages out when pooled across layers. We compute the layer-averaged router covariance using only the checkpoint’s `gate.weight` tensors.
 
 $$
-\Sigma_{\text{route}} = \frac{1}{L}\sum_{k=0}^{L-1} U_k^\top U_k,
-\qquad
-U_k = \frac{\sqrt{H}}{\|\tilde{W}_k\|_F}\tilde{W}_k,
+\begin{aligned}
+\Sigma_{\text{route}} &= \frac{1}{L}\sum_{k=0}^{L-1} U_k^\top U_k,\\
+U_k &= \frac{\sqrt{H}}{\|\tilde{W}_k\|_F}\tilde{W}_k.
+\end{aligned}
 $$
 
-confirms this directly (Figure 2): $\Sigma_{\text{route}}$ is sharply low-rank, with its largest eigenvalue reaching **54.9x** (Inkling-FP8) and **82.1x** (DeepSeek-V4.1-Flash) the noise-floor median (≈ 0.50).
+We find that a few directions dominate the spectrum (Figure 2). The leading eigenvalue is **54.9×** the median on Inkling-FP8 (30.71 vs. 0.559) and **82.1×** the median on DeepSeek-V4.1-Flash.
 
 <p align="center">
-<img src="/assets/figures/2026-12-12-cov-eplb/fig2-routing-spectrum.svg" alt="Top-64 eigenvalue spectrum of the layer-averaged router Gram matrix" width="80%">
+<img src="/assets/figures/2026-12-12-cov-eplb/fig2-routing-spectrum.svg" alt="The largest router covariance eigenvalue is 54.9 times the median on Inkling-FP8 and 82.1 times the median on DeepSeek-V4.1-Flash." width="100%">
 <br>
-<em>Figure 2. Top-64 eigenvalues of the layer-averaged router covariance. The largest eigenvalue reaches 54.9x the noise-floor median (≈ 0.50) for Inkling-FP8 (64 layers) and 82.1x for DeepSeek-V4.1-Flash (40 layers).</em>
+<em>Figure 2. Top 64 eigenvalues of the layer-averaged router covariance. The spectrum uses all 64 Inkling-FP8 MoE routers (1 BF16 and 63 FP8), as does load-time dispersion. Online EPLB and the traces cover only the 63 FP8 layers. DeepSeek-V4.1-Flash has 40 MoE routers.</em>
 </p>
 
 This cross-layer sum gives us a direct substitute for missing tokens $X$. We stack all $L \times E$ unit-norm router rows across layers into a matrix of **synthetic probes**, $V = [V_0^\top, \dots, V_{L-1}^\top]^\top \in \mathbb{R}^{(LE) \times H}$, and feed $V$ into layer $l$'s router via $V_l V^\top$. Even without nonlinearity, taking inner products of these probe scores gives $(V_l V^\top)(V_l V^\top)^\top = V_l (V^\top V) V_l^\top$. Because $V^\top V = \sum_{k=0}^{L-1} V_k^\top V_k$ is the row-normalized counterpart of $\Sigma_{\text{route}}$, this replaces the noisy uniform metric $I_H$ in $V_l V_l^\top$ with the shared routing subspace.
 
-Keeping $V$ in explicit probe form ($V_l V^\top$) also lets us model routing nonlinearity before taking inner products. Under `Top-k` routing, negative scores leave an expert inactive. If we correlate raw scores directly, two experts that both score negative on the same probes look positively correlated even though neither is activated. We therefore apply $\mathrm{ReLU}$ to keep only positive responses, center each expert's profile across probes, and compute the pairwise correlation $\rho_{l,ij}$:
+Keeping the probe responses $V_l V^\top$ explicit lets us model routing nonlinearity. `Top-k` selects experts by rank, so even a negative score can be selected. With $k \ll E$, we use positive alignment with a probe as a heuristic for likely activation. We apply $\mathrm{ReLU}$ so that two strongly negative responses do not contribute a large positive product. We then center each expert's response profile across probes and compute the pairwise correlation $\rho_{l,ij}$.
 
 $$
-A_l = \max\!\left(0,\, V_l V^\top\right), \qquad
-\tilde{A}_l = A_l - \frac{1}{LE} A_l \mathbf{1}\mathbf{1}^\top, \qquad
-\rho_{l,ij} = \frac{\tilde{a}_{l,i}^\top \tilde{a}_{l,j}}{\|\tilde{a}_{l,i}\|_2\,\|\tilde{a}_{l,j}\|_2} \in [-1, 1]
+\begin{aligned}
+A_l &= \max(0,V_l V^\top),\\
+\tilde{A}_l &= A_l-\frac{1}{LE} A_l \mathbf{1}\mathbf{1}^\top,\\
+\rho_{l,ij} &= \frac{\tilde{a}_{l,i}^\top\tilde{a}_{l,j}}
+{\|\tilde{a}_{l,i}\|_2\,\|\tilde{a}_{l,j}\|_2} \in [-1,1].
+\end{aligned}
 $$
 
-Against empirical co-activation matrices from real serving traces, these rectified cross-layer probes improve Pearson correlation over raw single-layer dot products ($V_l V_l^\top$) by **`+22.4%`** on Inkling-FP8 and **`+18.9%`** on DeepSeek-V4.1-Flash, with zero tokens ever run through the model.
+**How well do the probes predict co-activation?** We used the same `C1`–`C3` prefill traces to evaluate the predictions. For each layer and step, we divided each expert's token count by the total count across experts. We then correlated these load shares across steps to obtain an empirical expert correlation matrix for each layer.
 
+For each layer, we computed Pearson's $r$ between the strict upper triangles of the predicted and empirical matrices, counting each expert pair once and excluding the diagonal. We averaged $r$ over the recorded layers. Compared with the single-layer baseline $V_l V_l^\top$, the ReLU probes raised mean $r$ from **0.2220 to 0.2717 (+22.4%)** on Inkling-FP8 (63 layers) and from **0.2555 to 0.3039 (+18.9%)** on DeepSeek-V4.1-Flash (40 layers). The traces serve as ground truth for this comparison. The initial placement uses checkpoint weights alone.
 
 ### Step 2: Variance minimization
 
-Define expert $i$'s unit response vector as $\hat{z}_{l,i} = \tilde{a}_{l,i} / \|\tilde{a}_{l,i}\|_2$ (the normalized $i$-th row of $\tilde{A}_l$), so that $\rho_{l,ij} = \hat{z}_{l,i}^\top \hat{z}_{l,j}$. Each layer partitions its $E$ experts evenly across the $R$ EP ranks (strictly $E/R$ experts per rank, no redundant slots) to minimize total intra-rank routing variance:
+Define expert $i$'s unit response vector as $\hat{z}_{l,i}=\tilde{a}_{l,i}/\|\tilde{a}_{l,i}\|_2$, so $\rho_{l,ij}=\hat{z}_{l,i}^\top\hat{z}_{l,j}$. Let $\pi(i)$ denote the rank assigned to expert $i$ and $\pi^{-1}(r)$ the set of experts on rank $r$. We minimize total intra-rank variance over balanced assignments with exactly $E/R$ experts per rank and no redundant slots.
 
 $$
-\min_{\substack{\pi:\,\{0,\dots,E-1\}\to\{0,\dots,R-1\} \\ |\pi^{-1}(r)| = E/R}}
-\sum_{r=0}^{R-1} \sum_{i,j:\,\pi(i)=\pi(j)=r} \rho_{l,ij}
-\;=\;
-\min_{\pi} \sum_{r=0}^{R-1} \left\| \sum_{i:\,\pi(i)=r} \hat{z}_{l,i} \right\|_2^2
+\begin{aligned}
+&\min_{\pi}\sum_{r=0}^{R-1}\sum_{i,j\in\pi^{-1}(r)}\rho_{l,ij}\\
+&=\min_{\pi}\sum_{r=0}^{R-1}\left\|\sum_{i\in\pi^{-1}(r)}\hat{z}_{l,i}\right\|_2^2.
+\end{aligned}
 $$
 
 Geometrically, this objective pushes the sum of expert vectors on each rank toward zero. Experts that tend to fire together ($\rho_{l,ij} > 0$) add constructively and lengthen a rank's vector sum, so the solver **splits them across different ranks**. Mutually exclusive experts ($\rho_{l,ij} < 0$) cancel each other out, so the solver **pairs them on the same rank** to smooth load spikes.
@@ -130,9 +139,11 @@ Geometrically, this objective pushes the sum of expert vectors on each rank towa
 At model load time, EP ranks solve these per-layer partitions in parallel via greedy assignment followed by pairwise swap refinement (`3.54–4.53 s` total, or `0.7%–1.5%` of startup), then synchronously reorder each layer's router and expert FFN weights by the same permutation matrix $P$:
 
 $$
-W_{\text{gate}} \leftarrow P W_{\text{gate}}, \qquad
-b_{\text{gate}} \leftarrow P b_{\text{gate}}, \qquad
-\text{FFN}_{\text{experts}} \leftarrow P\,\text{FFN}_{\text{experts}}
+\begin{aligned}
+W_{\text{gate}} &\leftarrow P W_{\text{gate}},\\
+b_{\text{gate}} &\leftarrow P b_{\text{gate}},\\
+\text{FFN}_{\text{experts}} &\leftarrow P\,\text{FFN}_{\text{experts}}.
+\end{aligned}
 $$
 
 Because this purely relabels internal expert IDs $0 \dots E-1$, MoE outputs are **mathematically equivalent** to the unpermuted model, with **0 extra HBM**, **0 runtime remapping**, and **0 serving overhead** (see [PR #73053](https://github.com/vllm-project/vllm/pull/73053) for loader integration details).
@@ -155,32 +166,35 @@ $$
 \end{cases}
 $$
 
-Here, `1` captures the fixed HBM weight read paid by every active expert, and $\lceil c / B_M \rceil$ counts the executed M-tiles. At each active step $t$ with total layer work $T_t = \sum_e \phi(c_{t,l,e}) > 0$, normalizing by the ideal per-rank average $T_t / R$ gives the relative load vector $R\,\phi(c_{t,l}) / T_t$. Weighting each step's outer product by its share of total work $w_t = T_t / \sum_{t'} T_{t'}$ prioritizes busy steps and down-weights tiny tail steps, yielding the second-moment co-activation Gram matrix:
+Here, `1` captures the fixed HBM weight read paid by every active expert, and $\lceil c / B_M \rceil$ counts the executed M-tiles. At each active step $t$ with total layer work $T_t = \sum_e \phi(c_{t,l,e}) > 0$, normalizing by the ideal per-rank average $T_t / R$ gives the relative load vector $q_{t,l}$. Weighting each step's outer product by its share of total work $w_t = T_t / \sum_{t'} T_{t'}$ prioritizes busy steps and down-weights small tail steps. This gives the following second-moment matrix.
 
 $$
-G_l
-\;=\; \sum_{t:\, T_t > 0} \frac{T_t}{\sum_{t'} T_{t'}} \left(R\frac{\phi(c_{t,l})}{T_t}\right)\left(R\frac{\phi(c_{t,l})}{T_t}\right)^\top
-\;=\; \frac{R^2}{\sum_{t'} T_{t'}} \sum_{t:\, T_t > 0} \frac{\phi(c_{t,l})\,\phi(c_{t,l})^\top}{T_t}
+\begin{aligned}
+q_{t,l}&=\frac{R\,\phi(c_{t,l})}{T_t},\\
+G_l&=\sum_{t:\,T_t>0} w_t q_{t,l}q_{t,l}^\top\\
+&=\frac{R^2}{\sum_s T_s}\sum_{t:\,T_t>0}
+\frac{\phi(c_{t,l})\phi(c_{t,l})^\top}{T_t}.
+\end{aligned}
 $$
 
 For any balanced assignment $\pi : \{0, \dots, E-1\} \to \{0, \dots, R-1\}$, this directly gives the exact work-weighted cross-rank load variance:
 
 $$
-V_l(\pi) \;=\; \frac{1}{R} \sum_{r=0}^{R-1} \sum_{i,j:\,\pi(i)=\pi(j)=r} G_{l,ij} \;-\; 1
+V_l(\pi)=\frac{1}{R}\sum_{r=0}^{R-1}\sum_{i,j\in\pi^{-1}(r)}G_{l,ij}-1.
 $$
 
-To keep serving completely unblocked, the main GPU stream only snapshots the lightweight load window (~10 µs) at each rebalance boundary and immediately resumes inference. A background worker copies the snapshot to pinned host memory, aggregates the logical load window across ranks on CPU over Gloo, and computes $G_l$ locally on CPU—keeping both GPU compute contention and NCCL deadlock risk at **zero**.
+At each rebalance boundary, the main GPU stream takes a snapshot of the load window (about 10 µs) and resumes inference. A background worker copies the snapshot to pinned host memory, aggregates it across ranks on the CPU using Gloo, and computes $G_l$ locally. This keeps the Gram computation off the GPU and avoids NCCL on the critical path for load aggregation.
 
 ### Step 2: Warm-started pairwise swaps with statistical and payback gates
 
 Starting from the current expert layout (including Technique 1's load-time layout when enabled), each layer greedily applies the steepest variance-reducing pairwise expert swap across ranks. Stopping and layer admission are governed by two stateless criteria—a statistical noise floor (per-swap and per-layer) and a physical payback gate—with no history buffer or mode flags:
 
 $$
-\Delta V_{\text{swap}} \;\ge\; \frac{2}{E\sqrt{N}},
-\qquad
-\frac{V_{\text{old}} - V_{\text{new}}}{V_{\text{old}}} \;\ge\; \frac{1}{2\sqrt{N}},
-\qquad
-\hat{N}_{\text{rank}} \cdot \big(\sqrt{V_{\text{old}}} - \sqrt{V_{\text{new}}}\big) \;>\; K \cdot m_l
+\begin{aligned}
+\Delta V_{\text{swap}} &\ge \frac{2}{E\sqrt{N}},\\
+\frac{V_{\text{old}}-V_{\text{new}}}{V_{\text{old}}}&\ge\frac{1}{2\sqrt{N}},\\
+\hat{N}_{\text{rank}}(\sqrt{V_{\text{old}}}-\sqrt{V_{\text{new}}}) &> K\,m_l.
+\end{aligned}
 $$
 
 * **Statistical noise floor ($\frac{2}{E\sqrt{N}}$ and $\frac{1}{2\sqrt{N}}$):** Stops pairwise swaps once marginal variance reduction falls within finite-window sampling noise over $N$ active steps, and rejects layers whose total relative variance drop is statistically insignificant.
@@ -192,7 +206,9 @@ $$
 
 ### 1. Datasets
 
-We benchmarked disaggregated prefill and pure decode on eight dedicated NVIDIA B200 GPUs (`num_redundant_experts=0`, `CompilationMode.NONE`). We evaluate **Inkling-FP8** (63 MoE layers, `E=256`, `TP=8`) and **DeepSeek-V4.1-Flash** (40 MoE layers, `E=384`, `DP=8`).
+We benchmarked disaggregated prefill and pure decode on eight dedicated NVIDIA B200 GPUs with `num_redundant_experts=0` and `CompilationMode.NONE`. These runs do not establish whether the gains hold with compilation enabled. Inkling-FP8 uses `TP=8` and 256 experts per MoE layer, with all 64 routers used at load time and 63 FP8 layers balanced online. DeepSeek-V4.1-Flash uses `DP=8` and 384 experts in each of its 40 MoE layers.
+
+The end-to-end results below come from the [benchmark runs reported in PR #73582](https://github.com/vllm-project/vllm/pull/73582). **PR #1** uses the [ReLU probes from #73053](https://github.com/vllm-project/vllm/commit/59ec63a9d46c282d7b5a73b24e035cbc8b2e8c9f). **PR #2** adds online covariance-aware swapping. Earlier results for the linear probe used a different estimator and are excluded here.
 
 | Suite | Phase | Workload | Prompt tokens | Output tokens |
 | :--- | :--- | :--- | ---: | ---: |
@@ -201,16 +217,18 @@ We benchmarked disaggregated prefill and pure decode on eight dedicated NVIDIA B
 | **C3** | Prefill | Mixed production gateway (short `math`/`chat` + long contexts) | 2K–128K | 1 |
 | **D1** | Decode | Six waves at high concurrency with domain shift | 4K–8K | 1,024 |
 
-- **C1** uses 256 requests (16.8M tokens) on DeepSeek and 32 (2.1M tokens) on Inkling.
-- **C2** mixes seven long-context domains (`book`, `code`, `dialogue`, `icl`, `multi_qa`, `single_qa`, and `struct`; 161 requests / 16.8M tokens on DeepSeek, 18 requests / 2.1M tokens on Inkling).
-- **C3** simulates a mixed production gateway (`794` requests / `16.8M` tokens on DeepSeek, `89` requests / `2.05M` tokens on Inkling), interleaving high-frequency `math` and `chat` traffic (~85% of requests) with long-context requests from all seven `C2` domains across `2K–128K` prompt lengths, creating continuous length and domain shifts.
+- **C1** uses 256 requests (16.78M tokens) on DeepSeek and 32 (2.10M tokens) on Inkling.
+- **C2** mixes seven long-context domains (`book`, `code`, `dialogue`, `icl`, `multi_qa`, `single_qa`, and `struct`; 161 requests / 16.81M tokens on DeepSeek, 18 requests / 2.08M tokens on Inkling).
+- **C3** simulates a mixed production gateway (`794` requests / `16.84M` tokens on DeepSeek, `89` requests / `2.05M` tokens on Inkling), interleaving high-frequency `math` and `chat` traffic (~85% of requests) with long-context requests from all seven `C2` domains across `2K–128K` prompt lengths, creating continuous length and domain shifts.
 - **D1** switches from `math` in waves 0–2 to an eight-domain mix in waves 3–5. Each wave runs 768 concurrent requests on DeepSeek (4,608 total) and 512 on Inkling (3,072 total). To isolate true D-node behavior, each wave prefills all prompts into GPU KV cache and parks them after token 1, then releases all $B$ requests simultaneously into a 100% `FULL_DECODE_ONLY` decode phase (`0` mixed prefill steps, `0` preemptions).
 
 ---
 
 ### 2. Disaggregated prefill results
 
-**Inkling-FP8 (`TP=8`, `W=256, S=256`):**
+For online policies, `W` is the number of steps in the load window and `S` is the number of steps between rebalances.
+
+**Inkling-FP8 (`TP=8`, `W=256, S=256`)**
 
 | Configuration | C1 | C2 | C3 | 3-Suite Mean | Throughput vs Static |
 | :--- | ---: | ---: | ---: | ---: | ---: |
@@ -220,14 +238,14 @@ We benchmarked disaggregated prefill and pure decode on eight dedicated NVIDIA B
 | **PR #1 + PR #2 (`#73053 + #73582`)** | **38.480 s** | **40.095 s** | **40.444 s** | **39.673 s** | **`+5.04%`** |
 | *0-Imbalance Oracle* | *38.180 s* | *39.130 s* | *39.782 s* | *39.031 s* | *`+6.77%`* |
 
-**DeepSeek-V4.1-Flash (`DP=8`):**
+**DeepSeek-V4.1-Flash (`DP=8`, 8 API servers, `W=256`, `S=256` for DefaultEPLB and `S=128` for PR #2)**
 
 | Configuration | C1 | C2 | C3 | 3-Suite Mean | Throughput vs Static |
 | :--- | ---: | ---: | ---: | ---: | ---: |
 | Static EP | 29.375 s | 30.376 s | 32.199 s | 30.650 s | `0.00%` |
-| **ReLU PR #1 (`#73053`)** | 28.624 s | 30.150 s | 31.941 s | 30.238 s | **`+1.36%`** |
-| `DefaultEPLB` | 27.655 s | 30.603 s | 32.384 s | 30.214 s | `+1.44%` |
-| **ReLU PR #1 + PR #2 (`#73053 + #73582`, `c2`)** | **27.486 s** | **29.928 s** | **31.611 s** | **29.675 s** | **`+3.29%`** |
+| **PR #1 (`#73053`)** | 28.624 s | 30.150 s | 31.941 s | 30.238 s | **`+1.36%`** |
+| PR #1 + `DefaultEPLB` (`W=256, S=256`) | 27.655 s | 30.603 s | 32.384 s | 30.214 s | `+1.44%` |
+| **PR #1 + PR #2 (`#73053 + #73582`, `W=256, S=128`)** | **27.486 s** | **29.928 s** | **31.611 s** | **29.675 s** | **`+3.29%`** |
 | *0-Imbalance Oracle* | *26.882 s* | *29.339 s* | *30.756 s* | *28.992 s* | *`+5.72%`* |
 
 ---
