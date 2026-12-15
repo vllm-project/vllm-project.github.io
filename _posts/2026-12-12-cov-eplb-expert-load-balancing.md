@@ -78,16 +78,16 @@ At model load time, we have no input tokens $x$ and no serving traces, only each
 
 With real token hidden states $X \in \mathbb{R}^{M \times H}$, we could run the router on each token and measure how often pairs of experts are selected together. At load time, we have **no input tokens**, only the checkpoint's router weights $W_0, \dots, W_{L-1} \in \mathbb{R}^{E \times H}$.
 
-We first center each layer's router weights across experts and normalize each row to unit $\ell_2$ norm, forming $V_l \in \mathbb{R}^{E \times H}$ with rows $v_{l,i}$:
+We first center each layer's router weights across experts. We then rescale each centered row $\tilde{w}_{l,i}$ to unit $\ell_2$ norm to obtain row $v_{l,i}$ of $V_l \in \mathbb{R}^{E \times H}$. Here $\mathbf{1}$ is the all-ones vector of length $E$.
 
-$$
-\begin{aligned}
-\tilde{W}_l &= W_l-\frac{1}{E}\mathbf{1}\mathbf{1}^\top W_l,\\
-v_{l,i} &= \frac{\tilde{w}_{l,i}}{\|\tilde{w}_{l,i}\|_2}.
-\end{aligned}
-$$
+<div align="center">
 
-Centering removes any shared logit offset (which leaves `Top-k` unchanged) so that mutually exclusive experts point in opposite directions rather than clustering around a common mean.
+$\displaystyle \tilde{W}_l = W_l - \frac{1}{E}\mathbf{1}\,\mathbf{1}^\top W_l,\quad$
+$\displaystyle \rule{0pt}{1.7em}\quad v_{l,i} = \frac{\tilde{w}_{l,i}}{\lVert\tilde{w}_{l,i}\rVert_2}.$
+
+</div>
+
+For a given input, centering subtracts the mean logit from every expert's logit, leaving `Top-k` unchanged. Row-wise rescaling preserves the sign of each centered score but can change the ranking. We use these rescaled weights only to estimate co-activation.
 
 **How do we replace missing input tokens $X$?** Comparing experts with raw single-layer dot products $V_l V_l^\top = V_l I_H V_l^\top$ weights all $H$ hidden dimensions equally. This is noisy because Transformer hidden states spend most of their $H$ dimensions on non-routing features ([Elhage et al., 2021](https://transformer-circuits.pub/2021/framework/index.html); [Chi et al., NeurIPS 2022](https://arxiv.org/abs/2204.09179)). Yet every MoE layer reads from the **same residual stream**, so the semantic directions that drive routing recur across layers, while layer-local noise averages out when pooled across layers. We compute the layer-averaged router covariance using only the checkpoint’s `gate.weight` tensors.
 
@@ -108,7 +108,7 @@ We find that a few directions dominate the spectrum (Figure 2). The leading eige
 
 This cross-layer sum gives us a direct substitute for missing tokens $X$. We stack all $L \times E$ unit-norm router rows across layers into a matrix of **synthetic probes**, $V = [V_0^\top, \dots, V_{L-1}^\top]^\top \in \mathbb{R}^{(LE) \times H}$, and feed $V$ into layer $l$'s router via $V_l V^\top$. Taking inner products of these probe scores gives $(V_l V^\top)(V_l V^\top)^\top = V_l (V^\top V) V_l^\top$. Because $V^\top V = \sum_{k=0}^{L-1} V_k^\top V_k$ is the row-normalized counterpart of $\Sigma_{\text{route}}$, this replaces the noisy uniform metric $I_H$ in $V_l V_l^\top$ with the shared routing subspace.
 
-Keeping the probe responses $V_l V^\top$ explicit lets us model routing nonlinearity. `Top-k` selects experts by rank, so even a negative score can be selected. With $k \ll E$, we use positive alignment with a probe as a heuristic for likely activation. We apply $\mathrm{ReLU}$ so that two strongly negative responses do not contribute a large positive product. We then center each expert's response profile across probes and compute the pairwise correlation $\rho_{l,ij}$.
+A negative score in $V_l V^\top$ means that the expert's original logit for that probe was below the mean across experts. With $k \ll E$, we assume that experts with negative scores after centering and rescaling fall outside the `Top-k`. We therefore apply $\mathrm{ReLU}$ to the probe responses so that two negative scores cannot produce a positive product. We then center each expert's response profile across probes and compute the pairwise correlation $\rho_{l,ij}$.
 
 $$
 \begin{aligned}
