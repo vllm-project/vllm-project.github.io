@@ -50,10 +50,10 @@ $\displaystyle \rule{0pt}{1.4em}+\underbrace{\mathbb{E}_t[\mathrm{Var}_r(L_r(t)-
 * **Mean skew** measures how much the ranks differ in their average loads, as shown by the bars on the right of Figure 1.
 * **Step-to-step fluctuation** measures how far each rank moves away from its own average. When experts on a rank tend to activate together, their loads rise and fall together, increasing this second term.
 
-We measured both terms on the same prefill traces used for the end-to-end evaluation across `C1` (PG-19 books), `C2` (LongBench) and `C3` (mixed gateway traffic).
+We measured both terms on the same prefill traces used for the end-to-end evaluation across `C1` (PG-19 books), `C2` (LongBench) and `C3` (mixed gateway traffic). Both models averaged **about 2.1M prompt tokens per data-parallel (DP) rank per suite**.
 
-- **Inkling-FP8** (`TP=8`, `E=256`) processed about 2.1M prompt tokens per suite, or **6.23M across 768 steps**. It has 64 MoE layers.
-- **DeepSeek-V4.1-Flash** (`DP=8`, `E=384`) processed about 16.8M prompt tokens per suite, or **50.43M across 830 steps**. It has 40 MoE layers.
+- **Inkling-FP8** (`TP=8`, `DP=1`, `E=256`) has 64 MoE layers. We recorded **768 steps**.
+- **DeepSeek-V4.1-Flash** (`DP=8`, `E=384`) has 40 MoE layers. We recorded **830 steps**.
 
 Under `linear` placement, **step-to-step fluctuations accounted for 70%–76% of the variance** across the two models.
 
@@ -217,9 +217,11 @@ The end-to-end results below come from the [benchmark runs reported in PR #73582
 | **C3** | Prefill | Mixed production gateway (short `math`/`chat` + long contexts) | 2K–128K | 1 |
 | **D1** | Decode | Six waves at high concurrency with domain shift | 4K–8K | 1,024 |
 
-- **C1** uses 256 requests (16.78M tokens) on DeepSeek and 32 (2.10M tokens) on Inkling.
-- **C2** mixes seven long-context domains (`book`, `code`, `dialogue`, `icl`, `multi_qa`, `single_qa`, and `struct`; 161 requests / 16.81M tokens on DeepSeek, 18 requests / 2.08M tokens on Inkling).
-- **C3** simulates a mixed production gateway (`794` requests / `16.84M` tokens on DeepSeek, `89` requests / `2.05M` tokens on Inkling), interleaving high-frequency `math` and `chat` traffic (~85% of requests) with long-context requests from all seven `C2` domains across `2K–128K` prompt lengths, creating continuous length and domain shifts.
+We split each prefill suite into eight queues balanced by prompt token count. Inkling-FP8 (`DP=1`, `TP=8`) replays one queue. DeepSeek-V4.1-Flash (`DP=8`) replays all eight, one per DP rank. For `C1`–`C3`, we report total requests per deployment and average prompt tokens per DP rank.
+
+- **C1** uses 32 requests on Inkling and 256 on DeepSeek. At 65,536 tokens per request, both average **2.10M prompt tokens per DP rank**.
+- **C2** mixes seven long-context domains (`book`, `code`, `dialogue`, `icl`, `multi_qa`, `single_qa`, and `struct`). Inkling runs 18 requests (2.08M tokens per DP rank) and DeepSeek runs 161 (2.10M per DP rank).
+- **C3** simulates a production gateway that interleaves short `math` and `chat` prompts (~85% of requests) with long prompts from all seven `C2` domains. Inkling runs 89 requests (2.05M tokens per DP rank) and DeepSeek runs 794 (2.11M per DP rank).
 - **D1** switches from `math` in waves 0–2 to an eight-domain mix in waves 3–5. Each wave runs 768 concurrent requests on DeepSeek (4,608 total) and 512 on Inkling (3,072 total). To isolate true D-node behavior, each wave prefills all prompts into GPU KV cache and parks them after token 1, then releases all $B$ requests simultaneously into a 100% `FULL_DECODE_ONLY` decode phase (`0` mixed prefill steps, `0` preemptions).
 
 ---
