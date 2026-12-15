@@ -4,8 +4,8 @@ title: "Zero Mismatch Across NVIDIA H20 and Huawei Ascend 950DT on DeepSeek-V4.1
 author: "Rong Liu (Huawei Ascend), XiaoXin Wang (Huawei Ascend), and Ao Shen (Inferact)"
 date: 2026-12-15 09:00:00 +0000
 summary: "Bitwise-identical FP32 log-probabilities across NVIDIA H20-3e vLLM rollout, Huawei Ascend 950DT vLLM-Ascend verification, and GRPO training forward on DeepSeek-V4.1-Flash-1017 (0/8,415 mismatches across live LoRA updates)."
-image: /assets/figures/2026-12-15-zero-mismatch-h20-ascend950-deepseek-v41/architecture.svg
-social_image: /assets/figures/2026-12-15-zero-mismatch-h20-ascend950-deepseek-v41/architecture.svg
+image: /assets/figures/2026-12-15-zero-mismatch-h20-ascend950-deepseek-v41/hero.png
+social_image: /assets/figures/2026-12-15-zero-mismatch-h20-ascend950-deepseek-v41/hero.png
 math: true
 tags:
   - reinforcement-learning
@@ -13,6 +13,10 @@ tags:
   - hardware
   - vllm-ascend
 ---
+
+<p align="center">
+<img src="/assets/figures/2026-12-15-zero-mismatch-h20-ascend950-deepseek-v41/hero.png" alt="Zero Mismatch RL on DeepSeek-V4.1-Flash across NVIDIA H20-3e and Huawei Ascend 950DT" width="100%">
+</p>
 
 In [Zero Mismatch, Simple Async RL](https://vllm.ai/blog/2026-11-06-zero-mismatch-async-rl), the REINFORCE Zero authors showed that the rollout-to-learner gap in reinforcement learning (RL) splits into two distinct phenomena: **weight lag** (smooth and well-behaved under plain importance sampling) and **kernel mismatch** (spiky numerical drift even at identical weights). Eliminating kernel mismatch—reaching exact bitwise identity between rollout and the learner's training forward—unlocked simple, stable RL on single-vendor NVIDIA GPU and AMD MI355X stacks.
 
