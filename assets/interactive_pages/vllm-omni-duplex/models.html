@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From streaming input to PCM | vLLM-Omni</title>
+<link rel="stylesheet" href="figure.css">
+</head>
+<body>
+<main>
+  <div class="kicker">vLLM-Omni · model execution and state</div>
+  <header class="head"><div><h1>From streaming input to PCM</h1><p class="sub">Explore neural modules, stage boundaries, and what carries into the next input.</p></div><a href="models.html" id="open-page" target="_blank" rel="noopener">Open separately ↗</a></header>
+  <div class="model-picker" role="group" aria-label="Choose a model">
+    <button type="button" data-model="minicpm" aria-pressed="true">MiniCPM-o 4.5</button>
+    <button type="button" data-model="haru" aria-pressed="false">Haru</button>
+    <button type="button" data-model="nemotron" aria-pressed="false">Nemotron VoiceChat</button>
+    <button type="button" data-model="personaplex" aria-pressed="false">PersonaPlex</button>
+    <button type="button" data-model="aura" aria-pressed="false">AURA v2</button>
+    <button type="button" data-model="qwen" aria-pressed="false">Qwen3-Omni</button>
+  </div>
+  <div class="model-heading"><h2 id="model-name"></h2><span id="mode" class="mode"></span></div>
+  <p id="model-summary" class="sub"></p>
+  <div class="scroll" tabindex="0" role="region" aria-label="Model pipeline; scroll horizontally on narrow screens"><svg id="pipeline" viewBox="0 0 800 480" role="group" aria-labelledby="model-title model-desc"></svg></div>
+  <p class="hint">Scroll the diagram horizontally on a narrow screen, or open it separately.</p>
+  <div id="player" aria-label="Model execution walkthrough"></div>
+  <div class="legend"><span></span>Gold marks the current step. Brackets group neural modules into serving stages.</div>
+  <p class="note">AR = autoregressive · ViT = Vision Transformer · DiT = Diffusion Transformer · iSTFT = inverse short-time Fourier transform.</p>
+  <p class="note"><a id="source" target="_blank" rel="noopener">Model implementation ↗</a></p>
+  <noscript><p>Enable JavaScript to switch models and step through their modules.</p></noscript>
+</main>
+<script src="player.js"></script>
+<script>
+"use strict";
+const models = {
+  minicpm: {
+    name: "MiniCPM-o 4.5", mode: "Native duplex · 1 s input cadence",
+    summary: "Audio and video update ongoing model computation. The Thinker decides when to listen and when to speak.",
+    input: "PCM audio + video frames → accumulated into model input chunks",
+    inputDetail: "The model declares a one-second input cadence. The runtime groups PCM audio with associated video frames and updates the active Stage 0 request.",
+    overview: "The Thinker processes audio and video. When it produces speech content, the Talker generates codec tokens. In Stage 2, a flow-matching model generates a mel spectrogram and a vocoder turns it into PCM audio.",
+    stages: [{name: "Stage 0 · Thinker", first: 0, last: 1}, {name: "Stage 1 · Talker", first: 2, last: 2}, {name: "Stage 2 · Code2Wav", first: 3, last: 4}],
+    modules: [
+      {name: "Audio / vision", type: ["Whisper Transformer", "SigLIP ViT"], output: "Audio / visual features", detail: "Whisper-based audio encoding and a SigLIP vision encoder turn the current audio and video chunks into model features. They run as part of Stage 0, together with the language model."},
+      {name: "LLM", type: ["AR Transformer", "LISTEN / SPEAK"], output: "Text + hidden features", detail: "A plain LISTEN keeps the session listening. SPEAK sends text and hidden features to the Talker. If a speech unit ends with <|turn_eos|> followed by LISTEN, the plugin still forwards its final speech to the Talker to finish the reply."},
+      {name: "Talker", type: ["AR Transformer"], output: "Speech codec tokens", detail: "The Talker receives text and hidden features from the Thinker and generates speech codec tokens one after another. Code2Wav turns those tokens into audio."},
+      {name: "Flow matching", type: ["DiT"], output: "Tokens → mel", detail: "The flow-matching model, implemented with a Diffusion Transformer, converts speech-token conditioning into a mel spectrogram."},
+      {name: "HiFT vocoder", type: ["ConvNet + iSTFT"], output: "Mel → PCM", detail: "The HiFT vocoder converts the mel representation into PCM waveform samples using convolutional processing and inverse STFT. Flow matching and HiFT are grouped into Stage 2, Code2Wav."}
+    ],
+    state: ["Across chunks: LLM KV + audio-processing state carry forward.", "New audio and video can arrive while the current reply plays."],
+    stateDetail: "The native path reuses LLM and audio-processing state as new chunks arrive. The Thinker KV-window policy is selected per session through extra_body.sliding_window_mode (default basic) and is fixed at session creation.",
+    source: "vllm_omni/model_executor/models/minicpmo_4_5/pipeline.py"
+  },
+  haru: {
+    name: "Haru-4B and Haru-122B-A10B", mode: "Native duplex · 3,200-sample audio frames",
+    summary: "Audio encoding, language-model execution, and audio generation share one stage. The generated audio latent becomes input to the next frame. Both Haru-4B and Haru-122B-A10B use a VibeVoice codec and a MeanFlow audio head. Haru-4B has a dense Qwen3.5 backbone, while Haru-122B-A10B uses a mixture of experts.",
+    input: "24 kHz pcm_f32le audio → buffered into 3,200-sample frames",
+    inputDetail: "Clients should send 3,200-sample appends. The server combines smaller packets into frames and releases at most one frame per append. Repeated larger packets build up buffered audio.",
+    overview: "The VibeVoice encoder, Qwen3.5 backbone, MeanFlow head, and VibeVoice decoder execute in Stage 0. A generated audio latent is decoded into PCM and reused in the next frame's model input.",
+    stages: [{name: "Stage 0 · Haru", first: 0, last: 3}],
+    modules: [
+      {name: "VibeVoice encoder", type: ["Streaming codec"], output: "PCM → audio latent", detail: "The streaming codec encodes the incoming audio frame into a user-audio latent, keeping encoder context across frames."},
+      {name: "Qwen3.5", type: ["AR backbone", "4B dense · 122B MoE"], output: "Hidden state + text", detail: "The backbone combines the current user-audio latent with the previous model-audio latent and text token. Its conversation context advances within one resumable engine request. Haru-4B uses a dense backbone. Haru-122B-A10B, added after v0.34.0, uses a mixture-of-experts backbone that routes each token to 8 of 256 experts."},
+      {name: "MeanFlow head", type: ["Audio generation"], output: "Next audio latent", detail: "The MeanFlow head generates an audio latent from the model hidden state. The latent goes to the decoder and is retained as input for the next frame."},
+      {name: "VibeVoice decoder", type: ["Streaming codec"], output: "Audio latent → PCM", detail: "The decoder turns the generated latent into 24 kHz audio while retaining its streaming context. The runtime sends PCM output to the client."}
+    ],
+    state: ["Per session: model context + streaming codec state.", "Generated audio latent feeds the next frame."],
+    stateDetail: "Each conversation keeps its model context, codec stream, and last generated audio latent in one engine request. These are reused as new frames arrive. After a disconnect, the client opens a new session.",
+    source: "vllm_omni/model_executor/models/haru/pipeline.py"
+  },
+  nemotron: {
+    name: "Nemotron VoiceChat", mode: "Native duplex · 80 ms frames · experimental in v0.34.0",
+    summary: "One microphone frame at a time enters a long-lived Thinker request. The Talker and codec turn the Thinker's per-frame text into audio for playback.",
+    input: "16 kHz PCM → 1,280-sample frames (80 ms)",
+    inputDetail: "The client streams microphone PCM. Each 80 ms frame is appended to the same Stage 0 request, so the scheduler sets the frame clock and the model decides for itself when to speak.",
+    overview: "FastConformer perception and the NemotronH Thinker run in Stage 0 and emit one text token per frame. The EAR-TTS Talker turns that text timeline into RVQ codes in Stage 1, and the RVQ-VAE codec decodes them into 22.05 kHz audio in Stage 2.",
+    stages: [{name: "Stage 0 · Thinker", first: 0, last: 1}, {name: "Stage 1 · Talker", first: 2, last: 2}, {name: "Stage 2 · Code2Wav", first: 3, last: 3}],
+    modules: [
+      {name: "FastConformer", type: ["Speech perception"], output: "Frame → audio features", detail: "A FastConformer encoder turns each 80 ms frame into audio features, which are fused into the Thinker's input for that frame."},
+      {name: "NemotronH Thinker", type: ["Hybrid Mamba", "+ attention LLM"], output: "One text token per frame", detail: "The Thinker emits one text token per frame, including silence, so it chooses when to speak. Its KV and Mamba state carry across frames within one resumable request. Declared tool calls are handled here."},
+      {name: "EAR-TTS Talker", type: ["Gemma3-based AR"], output: "Text → 31-code RVQ stack", detail: "The Talker steps once per frame and turns the Thinker's text timeline into a stack of 31 RVQ codes for that frame."},
+      {name: "RVQ-VAE codec", type: ["Codec decoder"], output: "Codes → 22.05 kHz PCM", detail: "The codec decoder turns each frame's RVQ codes into 22.05 kHz audio."}
+    ],
+    state: ["Per session: Thinker KV + Mamba state in one resumable request.", "Clients can reconnect to a live session; tool calls are supported."],
+    stateDetail: "The Thinker keeps its KV and Mamba state across frame appends, and the Talker and codec keep their per-frame streaming state. A client can reattach to a live session. The duplex profile is experimental in v0.34.0.",
+    source: "vllm_omni/model_executor/models/nemotron_voicechat/pipeline.py"
+  },
+  personaplex: {
+    name: "PersonaPlex", mode: "Native duplex · 80 ms frames · MRv2 support after v0.34.0",
+    summary: "A voice prompt and a persona are set when the session opens. The model then listens and speaks in lockstep, 80 ms at a time.",
+    input: "24 kHz PCM → 1,920-sample frames (80 ms)",
+    inputDetail: "The client streams 24 kHz PCM, grouped into 80 ms frames. The first append replays the voice prompt and persona text before the first live frame. Support on Model Runner V2 arrived after v0.34.0.",
+    overview: "In Stage 0, a streaming Mimi encoder turns each user frame into codes, the Helium temporal transformer advances one step and produces a text token, and the depformer generates the audio codebooks. In Stage 1, a Mimi decoder turns the codebooks into 24 kHz audio.",
+    stages: [{name: "Stage 0 · Talker", first: 0, last: 2}, {name: "Stage 1 · Code2Wav", first: 3, last: 3}],
+    modules: [
+      {name: "Mimi encoder", type: ["Streaming codec"], output: "Frame → user codes", detail: "A shared Mimi encoder batches incoming frames and keeps separate streaming state for each session. It turns each 80 ms frame into user audio codes."},
+      {name: "Helium", type: ["Temporal Transformer"], output: "Text token + hidden state", detail: "The temporal transformer advances one step per frame over the user codes, the model's own previous output, and the voice and persona prefill. Its text head produces the inner-monologue text token."},
+      {name: "Depformer", type: ["Depth Transformer"], output: "Audio codebooks", detail: "The depformer generates the model's audio codebooks for the frame, one codebook after another, conditioned on the temporal step and its text token. The first eight codebooks are decoded to audio."},
+      {name: "Mimi decoder", type: ["Streaming codec"], output: "Codebooks → 24 kHz PCM", detail: "A shared streaming Mimi decoder turns each frame's active codebooks into 24 kHz audio for playback."}
+    ],
+    state: ["Per session: Mimi encoder state + model KV; voice and persona fixed.", "No session resume; a cancel restarts the conversation context."],
+    stateDetail: "Each session keeps its Mimi encoder state and model context. The voice and persona cannot change during the session. A cancel starts a new request with fresh context, and a disconnected client opens a new session.",
+    revision: "ec4b3cb5021a84a44b9f28757136262b78b43d4f",
+    source: "vllm_omni/model_executor/models/personaplex/pipeline.py"
+  },
+  aura: {
+    name: "AURA v2", mode: "Turn-based duplex · Qwen3.5 Thinker",
+    summary: "Each camera turn starts a new request. The Thinker can stay silent or generate a spoken reply.",
+    input: "Speech or placeholder → ASR  ·  Video frames → Thinker",
+    inputDetail: "Video frames go directly to the Thinker. For a camera-only turn marked as non-speech, the server supplies a nearly silent audio clip to Qwen3-ASR and discards the transcript.",
+    overview: "The Qwen3.5 Thinker reads the committed frames, any transcript, and session history. A silent decision ends the turn. For a spoken reply, the Talker takes the completed text and Code2Wav decodes the resulting codec tokens.",
+    stages: [{name: "Stage 0 · ASR", first: 0, last: 0}, {name: "Stage 1 · Thinker", first: 1, last: 1}, {name: "Stage 2 · Talker", first: 2, last: 2}, {name: "Stage 3 · Code2Wav", first: 3, last: 3}],
+    modules: [
+      {name: "Qwen3-ASR", type: ["Audio Transformer", "+ AR LLM"], output: "PCM → transcript", detail: "Qwen3-ASR runs on both spoken and camera-only turns. Only speech transcripts enter the Thinker’s conversation history."},
+      {name: "AURA v2 Thinker", type: ["Qwen3.5", "Hybrid language model"], output: "Silent or respond", detail: "The first token selects <|silent|> or <|respond|>. A silent turn ends here. For a spoken answer, the Thinker generates the reply text before the Talker starts."},
+      {name: "Qwen3-TTS Talker", type: ["AR Transformer", "+ code predictor"], output: "Text → codec tokens", detail: "For a spoken reply, the Talker takes the completed text and generates speech codec tokens."},
+      {name: "Code2Wav", type: ["12 Hz codec decoder", "Transformer + ConvNet"], output: "Codec tokens → PCM", detail: "The 12 Hz speech codec decoder reconstructs 24 kHz PCM audio from the Talker's tokens."}
+    ],
+    state: ["Retained history: ASR transcripts + video clips + assistant text.", "Next response: construct a new request from current input and history."],
+    stateDetail: "The Thinker retains transcripts, video clips, and assistant text. The next camera turn can start once the Thinker finishes, even while the previous reply is still being synthesized.",
+    revision: "4a11d2ad952be4e8fded10ae2449cb17b2bd524d",
+    sourceLabel: "Deploy profile",
+    source: "vllm_omni/deploy/aura_omni_v2.yaml"
+  },
+  qwen: {
+    name: "Qwen3-Omni", mode: "Turn-based execution inside a duplex session",
+    summary: "Audio features enter the Thinker directly. New responses are prepared from retained multimodal history.",
+    input: "PCM audio + images / video frames → Thinker-side encoders",
+    inputDetail: "At speech onset, the web client clears queued audio and the server cancels any generation still in progress. After a pause, Server VAD commits the new turn. The duplex runtime requires interrupt_response=true.",
+    overview: "Audio and vision encoders supply features to the Thinker within Stage 0. The Talker and Code2Wav execute in Stages 1 and 2.",
+    stages: [{name: "Stage 0 · Thinker", first: 0, last: 1}, {name: "Stage 1 · Talker", first: 2, last: 2}, {name: "Stage 2 · Code2Wav", first: 3, last: 3}],
+    modules: [
+      {name: "Audio / vision", type: ["Conv2D + Transformer", "Vision: ViT"], output: "Audio / visual features", detail: "The audio encoder transforms audio into features using convolutional downsampling and Transformer processing. A vision encoder handles images or frames. Both encoders feed their features into the Thinker."},
+      {name: "Thinker", type: ["AR MoE Transformer"], output: "Text + hidden features", detail: "For each response, the Thinker processes the current input and retained conversation history. It produces response text and the hidden features used to generate speech."},
+      {name: "Talker", type: ["AR MoE Transformer", "+ code predictor"], output: "Speech codec tokens", detail: "The Talker uses the Thinker’s outputs to produce audio codec tokens. Its autoregressive model and code predictor run together in Stage 1."},
+      {name: "Code2Wav", type: ["Transformer + ConvNet"], output: "Codec tokens → PCM", detail: "Stage 2 decodes the generated speech codec tokens into PCM waveform samples. Streaming delivery overlaps waveform decoding with upstream generation."}
+    ],
+    state: ["Retained history: user audio / images + conversation text.", "Next response: rebuild a multimodal request from that history."],
+    stateDetail: "With the default full_history policy, Qwen keeps the original messages and media. Requests that exceed the input budget fail with input_capacity_exceeded. The optional bounded_recent and incremental policies select or summarize older context and currently reject tools.",
+    source: "vllm_omni/model_executor/models/qwen3_omni/duplex/plugin.py"
+  }
+};
+
+const svg = document.querySelector("#pipeline");
+const ns = "http://www.w3.org/2000/svg";
+let player;
+function element(tag, attributes, parent = svg, value) {
+  const node = document.createElementNS(ns, tag);
+  Object.entries(attributes).forEach(([key, val]) => node.setAttribute(key, val));
+  if (value !== undefined) node.textContent = value;
+  parent.appendChild(node);
+  return node;
+}
+function text(x, y, value, cls, parent = svg, anchor = "start") {
+  return element("text", {x, y, class: cls || "", "text-anchor": anchor}, parent, value);
+}
+function wrappedText(x, y, value, width, lineHeight, cls, parent) {
+  const label = text(x, y, "", cls, parent, "middle");
+  let line = element("tspan", {x, y}, label), words = [];
+  for (const word of value.split(" ")) {
+    const candidate = [...words, word];
+    line.textContent = candidate.join(" ");
+    if (words.length && line.getComputedTextLength() > width) {
+      line.textContent = words.join(" ");
+      y += lineHeight;
+      line = element("tspan", {x, y}, label, word);
+      words = [word];
+    } else words = candidate;
+  }
+  return y + lineHeight;
+}
+function selectModel(key) {
+  if (player) player.dispose();
+  const model = models[key];
+  document.querySelectorAll("[data-model]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.model === key)));
+  document.querySelector("#model-name").textContent = model.name;
+  document.querySelector("#mode").textContent = model.mode;
+  document.querySelector("#model-summary").textContent = model.summary;
+  const source = document.querySelector("#source");
+  source.textContent = (model.sourceLabel || "Model implementation") + " ↗";
+  source.href = "https://github.com/vllm-project/vllm-omni/blob/" + (model.revision || "06a28821a7f72bdb436c3df656b10f67fded0846") + "/" + model.source;
+  document.querySelector("#open-page").href = "models.html?model=" + key;
+  svg.replaceChildren();
+  element("title", {id: "model-title"}, svg, model.name + " execution and state");
+  element("desc", {id: "model-desc"}, svg, model.overview + " Click a module to learn its structure and state behavior.");
+  const defs = element("defs", {});
+  const marker = element("marker", {id: "arrow", markerWidth: 7, markerHeight: 7, refX: 6, refY: 3.5, orient: "auto"}, defs);
+  element("path", {d: "M0 0L7 3.5L0 7Z", fill: "context-stroke"}, marker);
+  const input = element("g", {class: "node", id: "input", "data-step": 0, "aria-label": model.input});
+  element("rect", {x: 18, y: 14, width: 764, height: 42, rx: 3}, input);
+  text(31, 40, model.input, "", input);
+  const gap = 22, speechGap = key === "minicpm" ? 46 : 0;
+  const width = (764 - gap * (model.modules.length - 1) - speechGap) / model.modules.length;
+  const x = index => 18 + index * (width + gap) + (index >= 2 ? speechGap : 0);
+  element("path", {d: `M${x(0) + width / 2} 56V113`, class: "edge", id: "input-edge", "marker-end": "url(#arrow)"});
+  if (key === "aura") {
+    element("path", {d: `M680 56V90H${x(1) + width / 2}V113`, class: "edge", id: "video-edge", "marker-end": "url(#arrow)"});
+    text(448, 81, "Video bypasses ASR", "meta");
+    const branch = x(1) + width;
+    element("path", {d: `M${branch} 152h10V102h25`, class: "edge", id: "silent-edge", "stroke-dasharray": "4 3", "marker-end": "url(#arrow)"});
+    text(branch + 42, 107, "Silent · end turn", "meta");
+  }
+  if (key === "minicpm") {
+    element("path", {d: `M${x(1) + width / 2} 114V57`, class: "edge", id: "listen-edge", "stroke-dasharray": "4 3", "marker-end": "url(#arrow)"});
+    text(x(1) + width / 2 + 12, 88, "LISTEN · keep listening", "meta");
+    text((x(1) + width + x(2)) / 2, 198, "SPEAK", "meta", svg, "middle").id = "speak-label";
+  }
+  if (key === "haru") {
+    element("path", {d: `M${x(2) + width / 2} 114V90H${x(1) + width / 2}V113`, class: "edge", id: "feedback-edge", "stroke-dasharray": "4 3", "marker-end": "url(#arrow)"});
+    text(400, 80, "Generated latent → next frame", "meta", svg, "middle");
+  }
+  model.modules.forEach((module, index) => {
+    const group = element("g", {class: "node", id: "module-" + index, "data-step": index + 1, "aria-label": module.name + ": " + module.type.join(", ")});
+    element("rect", {x: x(index), y: 114, width, height: 190, rx: 3}, group);
+    const center = x(index) + width / 2;
+    wrappedText(center, 143, module.name, width - 20, 22, "label", group);
+    let nextLine = 194;
+    module.type.forEach(line => { nextLine = wrappedText(center, nextLine, line, width - 20, 20, "small", group); });
+    wrappedText(center, 268, module.output, width - 20, 20, "small", group);
+    if (index > 0) element("path", {d: `M${x(index - 1) + width} 209H${x(index) - 2}`, class: "edge", id: "edge-" + index, "marker-end": "url(#arrow)"});
+  });
+  model.stages.forEach(stage => {
+    const left = x(stage.first), right = x(stage.last) + width, center = (left + right) / 2;
+    element("path", {d: `M${left} 320v6q0 5 5 5H${center - 8}l8 7 8 -7H${right - 5}q5 0 5 -5v-6`, class: "bracket"});
+    stage.name.split(" · ").forEach((line, index) => text(center, 357 + index * 20, line, "meta", svg, "middle"));
+  });
+  const state = element("g", {class: "node", id: "state", "data-step": model.modules.length + 1, "aria-label": "Retained state and the next input"});
+  element("rect", {x: 18, y: 400, width: 764, height: 60, rx: 3}, state);
+  model.state.forEach((line, index) => text(32, 424 + index * 23, line, index === 0 ? "meta" : "", state));
+  const steps = [{label: "Input", title: "Streaming input", text: model.inputDetail, nodes: ["input"], edges: ["input-edge", "video-edge"]},
+    ...model.modules.map((module, index) => ({label: module.name, title: module.name + " · " + model.stages.find(s => index >= s.first && index <= s.last).name,
+      text: module.detail, nodes: ["module-" + index], edges: [index === 0 ? "input-edge" : "edge-" + index, ...(key === "haru" && index === 2 ? ["feedback-edge"] : []), ...(key === "minicpm" && index === 1 ? ["listen-edge"] : []), ...(key === "aura" && index === 1 ? ["video-edge", "silent-edge"] : [])]})),
+    {label: "State", title: model.mode.startsWith("Native") ? "Continue with retained computation state" : "Build the next response from retained history", text: model.stateDetail, nodes: ["state"], edges: key === "haru" ? ["feedback-edge"] : []}];
+  player = createDuplexPlayer({steps, overview: {title: model.name + " · the complete path", text: model.overview, nodes: [], edges: []},
+    render(step) { highlightDiagram(svg, step); }
+  });
+  bindDiagramSteps(svg, player);
+}
+document.querySelectorAll("[data-model]").forEach(button => button.onclick = () => selectModel(button.dataset.model));
+const requested = new URLSearchParams(location.search).get("model");
+selectModel(Object.hasOwn(models, requested) ? requested : "minicpm");
+</script>
+</body>
+</html>
