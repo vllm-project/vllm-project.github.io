@@ -117,22 +117,90 @@ We validated cross-vendor bitwise identity progressively across four gates (all 
 
 ### Table 1: Gate 4 Triple Bitwise Parity (`Rollout == Verify == Differentiable Train Forward`)
 
-| RL Step (`B = 32 = 8 × 4`, ceiling `2,048`) | Verified Tokens | Observed Lengths (`min / mean / max`) | Verify vs. Rollout Mismatches | **Train Forward vs. Rollout Mismatches** | Pre-Update `ratio` Max Err | Training-Batch `exact_acc` / `reward`\* |
-|---|---:|---:|---:|---:|---:|---:|
-| **Step 0** (initial LoRA contribution = 0) | 3,325 | `44 / 103.9 / 171` | **0** | **0** | **0.0** | `87.50%` / `0.9563` |
-| **Step 1** (post-LoRA sync) | 5,090 | `77 / 159.1 / 261` | **0** | **0** | **0.0** | `90.62%` / `0.9719` |
-| **Total (64 responses)** | **8,415** | `44 – 261` | **0 / 8,415** | **0 / 8,415** | **0.0** | — |
+<style>
+.xarch-table-wrap { overflow-x: auto; margin: 1rem 0; }
+.xarch-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.xarch-table th, .xarch-table td { padding: 0.5rem 0.7rem; vertical-align: middle; }
+.xarch-table th.num, .xarch-table td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.xarch-table th.nowrap, .xarch-table td.nowrap { white-space: nowrap; }
+</style>
 
-*\*Steps 0 and 1 sample different GSM8K training prompts; these training-batch accuracies confirm valid trajectories rather than a statistically significant learning gain. On both steps, `train_vs_verify_bit_diffs = 0`, `logp_max_abs_diff = 0.0`, `rollout_probs_diff_max = 0.0`, Schulman `ppo_kl = 0.0`, and `train_pre_update_clip_frac = 0.0`.*
+<div class="xarch-table-wrap">
+<table class="xarch-table">
+<thead>
+  <tr>
+    <th class="nowrap">RL Step</th>
+    <th class="num">Tokens</th>
+    <th class="num">Length (min / mean / max)</th>
+    <th class="num">Verify Mismatches</th>
+    <th class="num">Train-Fwd Mismatches</th>
+    <th class="num">Pre-Update Ratio Err</th>
+  </tr>
+</thead>
+<tbody>
+  <tr>
+    <td class="nowrap"><strong>Step 0</strong> (LoRA contrib = 0)</td>
+    <td class="num">3,325</td>
+    <td class="num">44 / 103.9 / 171</td>
+    <td class="num"><strong>0</strong></td>
+    <td class="num"><strong>0</strong></td>
+    <td class="num"><strong>0.0</strong></td>
+  </tr>
+  <tr>
+    <td class="nowrap"><strong>Step 1</strong> (post-LoRA sync)</td>
+    <td class="num">5,090</td>
+    <td class="num">77 / 159.1 / 261</td>
+    <td class="num"><strong>0</strong></td>
+    <td class="num"><strong>0</strong></td>
+    <td class="num"><strong>0.0</strong></td>
+  </tr>
+  <tr>
+    <td class="nowrap"><strong>Total</strong> (64 responses)</td>
+    <td class="num"><strong>8,415</strong></td>
+    <td class="num">44 – 261</td>
+    <td class="num"><strong>0 / 8,415</strong></td>
+    <td class="num"><strong>0 / 8,415</strong></td>
+    <td class="num"><strong>0.0</strong></td>
+  </tr>
+</tbody>
+</table>
+</div>
 
-### Table 2: Gate 4 Live Weight Updates and Measured Phase Runtimes
+*Batch configuration: `B = 32` (`8 prompts × 4 completions`) per step, configured `max_new_tokens = 2,048` ceiling. On both steps, `train_vs_verify_bit_diffs = 0`, `logp_max_abs_diff = 0.0`, `rollout_probs_diff_max = 0.0`, Schulman `ppo_kl = 0.0`, and `train_pre_update_clip_frac = 0.0`.*
 
-| RL Step | Active Weights Fingerprint (`before → after`) | Ascend `grad_norm` | Ascend `lora_B_l2` | H20 Rollout (Rate) | Ascend 950DT Verify (Rate) | Ascend 950DT GRPO Training (Fwd + Bwd + Update + Export) | Sum of Measured Phases |
-|---|---|---:|---:|---:|---:|---:|---:|
-| **Step 0** | `943da167… → b237210a…` | `0.008615` | `0.056461` | `18.53 min` (`2.99 tok/s`) | `28.41 min` (`1.95 tok/s`) | `4.22 min` | `51.16 min` |
-| **Step 1** | `b237210a… → b0d60555…`\* | `0.007781` | `0.087811` | `28.92 min` (`2.93 tok/s`) | `38.62 min` (`2.20 tok/s`) | `6.07 min` | `73.61 min` |
+### Table 2: Gate 4 Live LoRA Updates and Weight Synchronization
 
-*\*Step 1 verifies and trains on the updated policy `b237210a…` produced by Step 0 after relaying the `1.24 MB` LoRA adapter back to H20-3e `vLLM`. The post-Step-1 state `b0d60555…` has no subsequent rollout in this two-step run. Rates are aggregate response tokens per second across configured devices and exclude loading and relay overhead.*
+<div class="xarch-table-wrap">
+<table class="xarch-table">
+<thead>
+  <tr>
+    <th class="nowrap">RL Step</th>
+    <th class="nowrap">Active Weights Fingerprint (before → after)</th>
+    <th class="num">Ascend Grad Norm</th>
+    <th class="num">Ascend LoRA B L2</th>
+    <th class="num">Train-Batch Acc / Reward*</th>
+  </tr>
+</thead>
+<tbody>
+  <tr>
+    <td class="nowrap"><strong>Step 0</strong></td>
+    <td class="nowrap"><code>943da167… → b237210a…</code></td>
+    <td class="num">0.008615</td>
+    <td class="num">0.056461</td>
+    <td class="num">87.50% / 0.9563</td>
+  </tr>
+  <tr>
+    <td class="nowrap"><strong>Step 1</strong></td>
+    <td class="nowrap"><code>b237210a… → b0d60555…</code>†</td>
+    <td class="num">0.007781</td>
+    <td class="num">0.087811</td>
+    <td class="num">90.62% / 0.9719</td>
+  </tr>
+</tbody>
+</table>
+</div>
+
+*\*Steps 0 and 1 sample different GSM8K training prompts; these training-batch accuracies confirm valid trajectories rather than a statistically significant learning gain. †Step 1 verifies and trains on the updated policy `b237210a…` produced by Step 0 after relaying the `1.24 MB` LoRA adapter back to H20-3e `vLLM`; the post-Step-1 state `b0d60555…` has no subsequent rollout in this two-step run.*
 
 ---
 
@@ -197,10 +265,41 @@ All canonical operator libraries, non-invasive `vLLM` / `vLLM-Ascend` plugins, C
 
 ### B. DeepSeek-V4.1-Flash Gate 3 (`B = 4`, `max_new_tokens = 16`) Summary
 
-| Step | Responses (`prompts × G`) | Verified Tokens | Active Weights Fingerprint (`before → after`) | Verify Mismatches | `grad_norm` / `lora_B_l2` | Phase Times (H20 / 950 Verify / 950 Train) |
-|---|---:|---:|---|---:|---:|---|
-| Step 0 | 4 (`2 × 2`) | 64 | `943da167… → 44e70638…` | **0** | `0.122042` / `0.056212` | `372.64 s` / `742.68 s` / `10.59 s` |
-| Step 1 | 4 (`2 × 2`) | 64 | `44e70638… → e2ef2e15…` | **0** | `0.081187` / `0.087927` | `395.56 s` / `906.51 s` / `10.79 s` |
+<div class="xarch-table-wrap">
+<table class="xarch-table">
+<thead>
+  <tr>
+    <th class="nowrap">Step</th>
+    <th class="num">Responses</th>
+    <th class="num">Tokens</th>
+    <th class="nowrap">Active Weights Fingerprint (before → after)</th>
+    <th class="num">Verify Mismatches</th>
+    <th class="num">Grad Norm</th>
+    <th class="num">LoRA B L2</th>
+  </tr>
+</thead>
+<tbody>
+  <tr>
+    <td class="nowrap">Step 0</td>
+    <td class="num">4 (2 × 2)</td>
+    <td class="num">64</td>
+    <td class="nowrap"><code>943da167… → 44e70638…</code></td>
+    <td class="num"><strong>0</strong></td>
+    <td class="num">0.122042</td>
+    <td class="num">0.056212</td>
+  </tr>
+  <tr>
+    <td class="nowrap">Step 1</td>
+    <td class="num">4 (2 × 2)</td>
+    <td class="num">64</td>
+    <td class="nowrap"><code>44e70638… → e2ef2e15…</code></td>
+    <td class="num"><strong>0</strong></td>
+    <td class="num">0.081187</td>
+    <td class="num">0.087927</td>
+  </tr>
+</tbody>
+</table>
+</div>
 
 ### C. Engine Integration Notes (`vLLM` and `vLLM-Ascend`)
 
