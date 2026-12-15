@@ -1,7 +1,7 @@
 ---
 layout: post
 title: "Zero Mismatch Across NVIDIA H20 and Huawei Ascend 950DT on DeepSeek-V4.1-Flash"
-author: "Rong Liu (Huawei Ascend), XiaoXin Wang (Huawei Ascend), and Ao Shen (Inferact)"
+author: "Rong Liu (Huawei Ascend), XiaoXin Wang (Huawei Ascend), YongQiang Ma (Huawei Ascend), and Ao Shen (Inferact)"
 date: 2026-12-15 09:00:00 +0000
 summary: "Bitwise-identical FP32 log-probabilities across NVIDIA H20-3e vLLM rollout, Huawei Ascend 950DT vLLM-Ascend verification, and GRPO training forward on DeepSeek-V4.1-Flash-1017 (0/8,415 mismatches across live LoRA updates)."
 image: /assets/figures/2026-12-15-zero-mismatch-h20-ascend950-deepseek-v41/hero.png
