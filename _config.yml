@@ -16,6 +16,14 @@ future: true
 
 remote_theme: jekyll/minima@5ce4006d175e6e5278bb63a0aad1a85e3bf2370b
 
+# Keep the standalone authoring draft out of the published site.
+exclude:
+  - radeon_attention_blog_v2.html
+  - vendor
+  - Gemfile
+  - Gemfile.lock
+  - node_modules
+
 plugins:
   - jekyll-feed
   - jekyll-seo-tag
