@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="550" viewBox="0 0 680 550" role="img" aria-labelledby="spectrum-title spectrum-desc">
+  <title id="spectrum-title">Top 64 eigenvalues of the layer-averaged router covariance</title>
+  <desc id="spectrum-desc">The 40 MoE routers in DeepSeek-V4.1-Flash yield a leading eigenvalue of 40.6, or 82.1 times the median. The 64 MoE routers in Inkling-FP8 yield a leading eigenvalue of 30.71, or 54.9 times the median of 0.559. The shaded region covers ranks 1 through 16.</desc>
+  <style>
+    text { font-family: Arial, Helvetica, "Liberation Sans", sans-serif; font-size: 22px; fill: #334155; }
+    .heading { font-weight: 700; fill: #0f172a; }
+    .deepseek { font-weight: 700; fill: #1d4ed8; }
+    .inkling { font-weight: 700; fill: #0f766e; }
+    .tick { font-size: 21px; }
+  </style>
+  <rect width="680" height="550" fill="white"/>
+  <g class="legend">
+    <text class="heading" x="22" y="29">Model (MoE layers)</text>
+    <text class="heading" x="445" y="29" text-anchor="end">Peak</text>
+    <text class="heading" x="646" y="29" text-anchor="end">Peak / median</text>
+    <path d="M22 41H646" stroke="#cbd5e1" stroke-width="2"/>
+    <path d="M24 62H50" stroke="#1d4ed8" stroke-width="5" stroke-linecap="round"/>
+    <text x="63" y="70">DeepSeek-V4.1-Flash (40L)</text>
+    <text class="deepseek" x="445" y="70" text-anchor="end">40.6</text>
+    <text class="deepseek" x="646" y="70" text-anchor="end">82.1×</text>
+    <path d="M24 96H50" stroke="#0d9488" stroke-width="5" stroke-linecap="round"/>
+    <text x="63" y="104">Inkling-FP8 (64L)</text>
+    <text class="inkling" x="445" y="104" text-anchor="end">30.71</text>
+    <text class="inkling" x="646" y="104" text-anchor="end">54.9×</text>
+  </g>
+  <g transform="translate(0 112)">
+    <rect x="84" y="20" width="562" height="336" fill="#fafcff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <rect x="85" y="21" width="132.81" height="334" fill="#dbeafe" fill-opacity=".62"/>
+    <g stroke="#dce5f0" stroke-width="1.5">
+      <path d="M84 47.38H646 M84 100.75H646 M84 141.13H646 M84 181.50H646 M84 234.87H646 M84 275.25H646"/>
+      <path d="M217.81 20V356 M360.54 20V356 M503.27 20V356"/>
+    </g>
+    <g text-anchor="end">
+      <text class="tick" x="73" y="54.38">50</text>
+      <text class="tick" x="73" y="107.75">20</text>
+      <text class="tick" x="73" y="148.13">10</text>
+      <text class="tick" x="73" y="188.50">5</text>
+      <text class="tick" x="73" y="241.87">2</text>
+      <text class="tick" x="73" y="282.25">1</text>
+      <text class="tick" x="73" y="322.62">0.5</text>
+    </g>
+    <path d="M84 356v6 M217.81 356v6 M360.54 356v6 M503.27 356v6 M646 356v6" stroke="#64748b" stroke-width="1.8"/>
+    <g text-anchor="middle">
+      <text class="tick" x="84" y="385">1</text>
+      <text class="tick" x="217.81" y="385">16</text>
+      <text class="tick" x="360.54" y="385">32</text>
+      <text class="tick" x="503.27" y="385">48</text>
+      <text class="tick" x="646" y="385">64</text>
+      <text class="heading" x="365" y="421">Eigenvalue rank (top 64)</text>
+      <text class="heading" transform="translate(25 188) rotate(-90)">Eigenvalue (log scale)</text>
+    </g>
+    <path d="M84 313.34H646" stroke="#64748b" stroke-width="2" stroke-dasharray="7 5"/>
+    <text class="tick" x="633" y="303" text-anchor="end">Noise floor ≈ 0.50</text>
+    <path d="M151 71H227 M161 63L151 71L161 79" fill="none" stroke="#1e40af" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <text class="deepseek" x="239" y="79">Low-dimensional routing subspace</text>
+    <polyline points="84.00,59.46 92.92,80.40 101.84,90.89 110.76,96.20 119.68,104.42 128.60,110.46 137.52,115.91 146.44,120.49 155.37,123.41 164.29,125.82 173.21,126.33 182.13,129.93 191.05,130.76 199.97,131.98 208.89,133.44 217.81,134.50 226.73,135.86 235.65,136.90 244.57,138.26 253.49,139.12 262.41,139.24 271.33,140.48 280.25,141.39 289.17,141.52 298.10,143.16 307.02,143.40 315.94,143.89 324.86,144.46 333.78,145.51 342.70,146.33 351.62,147.42 360.54,147.56 369.46,148.11 378.38,149.62 387.30,150.35 396.22,150.95 405.14,151.66 414.06,152.13 422.98,152.24 431.90,153.02 440.83,153.40 449.75,154.20 458.67,154.45 467.59,155.06 476.51,155.41 485.43,155.61 494.35,156.04 503.27,156.68 512.19,157.18 521.11,157.50 530.03,158.22 538.95,158.50 547.87,158.84 556.79,158.91 565.71,159.43 574.63,160.15 583.56,160.65 592.48,160.84 601.40,161.05 610.32,161.47 619.24,162.02 628.16,162.47 637.08,162.60 646.00,163.14" fill="none" stroke="#1D4ED8" stroke-width="3.00" stroke-linejoin="round" stroke-linecap="round"/>
+    <polyline points="84.00,75.77 92.92,85.14 101.84,88.71 110.76,93.93 119.68,108.60 128.60,111.33 137.52,117.19 146.44,118.86 155.37,122.10 164.29,123.71 173.21,126.11 182.13,127.73 191.05,129.24 199.97,131.35 208.89,131.60 217.81,133.42 226.73,134.26 235.65,135.53 244.57,135.73 253.49,136.49 262.41,137.13 271.33,138.68 280.25,138.93 289.17,139.96 298.10,141.00 307.02,141.39 315.94,141.94 324.86,143.45 333.78,143.70 342.70,144.26 351.62,145.00 360.54,145.71 369.46,146.74 378.38,147.44 387.30,147.92 396.22,148.43 405.14,148.68 414.06,148.94 422.98,149.81 431.90,150.32 440.83,151.01 449.75,151.17 458.67,151.93 467.59,152.34 476.51,152.87 485.43,153.81 494.35,153.99 503.27,154.30 512.19,154.81 521.11,155.31 530.03,155.99 538.95,156.33 547.87,156.56 556.79,157.10 565.71,157.54 574.63,157.87 583.56,158.15 592.48,158.65 601.40,159.26 610.32,159.65 619.24,159.86 628.16,160.25 637.08,160.51 646.00,160.68" fill="none" stroke="#0D9488" stroke-width="3.00" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="84" cy="59.46" r="6" fill="#1d4ed8" stroke="white" stroke-width="1.5"/>
+    <circle cx="84" cy="75.77" r="6" fill="#0d9488" stroke="white" stroke-width="1.5"/>
+  </g>
+</svg>
