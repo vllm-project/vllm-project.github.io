@@ -157,27 +157,27 @@ We compared vLLM-Router with [vLLM-Router 0.1.15](https://github.com/vllm-projec
 
 Both platforms ran DeepSeek-V4.1-Flash-1017 with DSpark enabled and tensor parallelism of four. We used two data-parallel (DP) ranks per H20-3e node and four per Ascend 910C node. The 16 H20-3e GPUs ran vLLM 0.32.0 with a limit of 32 concurrent sequences and 8,192 batched tokens per DP rank. We used W4A8 quantization on Ascend 910C.
 
-On H20-3e, we used the [AgentX Harness 1.0.14](https://github.com/SemiAnalysisAI/agentx-harness/tree/agentx-v1.0.14) with InferenceX to replay AgentX 256k, preserving inter-turn delays and subagent dependencies. Each run had a one-hour measurement window. We held each system's configuration fixed within a deployment and varied session concurrency (C). The vLLM-Router 0.1.15 baseline used HTTP workers. The other three configurations used gRPC workers. Dynamo and SMG both used cache-aware routing and session affinity. These comparisons measure the complete serving configurations.
+On H20-3e, we used the [AgentX Harness 1.0.14](https://github.com/SemiAnalysisAI/agentx-harness/tree/agentx-v1.0.14) with InferenceX to replay AgentX 256k, preserving inter-turn delays and subagent dependencies. Each run had a one-hour measurement window. We held each system's configuration fixed within a deployment and varied session concurrency (C). The vLLM-Router 0.1.15 baseline used HTTP workers. The other three configurations used gRPC workers. Dynamo and SMG both used cache-aware routing and session affinity.
 
 **Reading the results.** We divide the recorded output tokens from successful requests that started and finished within the measurement window by its duration in seconds. One completed request in the colocated SMG run at C128 lacked token counts and is excluded from throughput. We report mean, P50, P95, and P99 for time to first token (TTFT), time per output token (TPOT), and end-to-end request latency (E2E). Request latency includes gateway waits and excludes time between turns.
 
-Systems can advance to different turns within an hour. For paired comparisons, we matched requests by trace, agent, and turn, keeping only those that all four systems completed with the same output length.
+Systems can reach different turns in an hour. We paired requests by trace, agent, and turn, keeping only requests all four systems completed with the same output length. Each main agent and subagent has its own first turn. At C128 on H20-3e, this gave us 6,727 colocated and 7,252 disaggregated requests per system. Worker and gateway logs help locate delays, but the runs compare complete configurations and cannot isolate any single feature's contribution.
 
 ### Colocated prefill and decode
 
 #### Throughput and request latency
 
-**vLLM-Router delivered higher output throughput and lower mean request latency than vLLM-Router 0.1.15 at all eight colocated operating points** across the two platforms. The same held against Dynamo and SMG at all four H20-3e concurrency levels.
+**vLLM-Router delivered higher output throughput and lower mean request latency than vLLM-Router 0.1.15 at all eight colocated operating points.** It also led Dynamo and SMG on both metrics at all four H20-3e concurrency levels.
 
 At C64 on H20-3e, vLLM-Router delivered **1,788.05 output tokens/s**, up 5.51% over vLLM-Router 0.1.15, 12.41% over Dynamo, and 1.50% over SMG.
 
 <p align="center">
   <a href="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-h20-throughput.png"><img src="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-h20-throughput.png" alt="Output throughput for four colocated configurations on H20-3e, from 8 to 128 concurrent sessions." width="100%" loading="lazy"></a>
   <br>
-  <em>Figure 8a. In dual-axis plots, lines show measured values on the left. Bars on the right show the throughput increase or latency reduction for vLLM-Router relative to the baseline of the same color. Positive values favor vLLM-Router.</em>
+  <em>Figure 8a. Lines use the left axis. Bars use the right axis and show the throughput increase or latency reduction over the baseline of the same color. Positive values favor vLLM-Router.</em>
 </p>
 
-On Ascend 910C, both configurations peaked at C64. Throughput increased from 792.93 to **904.52 tokens/s**, a **14.07%** gain over vLLM-Router 0.1.15.
+Both configurations peaked at C64 on Ascend 910C. Throughput rose from 792.93 tokens/s with vLLM-Router 0.1.15 to **904.52 tokens/s**, a **14.07%** gain.
 
 <p align="center">
   <a href="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-910c-throughput.png"><img src="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-910c-throughput.png" alt="Colocated Ascend 910C output throughput peaks at 64 concurrent sessions." width="100%" loading="lazy"></a>
@@ -185,7 +185,7 @@ On Ascend 910C, both configurations peaked at C64. Throughput increased from 792
   <em>Figure 8b. Both configurations slowed at C96. vLLM-Router retained a 4.75% throughput lead.</em>
 </p>
 
-At C128 on H20-3e, vLLM-Router completed 140 more requests in an hour than vLLM-Router 0.1.15. Each response averaged about 16 fewer output tokens, so output throughput rose by just 0.14%.
+At C128 on H20-3e, vLLM-Router delivered **1,854.10 output tokens/s**. It completed 140 more requests than vLLM-Router 0.1.15, but responses averaged 16 fewer tokens, so throughput grew by just 0.14%. Throughput was 3.32% higher than Dynamo's and 3.45% higher than SMG's. Mean request latency was **69.47 seconds**, down 1.71%, 6.02%, and 3.80% relative to vLLM-Router 0.1.15, Dynamo, and SMG, respectively.
 
 <p align="center">
   <a href="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-h20-e2e.png"><img src="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-h20-e2e.png" alt="Mean and percentile request latency on H20-3e with colocated prefill and decode." width="100%" loading="lazy"></a>
@@ -201,14 +201,12 @@ On Ascend 910C at C64, mean request latency fell **12.66%**. Of the 6.60 seconds
   <em>Figure 9b. At C64, mean request latency fell from 52.09 to 45.50 seconds and P99 fell by 17.18% relative to vLLM-Router 0.1.15.</em>
 </p>
 
-#### Where the first placement matters
-
-**When a session returns to the same replica, an uneven first placement can mean repeated queueing.** At C128 on H20-3e, both vLLM-Router builds had prefix hit rates near 95%. Yet mean TTFT fell from 21.23 to 15.65 seconds, a **26.26%** reduction.
+On H20-3e at C128, vLLM-Router returned the first token **5.58 seconds earlier** than vLLM-Router 0.1.15 on average. Mean TTFT fell from 21.23 to 15.65 seconds, a 26.26% reduction. Generating the remaining tokens took 4.37 seconds longer, leaving a net saving of 1.21 seconds per request.
 
 <p align="center">
   <a href="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-h20-ttft.png"><img src="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-h20-ttft.png" alt="Colocated H20-3e TTFT and relative differences against the three comparison systems." width="100%" loading="lazy"></a>
   <br>
-  <em>Figure 10a. At C128, L1 cache hits saved the frontend from retokenizing approximately 704 million input tokens.</em>
+  <em>Figure 10a. On H20-3e at C128, L1 tokenizer cache hits avoided retokenizing about 704 million input tokens.</em>
 </p>
 
 <p align="center">
@@ -217,32 +215,30 @@ On Ascend 910C at C64, mean request latency fell **12.66%**. Of the 6.60 seconds
   <em>Figure 10b. On Ascend 910C, mean TTFT was 12.00% to 21.73% lower than with vLLM-Router 0.1.15.</em>
 </p>
 
-With consistent hashing, mean engine queue time ranged from 0.73 to 42.47 seconds across the four H20-3e replicas at C128. Agent-Aware admission checks active programs, engine queues, and KV capacity before KV-aware routing compares the work remaining on eligible replicas. The range narrowed to 6.45–9.61 seconds. **The request-weighted mean fell 56.50%, from 19.58 to 8.52 seconds.**
+#### First placement and returning turns at C128 on H20-3e
+
+**Compared with vLLM-Router 0.1.15, more requests ran concurrently and fewer waited in engine queues.** Consistent hashing bound a session to a replica without checking its load. vLLM-Router checked active programs, queue depth, and KV capacity before comparing the remaining work on eligible replicas. Both builds had prefix hit rates near 95%, yet the range of mean queue times across replicas narrowed from 0.73–42.47 seconds to 6.45–9.61 seconds. Mean engine queue time, weighted by request count, fell **56.5%, from 19.58 to 8.52 seconds**. Across the four replicas, an average of 17.83 requests were waiting, down from 40.90, while running sequences increased from 107.03 to 118.73.
 
 <p align="center">
   <a href="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-h20-queues.png"><img src="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-h20-queues.png" alt="Per-replica queue times, request-weighted mean wait, and total running sequences on H20-3e at C128." width="100%" loading="lazy"></a>
   <br>
-  <em>Figure 11. Each dot is one replica's mean engine queue time. The right panel sums running sequences across all four replicas. SMG did not expose comparable per-request engine queue times in these runs.</em>
+  <em>Figure 11. Each dot shows one replica's mean engine queue time. The right panel sums running sequences across all four replicas. SMG did not expose comparable engine queue times.</em>
 </p>
 
-**Against Dynamo, the largest difference was on the first turn.** In our configuration, [ThunderAgent](https://github.com/ai-dynamo/dynamo/blob/v1.7.0/lib/router-plugins/builtin/src/thunderagent/request_classifier/scheduler.rs) preferred the replica with the fewest tokens assigned to active programs among those with enough capacity. The [KV selector](https://github.com/ai-dynamo/dynamo/blob/v1.7.0/lib/kv-router/src/scheduling/queue.rs#L137-L160) honored that target while it was eligible. vLLM-Router kept eligible replicas in contention until it compared their current work.
-
-Across 1,232 paired first turns, mean TTFT was 14.54 seconds for vLLM-Router and 37.85 seconds for Dynamo. Dynamo spent 15.02 seconds on average before worker selection, including tokenization and admission. Placement alone cannot explain the full **23.31-second** gap.
+**Against Dynamo, the largest gain came on the first turn.** At admission, [ThunderAgent](https://github.com/ai-dynamo/dynamo/blob/v1.7.0/lib/router-plugins/builtin/src/thunderagent/request_classifier/scheduler.rs) preferred the eligible replica with the fewest tokens assigned to active programs, and the [KV selector](https://github.com/ai-dynamo/dynamo/blob/v1.7.0/lib/kv-router/src/scheduling/queue.rs#L137-L160) honored that choice while it remained eligible. vLLM-Router compared the remaining work across eligible replicas before binding a program. Of 1,379 binding attempts, 1,109 used load alone and 270 also weighed prefix reuse. Mean queue depth per replica ranged from 1.99 to 16.80 requests with Dynamo and from 3.65 to 4.87 with vLLM-Router. Across 1,232 paired first turns, including 1,050 subagent starts, mean TTFT fell from 37.85 to 14.54 seconds, a **23.31-second** gain. Dynamo spent 15.02 seconds on frontend work, including tokenization and admission, before selecting a worker. The remaining 22.83 seconds alone exceeded vLLM-Router's full first-turn TTFT.
 
 <p align="center">
   <a href="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-h20-by-turn.png"><img src="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-h20-by-turn.png" alt="First-turn and returning-turn TTFT, with short and long inter-turn gaps broken out for main agents." width="100%" loading="lazy"></a>
   <br>
-  <em>Figure 12. First turns were 18.3% of 6,727 paired requests but accounted for 79.8% of the mean TTFT gap with Dynamo. The two groups on the right are subsets of returning turns.</em>
+  <em>Figure 12. First turns made up 18.3% of the 6,727 paired requests and accounted for 79.8% of the cumulative TTFT savings over Dynamo. The two rightmost groups cover only main-agent follow-up turns.</em>
 </p>
 
-**Against SMG, returning turns accounted for about 65% of the mean TTFT gap.** Once SMG reached its global limit of 128 in-flight requests, returning requests also waited for admission. vLLM-Router managed admission per replica and allowed programs within their retention period to continue. Across 5,495 paired returning turns, mean TTFT was **2.87 seconds lower** with vLLM-Router.
-
-Across all completed requests at C128, more sequences shared the devices and generation slowed. Compared with vLLM-Router 0.1.15, vLLM-Router returned the first token 5.58 seconds earlier on average and spent 4.37 seconds longer generating the rest. The average request still finished **1.21 seconds sooner**.
+**Against SMG, returning turns accounted for 65% of the cumulative TTFT savings.** SMG applied its global limit of 128 in-flight requests to new and returning turns alike. vLLM-Router managed admission per replica. A program returning before its dynamic TTL expired could continue without waiting for readmission. The 5,495 paired follow-up requests outnumbered first turns by more than four to one. Their mean TTFT fell by **2.87 seconds**. Longer pauses freed admission capacity while preserving affinity. In all 1,754 recorded resumptions, the program returned to its original replica, which had admitted another program during 1,418 of those pauses.
 
 <p align="center">
   <a href="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-h20-tpot.png"><img src="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-h20-tpot.png" alt="Colocated H20-3e TPOT across four systems, including mean and tail values." width="100%" loading="lazy"></a>
   <br>
-  <em>Figure 13a. Mean TPOT for vLLM-Router was the lowest of the four at C64 and rose to 65.31 ms at C128.</em>
+  <em>Figure 13a. At C64, vLLM-Router had the lowest mean TPOT. At C128, it rose to 65.31 ms, compared with 57.86 ms for vLLM-Router 0.1.15.</em>
 </p>
 
 <p align="center">
@@ -255,9 +251,7 @@ Across all completed requests at C128, more sequences shared the devices and gen
 
 #### Throughput and request latency
 
-**vLLM-Router had the lowest mean TTFT at all four concurrency levels on H20-3e.** It led in output throughput at C8, C32, and C128.
-
-At C128, output throughput reached **2,275.10 tokens/s**, up 2.3% over vLLM-Router 0.1.15, 9.63% over Dynamo, and 1.27% over SMG.
+**vLLM-Router had the lowest mean TTFT at all four concurrency levels on H20-3e.** It led in output throughput at C8, C32, and C128. At C128, throughput reached **2,275.10 output tokens/s**, up 2.3% over vLLM-Router 0.1.15, 9.63% over Dynamo, and 1.27% over SMG.
 
 <p align="center">
   <a href="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/disaggregated-throughput.png"><img src="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/disaggregated-throughput.png" alt="Output throughput on one prefill node and one decode node." width="100%" loading="lazy"></a>
@@ -265,7 +259,7 @@ At C128, output throughput reached **2,275.10 tokens/s**, up 2.3% over vLLM-Rout
   <em>Figure 14. SMG led at C64 with 1,979.58 tokens/s. vLLM-Router was 1.25% behind.</em>
 </p>
 
-At C128, vLLM-Router also had the lowest mean and P99 request latency, **56.20 seconds** and **266.56 seconds**, respectively. Mean latency was 8.86% lower than vLLM-Router 0.1.15, 19.04% lower than Dynamo, and 9.24% lower than SMG.
+At C128, vLLM-Router also had the lowest mean and P99 request latency, **56.20 seconds** and **266.56 seconds**, respectively. Mean latency was 8.86% lower than with vLLM-Router 0.1.15, 19.04% lower than with Dynamo, and 9.24% lower than with SMG.
 
 <p align="center">
   <a href="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/disaggregated-e2e.png"><img src="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/disaggregated-e2e.png" alt="Disaggregated H20-3e request latency by concurrency and percentile." width="100%" loading="lazy"></a>
@@ -281,35 +275,31 @@ At C128, vLLM-Router also had the lowest mean and P99 request latency, **56.20 s
   <em>Figure 16. We grouped the paired requests by the input length reported by vLLM-Router. Here 1K means 1,024 tokens.</em>
 </p>
 
-#### Keeping decode affinity while balancing prefill
+#### Balancing prefill while retaining decode affinity at C128
 
-vLLM-Router 0.1.15 hashed each session to both a P and a D replica. **vLLM-Router preserved D affinity and evaluated P placement on each turn.** Both versions had P-side prefix hit rates near 95% at C128. The mean absolute difference between the two P queue lengths fell from 29.22 to 9.33 requests, a reduction of about **68%**.
+**Requests spent less time in both engine queues than with vLLM-Router 0.1.15.** Consistent hashing fixed both P and D for a session. vLLM-Router kept the D binding and evaluated P placement on every turn. All 1,848 observed resumptions returned to the original D. In 1,630 cases, that D had admitted another program during the pause. With P-side prefix hit rates near 95% for both builds, the mean absolute gap between the two P queue lengths fell **68%, from 29.22 to 9.33 requests**. Mean engine queue time fell from 29.27 to 14.88 seconds on P and from 6.98 to 1.58 seconds on D. These timings exclude gateway waits.
 
 <p align="center">
   <a href="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/disaggregated-ttft.png"><img src="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/disaggregated-ttft.png" alt="Mean and tail TTFT with disaggregated serving on H20-3e." width="100%" loading="lazy"></a>
   <br>
-  <em>Figure 17. At C128, mean TTFT was 37.64 seconds for vLLM-Router. P99 was higher than Dynamo's.</em>
+  <em>Figure 17. At C128, mean TTFT was 37.64 seconds for vLLM-Router. Its P99 TTFT was higher than Dynamo's.</em>
 </p>
 
-Dynamo also enabled [soft affinity on P](https://github.com/ai-dynamo/dynamo/blob/v1.7.0/lib/llm/src/kv_router/prefill_router/activation.rs#L378-L392). In the C128 logs, all 6,093 consecutive request pairs we could match returned to the same P rank. vLLM-Router updated its estimates from worker progress reports before adding the incoming turn's prefill work. The mean P queue gap was 9.33 requests for vLLM-Router and 15.77 for Dynamo. On paired requests, vLLM-Router returned the first token **14.63 seconds earlier** on average.
+**Compared with Dynamo, the two P queues were closer in length and more sequences ran on D.** Dynamo enabled [soft affinity on P](https://github.com/ai-dynamo/dynamo/blob/v1.7.0/lib/llm/src/kv_router/prefill_router/activation.rs#L378-L392). All 6,093 consecutive request pairs we could match in its logs returned to the same P rank. Before choosing P on each turn, vLLM-Router accounted for work already completed on each replica using worker progress reports (13,143 updates during the run). The mean gap between P queues fell **40.8%, from 15.77 to 9.33 requests**, even as their combined length rose from 17.31 to 34.62. The two D replicas ran 43.80 sequences on average, up from 37.91. On paired requests, Dynamo spent 39.26 seconds, or 75% of TTFT, on input processing, admission, and routing before selecting P. Despite its longer combined P queue, vLLM-Router returned the first token **14.63 seconds earlier** on average.
 
 <p align="center">
   <a href="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/disaggregated-load.png"><img src="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/disaggregated-load.png" alt="Average absolute gap between prefill queue lengths and average total running decode sequences at C128." width="100%" loading="lazy"></a>
   <br>
-  <em>Figure 18. The left panel measures how evenly requests were distributed across the two P queues. The right panel shows concurrency across the two D replicas.</em>
+  <em>Figure 18. The left panel averages the absolute difference between P queue lengths over samples taken about 15 seconds apart. Compared with SMG, the gap narrowed from 16.36 to 9.33 requests and the mean number of sequences running across both D replicas rose from 41.35 to 43.80.</em>
 </p>
 
-[SMG selected P first](https://github.com/smg-project/smg/blob/v1.15.0/model_gateway/src/routers/common/placement.rs), then picked a compatible D. vLLM-Router established the D binding first. Requests waiting for dispatch could move ahead if they needed less prefill work, with a wait limit to protect older requests. The per-D in-flight limits also differed, at 48 for vLLM-Router and 40 for SMG.
-
-Compared with SMG, paired requests at C128 received their first token **9.06 seconds earlier** and finished **8.25 seconds sooner** on average. These measurements include the effects of both placement and dispatch limits.
+**Against SMG, the reduction in TTFT outweighed slower generation.** [SMG selected P first](https://github.com/smg-project/smg/blob/v1.15.0/model_gateway/src/routers/common/placement.rs), then picked a compatible D. vLLM-Router established the D binding first and checked D capacity before sending work to P. Among requests waiting for a D permit, it favored less prefill work 5,262 times and gave the oldest eligible request priority 1,593 times to prevent starvation. Across paired requests, vLLM-Router returned the first token **9.06 seconds earlier** and completed the response **8.25 seconds sooner** on average. These gains reflect the full configurations, including different in-flight limits per D replica (48 for vLLM-Router and 40 for SMG).
 
 <p align="center">
   <a href="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/disaggregated-tpot.png"><img src="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/disaggregated-tpot.png" alt="Mean and tail time per output token under disaggregated serving." width="100%" loading="lazy"></a>
   <br>
   <em>Figure 19. At C128, mean TPOT for vLLM-Router was about 1 ms higher than for Dynamo and SMG.</em>
 </p>
-
-Finally, **a program could give up admission capacity and still return to its previous D replica**. All 1,848 recorded program resumptions at C128 returned to the original D. In 1,630 cases, that replica had admitted another program during the gap.
 
 ## Takeaways
 
