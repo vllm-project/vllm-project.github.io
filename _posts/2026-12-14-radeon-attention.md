@@ -243,6 +243,8 @@ This post explains three ways the vLLM attention backends for AMD Radeon™ Grap
 <li><strong>Compress</strong> the KV cache with Octave, so each token's keys and values take fewer bytes.</li>
 </ol>
 
+The post compares six vLLM attention backends: <span class="be be-rocm"><code>ROCM_ATTN</code></span>, <span class="be be-triton"><code>TRITON_ATTN</code></span>, <span class="be be-segmented"><code>ROCM_SEGMENTED_ATTN</code></span>, <span class="be be-aiter"><code>ROCM_AITER_UNIFIED_ATTN</code></span>, <span class="be be-octave"><code>ROCM_OCTAVE</code></span> and <span class="be be-rdna"><code>ROCM_RDNA_ATTN</code></span>.
+
 We measure the attention backends on three generations of AMD Radeon™ Graphics:
 
 <ul>
