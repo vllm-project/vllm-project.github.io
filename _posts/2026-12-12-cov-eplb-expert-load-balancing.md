@@ -65,13 +65,13 @@ The average per-step max/mean load ratio (`avg_hm`, where `1.00×` is ideal) rea
 
 **Would randomly shuffling the experts help?** Averaged over 10 seeds, `RandomPerm` reduced `avg_hm` by just **1.66%** on Inkling-FP8 and increased it by **1.28%** on DeepSeek-V4.1-Flash layers `0–19` and **0.08%** on layers `20–39`. Random placement can still put experts that peak together on the same rank.
 
-Cov-EPLB uses co-activation to decide which experts to place apart. [Technique 1](https://github.com/vllm-project/vllm/pull/73053) estimates co-activation from router weights at load time. [Technique 2](https://github.com/vllm-project/vllm/pull/73582) tracks how experts' tile costs vary together during serving and swaps experts as the workload changes. The two techniques can run independently or together without extra expert replicas.
+Cov-EPLB uses co-activation to decide which experts to place apart. [Technique 1](https://github.com/vllm-project/vllm/pull/73053) estimates co-activation from router weights at load time. [Technique 2](https://github.com/vllm-project/vllm/pull/73582) swaps experts as the workload changes. The two techniques can run independently or together without extra expert replicas.
 
 ---
 
 ## Technique 1: Load-time EP dispersion
 
-Which experts should we separate before the first request arrives? In each MoE layer $l$, we aim to minimize the within-rank covariance sum derived above. For each expert pair,
+Which experts should we separate before the first request arrives? Because first-order mean skew is largely dictated by the unseen serving workload, where specific input domains consistently activate particular experts, it cannot be known before traffic arrives. At load time, we therefore focus on reducing second-order step-to-step fluctuations by minimizing the within-rank covariance sum in each MoE layer $l$. For each expert pair,
 
 <div align="center">
 
@@ -106,7 +106,7 @@ $\displaystyle = \tilde{W}_l (X^\top X)\tilde{W}_l^\top.$
 
 </div>
 
-The missing piece at load time is $X^\top X$. We have only the checkpoint's router weights. A single-layer baseline uses $\tilde{W}_l\tilde{W}_l^\top$, implicitly replacing $X^\top X$ with $I_H$. This weights all $H$ dimensions equally, so features unrelated to routing can dilute the signal ([Elhage et al., 2021](https://transformer-circuits.pub/2021/framework/index.html), [Chi et al., NeurIPS 2022](https://arxiv.org/abs/2204.09179)).
+The missing piece at load time is $X^\top X$. We have only the checkpoint's router weights. A single-layer baseline uses $\tilde{W}_l\tilde{W}_l^\top$, implicitly replacing $X^\top X$ with $I_H$. This weights all $H$ dimensions equally, even though non-routing features occupy most of the hidden space and can dilute the routing signal ([Elhage et al., 2021](https://transformer-circuits.pub/2021/framework/index.html); [Chi et al., NeurIPS 2022](https://arxiv.org/abs/2204.09179)).
 
 **Why use all layers?** Every MoE layer reads from the same residual stream. We expect routing directions to recur across layers while layer-specific noise averages out. To see which directions stand out across the $L$ MoE layers, we compute the layer-averaged router covariance from the checkpoint's `gate.weight` tensors.
 
@@ -145,7 +145,7 @@ $\displaystyle = \tilde{W}_l (P^\top P)\tilde{W}_l^\top.$
 
 Now $P^\top P$ replaces the missing $X^\top X$. It is the row-normalized counterpart of $\Sigma_{\text{route}}$, giving more weight to directions shared across layers.
 
-**Why apply ReLU?** Since the router weights are centered across experts, each probe's scores have zero mean before row-wise rescaling. With $k \ll E$, we assume that negative scores rarely enter the top $k$. Yet two negative scores on the same probe have a positive product, which can look like co-activation. Hard `Top-k` selection would leave only $k$ active experts per probe, making the estimate sensitive to the specific probes we chose.
+**Why apply ReLU?** Since the router weights are centered across experts, each probe's scores have zero mean before row-wise rescaling. With $k \ll E$, we assume that negative scores rarely enter the top $k$. Yet two negative scores on the same probe have a positive product, which can look like co-activation. Hard `Top-k` selection would leave only $k$ active experts per probe, increasing the risk of overfitting to the specific probes we chose.
 
 We use ReLU to keep the strength of positive responses, then subtract each expert's mean response across the $LE$ probes.
 
