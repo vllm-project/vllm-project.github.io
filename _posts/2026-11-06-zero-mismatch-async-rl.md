@@ -18,7 +18,7 @@ tags:
 - The rollout-to-learner gap has two parts. Weight lag changes smoothly and unclipped importance sampling (IS) controls it. Kernel mismatch, where rollout and training compute different numbers for the same weights, fluctuates and persists despite IS.
 - Align the kernels, and unclipped IS corrects the remaining weight lag without sample-rejection gates. [REINFORCE Zero](https://github.com/hijkzzz/REINFORCE-Zero) (NVIDIA Research and Inferact) trains stably for **20,000 updates**, learns at **policy lag 64**, and reaches **2.40×** the training-step throughput of synchronous training with aligned kernels.
 - Zero mismatch now covers **DeepSeek-V4.1-Flash** (DAPO rollout step within 10% of the fast baseline), **Kimi K3.1** on day 0, and both DeepSeek-V4-Flash and Kimi K3.1 on **AMD MI355X**.
-- Everything is in [Inferact/zero-mismatch-rl](https://github.com/Inferact/zero-mismatch-rl).
+- Everything is in [vllm-project/zero-mismatch-rl](https://github.com/vllm-project/zero-mismatch-rl).
 
 ## 1. From synchronous to asynchronous
 
@@ -160,7 +160,7 @@ Zero mismatch is a property of the kernels, not of one vendor. On MI355X, as on 
 
 REINFORCE Zero: the paper and code are at [hijkzzz/REINFORCE-Zero](https://github.com/hijkzzz/REINFORCE-Zero), and the training code is in [NVIDIA-NeMo/labs-molt](https://github.com/NVIDIA-NeMo/labs-molt).
 
-Zero mismatch: [Inferact/zero-mismatch-rl](https://github.com/Inferact/zero-mismatch-rl) holds the agent skill and, for every model in this post, its recipe, what broke, how it was fixed, and the code.
+Zero mismatch: [vllm-project/zero-mismatch-rl](https://github.com/vllm-project/zero-mismatch-rl) holds the agent skill and, for every model in this post, its recipe, what broke, how it was fixed, and the code.
 
 **Next**: long asynchronous runs on these large models, and performance optimization on Kimi K3.1.
 
