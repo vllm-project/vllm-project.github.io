@@ -24,7 +24,7 @@ In our benchmarks on 8 NVIDIA B200 GPUs, combining both techniques improves disa
 ## Motivation
 
 <p align="center">
-<img src="/assets/figures/2026-12-12-cov-eplb/fig_motivation.png" alt="Across 64 prefill chunks, rank 7 is busiest early and rank 0 is busiest later. The eight ranks average 0.89 to 1.06 times the ideal load." width="100%">
+<img src="/assets/figures/2026-12-12-cov-eplb/fig_motivation.svg" alt="Across 64 prefill chunks, rank 7 is busiest early and rank 0 is busiest later. The eight ranks average 0.89 to 1.06 times the ideal load." width="100%">
 <br>
 <em>Figure 1. Inkling-FP8, layer 22. Each row is an EP rank and each column is a prefill chunk. Darker red indicates higher load, up to 2× the ideal share or more. The bars on the right show the 64-chunk means, with a dashed line at 1×.</em>
 </p>
@@ -101,7 +101,7 @@ $$
 We find that a few directions dominate the spectrum (Figure 2). The leading eigenvalue is **54.9×** the median on Inkling-FP8 (30.71 vs. 0.559) and **82.1×** the median on DeepSeek-V4.1-Flash.
 
 <p align="center">
-<img src="/assets/figures/2026-12-12-cov-eplb/fig2-routing-spectrum.svg" alt="The largest router covariance eigenvalue is 54.9 times the median on Inkling-FP8 and 82.1 times the median on DeepSeek-V4.1-Flash." width="100%">
+<img src="/assets/figures/2026-12-12-cov-eplb/fig2-routing-spectrum.svg?v=2" alt="The largest router covariance eigenvalue is 54.9 times the median on Inkling-FP8 and 82.1 times the median on DeepSeek-V4.1-Flash." width="100%">
 <br>
 <em>Figure 2. Top 64 eigenvalues of the layer-averaged router covariance. The spectrum uses all 64 Inkling-FP8 MoE routers (1 BF16 and 63 FP8), as does load-time dispersion. Online EPLB and the traces cover only the 63 FP8 layers. DeepSeek-V4.1-Flash has 40 MoE routers.</em>
 </p>
