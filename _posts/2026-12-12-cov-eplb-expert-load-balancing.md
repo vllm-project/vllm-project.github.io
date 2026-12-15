@@ -106,21 +106,28 @@ We find that a few directions dominate the spectrum (Figure 2). The leading eige
 <em>Figure 2. Top 64 eigenvalues of the layer-averaged router covariance. Inkling-FP8 has 64 MoE layers and DeepSeek-V4.1-Flash has 40.</em>
 </p>
 
-This cross-layer sum gives us a direct substitute for missing tokens $X$. We stack all $L \times E$ unit-norm router rows across layers into a matrix of **synthetic probes**, $V = [V_0^\top, \dots, V_{L-1}^\top]^\top \in \mathbb{R}^{(LE) \times H}$, and feed $V$ into layer $l$'s router via $V_l V^\top$. Taking inner products of these probe scores gives $(V_l V^\top)(V_l V^\top)^\top = V_l (V^\top V) V_l^\top$. Because $V^\top V = \sum_{k=0}^{L-1} V_k^\top V_k$ is the row-normalized counterpart of $\Sigma_{\text{route}}$, this replaces the noisy uniform metric $I_H$ in $V_l V_l^\top$ with the shared routing subspace.
-
-A negative score in $V_l V^\top$ means that the expert's original logit for that probe was below the mean across experts. With $k \ll E$, we assume that experts with negative scores after centering and rescaling fall outside the `Top-k`. We therefore apply $\mathrm{ReLU}$ to the probe responses so that two negative scores cannot produce a positive product. We then center each expert's response profile across probes and compute the pairwise correlation $\rho_{l,ij}$.
+This cross-layer sum gives us a direct substitute for the missing inputs $X$. Specifically, we normalize each row $\tilde{w}_{l,i}^\top$ of $\tilde{W}_l$ to unit $\ell_2$ norm, $v_{l,i} = \tilde{w}_{l,i}/\|\tilde{w}_{l,i}\|_2$, forming $V_l \in \mathbb{R}^{E \times H}$ to match RMSNorm inputs and prevent high-norm layers from dominating. Stacking all $L \times E$ unit-norm rows across layers forms the matrix of **synthetic probes**:
 
 <div align="center">
 
-$\displaystyle A_l = \max(0,V_l V^\top),\quad$
-$\displaystyle \rule{0pt}{1.9em}\tilde{A}_l = A_l-\frac{1}{LE} A_l \mathbf{1}\,\mathbf{1}^\top,\;\;$
-$\displaystyle \rule{0pt}{1.9em}\rho_{l,ij} = \frac{\tilde{a}_{l,i}^\top\tilde{a}_{l,j}}{\|\tilde{a}_{l,i}\|_2\,\|\tilde{a}_{l,j}\|_2} \in [-1,1].$
+$\displaystyle V = \big[V_0^\top, \dots, V_{L-1}^\top\big]^\top \in \mathbb{R}^{(LE)\times H},\quad$
+$\displaystyle \rule{0pt}{1.9em}V^\top V = \sum_{l=0}^{L-1} V_l^\top V_l.$
 
 </div>
 
-**How well do the probes predict co-activation?** We used the same `C1`–`C3` prefill traces to evaluate the predictions. For each layer and step, we divided each expert's token count by the total count across experts. We then correlated these load shares across steps to obtain an empirical expert correlation matrix for each layer.
+We feed $V$ into layer $l$'s centered router via $\tilde{W}_l V^\top$, testing how strongly each expert responds to routing directions from all layers. Directly taking inner products of these responses gives $(\tilde{W}_l V^\top)(\tilde{W}_l V^\top)^\top = \tilde{W}_l (V^\top V) \tilde{W}_l^\top$. Because $V^\top V$ is the row-normalized counterpart of $\Sigma_{\text{route}}$, this inner product replaces the noisy identity $I_H$ in $\tilde{W}_l \tilde{W}_l^\top$ with the shared routing subspace.
 
-For each layer, we computed Pearson's $r$ between the strict upper triangles of the predicted and empirical matrices, counting each expert pair once and excluding the diagonal. We averaged $r$ over the recorded layers. Compared with the single-layer baseline $V_l V_l^\top$, the ReLU probes raised mean $r$ from **0.2220 to 0.2717 (+22.4%)** on Inkling-FP8 and from **0.2555 to 0.3039 (+18.9%)** on DeepSeek-V4.1-Flash. The traces serve as ground truth for this comparison. The initial placement uses checkpoint weights alone.
+Since the router weights are centered across experts, each probe's scores have zero mean before row-wise rescaling. With $k \ll E$, we assume that experts with negative centered scores rarely enter the top $k$. We therefore apply $\mathrm{ReLU}$ to prevent shared negative responses from being interpreted as evidence of co-activation. We then center each expert's response profile across the $LE$ probes and compute the pairwise correlation $\rho_{l,ij}$.
+
+<div align="center">
+
+$\displaystyle A_l = \max(0, \tilde{W}_l V^\top),\quad$
+$\displaystyle \rule{0pt}{1.9em}\tilde{A}_l = A_l - \frac{1}{LE} A_l \mathbf{1}\,\mathbf{1}^\top,\;\;$
+$\displaystyle \rule{0pt}{1.9em}\rho_{l,ij} = \frac{\tilde{a}_{l,i}^\top \tilde{a}_{l,j}}{\|\tilde{a}_{l,i}\|_2\,\|\tilde{a}_{l,j}\|_2} \in [-1, 1].$
+
+</div>
+
+where $\tilde{a}_{l,i}^\top$ is row $i$ of $\tilde{A}_l$.
 
 ### Step 2: Variance minimization
 
@@ -135,17 +142,7 @@ $\displaystyle \rule{0pt}{2.4em}=\min_{\pi}\sum_{r=0}^{R-1}\left\|\sum_{i\in\pi^
 
 Geometrically, this objective pushes the sum of expert vectors on each rank toward zero. Experts that tend to fire together ($\rho_{l,ij} > 0$) add constructively and lengthen a rank's vector sum, so the solver **splits them across different ranks**. Mutually exclusive experts ($\rho_{l,ij} < 0$) cancel each other out, so the solver **pairs them on the same rank** to smooth load spikes.
 
-At model load time, EP ranks solve these per-layer partitions in parallel via greedy assignment followed by pairwise swap refinement (`3.54–4.53 s` total, or `0.7%–1.5%` of startup), then synchronously reorder each layer's router and expert FFN weights by the same permutation matrix $P$:
-
-<div align="center">
-
-$\displaystyle W_{\text{gate}} \leftarrow P W_{\text{gate}},\quad$
-$\displaystyle \rule{0pt}{1.3em}b_{\text{gate}} \leftarrow P b_{\text{gate}},\quad$
-$\displaystyle \rule{0pt}{1.3em}\text{FFN}_{\text{experts}} \leftarrow P\,\text{FFN}_{\text{experts}}.$
-
-</div>
-
-Because this purely relabels internal expert IDs $0 \dots E-1$, MoE outputs are **mathematically equivalent** to the unpermuted model, with **0 extra HBM**, **0 runtime remapping**, and **0 serving overhead** (see [PR #73053](https://github.com/vllm-project/vllm/pull/73053) for loader integration details).
+At model load time, EP ranks solve these per-layer partitions in parallel via greedy assignment followed by pairwise swap refinement (`3.54–4.53 s` total, or `0.7%–1.5%` of startup), then synchronously reorder each layer's router and expert FFN weights.
 
 ---
 
@@ -215,11 +212,9 @@ The end-to-end results below come from the [benchmark runs reported in PR #73582
 | **C3** | Prefill | Mixed production gateway (short `math`/`chat` + long contexts) | 2K–128K | 1 |
 | **D1** | Decode | Six waves at high concurrency with domain shift | 4K–8K | 1,024 |
 
-We split each prefill suite into eight queues balanced by prompt token count. Inkling-FP8 (`DP=1`, `TP=8`) replays one queue. DeepSeek-V4.1-Flash (`DP=8`) replays all eight, one per DP rank. For `C1`–`C3`, we report total requests per deployment and average prompt tokens per DP rank.
-
-- **C1** uses 32 requests on Inkling and 256 on DeepSeek. At 65,536 tokens per request, both average **2.10M prompt tokens per DP rank**.
-- **C2** mixes seven long-context domains (`book`, `code`, `dialogue`, `icl`, `multi_qa`, `single_qa`, and `struct`). Inkling runs 18 requests (2.08M tokens per DP rank) and DeepSeek runs 161 (2.10M per DP rank).
-- **C3** simulates a production gateway that interleaves short `math` and `chat` prompts (~85% of requests) with long prompts from all seven `C2` domains. Inkling runs 89 requests (2.05M tokens per DP rank) and DeepSeek runs 794 (2.11M per DP rank).
+- **C1** uses 256 requests (16.8M tokens) on DeepSeek and 32 (2.1M tokens) on Inkling.
+- **C2** mixes seven long-context domains (`book`, `code`, `dialogue`, `icl`, `multi_qa`, `single_qa`, and `struct`; 161 requests / 16.8M tokens on DeepSeek, 18 requests / 2.1M tokens on Inkling).
+- **C3** simulates a mixed production gateway (`794` requests / `16.8M` tokens on DeepSeek, `89` requests / `2.05M` tokens on Inkling), interleaving high-frequency `math` and `chat` traffic (~85% of requests) with long-context requests from all seven `C2` domains across `2K–128K` prompt lengths, creating continuous length and domain shifts.
 - **D1** switches from `math` in waves 0–2 to an eight-domain mix in waves 3–5. Each wave runs 768 concurrent requests on DeepSeek (4,608 total) and 512 on Inkling (3,072 total). To isolate true D-node behavior, each wave prefills all prompts into GPU KV cache and parks them after token 1, then releases all $B$ requests simultaneously into a 100% `FULL_DECODE_ONLY` decode phase (`0` mixed prefill steps, `0` preemptions).
 
 ---
