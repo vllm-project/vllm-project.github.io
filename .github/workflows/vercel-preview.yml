@@ -47,7 +47,7 @@ env:
   PR: ${{ github.event.pull_request.number || inputs.pr }}
   ENVIRONMENT: vllm.ai/blog preview
   # Vercel branch URL: <project>-git-<branch, slugified>-<team>.vercel.app
-  PREVIEW_HOST: https://vllm-website-git-blog-preview-pr-${{ github.event.pull_request.number || inputs.pr }}-inferact-inc.vercel.app
+  PREVIEW_HOST: https://vllm-website-git-blog-preview-pr-${{ github.event.pull_request.number || inputs.pr }}-v-llm-project.vercel.app
 
 jobs:
   preview:
