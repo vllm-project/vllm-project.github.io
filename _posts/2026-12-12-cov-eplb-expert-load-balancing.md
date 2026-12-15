@@ -233,35 +233,38 @@ $\displaystyle =\sum_{t=1}^{N}w_t\,\mathrm{Var}_r(L_r(t)).$
 
 ### Step 2: Minimize weighted variance with pairwise swaps
 
-**How does this connect to Technique 1?** Represent each expert by a vector $x_i$ with entries $x_i(t)=\sqrt{w_t}\,\ell_i(t)$. In the inner product of two vectors, the two square roots multiply to $w_t$. These inner products form the co-activation Gram matrix $G$.
+**How does this connect to Technique 1?** Represent each expert $i$ by an $N$-dimensional load-profile vector $x_i$ across the window, with entry $x_i(t)=\sqrt{w_t}\,\ell_i(t)$ at step $t$. Taking the inner product of two experts' vectors multiplies the two square roots into $w_t$, recovering the co-activation Gram matrix $G$:
 
 <div align="center">
 
-$\displaystyle G_{ij}=x_i^\top x_j=\sum_t w_t\,\ell_i(t)\ell_j(t)$
-$\displaystyle \rule{0pt}{1.9em}=\mu_i\mu_j+\mathrm{Cov}_w(\ell_i,\ell_j).$
+$\displaystyle G_{ij}=x_i^\top x_j=\sum_{t=1}^{N} w_t\,\ell_i(t)\ell_j(t)$
+$\displaystyle \rule{0pt}{1.9em}=\mu_i\mu_j+\mathrm{Cov}_w(\ell_i,\ell_j),$
 
 </div>
 
-Here $\mu_i=\sum_t w_t\,\ell_i(t)$ is expert $i$'s weighted mean load. Since the mean across ranks is always $1$, the variance at each step is the mean squared rank load minus $1$. Expanding $L_r(t)^2$ and summing over steps first gives
+where $\mu_i=\sum_{t=1}^{N} w_t\,\ell_i(t)$ is expert $i$'s weighted mean load and $\mathrm{Cov}_w(\ell_i,\ell_j)$ is the weighted covariance (from the standard identity $\mathbb{E}_w[\ell_i\ell_j]=\mu_i\mu_j+\mathrm{Cov}_w(\ell_i,\ell_j)$, since $\sum_t w_t=1$).
+
+Now apply this to the work-weighted cross-rank variance $V(\pi)=\sum_t w_t\,\mathrm{Var}_r(L_r(t))$. Because the mean load across ranks is always $1$ at every step $t$, we have $\mathrm{Var}_r(L_r(t))=\frac{1}{R}\sum_r L_r(t)^2 - 1$. Expanding $L_r(t)^2=\bigl(\sum_{i\in\mathcal{E}_r}\ell_i(t)\bigr)^2$ $=\sum_{i,j\in\mathcal{E}_r}\ell_i(t)\ell_j(t)$ and summing over steps $t$ first isolates $G_{ij}$ from the placement $\pi$:
 
 <div align="center">
 
-$\displaystyle V(\pi)=\frac{1}{R}\sum_r\sum_t w_t L_r(t)^2-1$
-$\displaystyle \rule{0pt}{2.3em}=\frac{1}{R}\sum_r\sum_{i,j\in\mathcal E_r}G_{ij}-1.$
+$\small\displaystyle V(\pi)=\sum_{t=1}^{N} w_t\!\left(\frac{1}{R}\sum_{r=0}^{R-1} L_r(t)^2 - 1\right)$
+$\small\displaystyle \rule{0pt}{2.3em}=\frac{1}{R}\sum_{r=0}^{R-1}\sum_{i,j\in\mathcal{E}_r}\!\left(\sum_{t=1}^{N} w_t\,\ell_i(t)\ell_j(t)\right)-1$
+$\small\displaystyle \rule{0pt}{2.3em}=\frac{1}{R}\sum_{r=0}^{R-1}\sum_{i,j\in\mathcal{E}_r}G_{ij}-1.$
 
 </div>
 
-The factor $1/R$ and offset $-1$ are fixed. Summing the inner products on each rank gives the squared norm of its vector sum, just as in Technique 1. With $E/R$ experts per rank, the three objectives have **the same minimizers**.
+Because the factor $1/R > 0$ and offset $-1$ do not depend on $\pi$, dropping them leaves the optimal placement unchanged. Moreover, substituting $G_{ij}=x_i^\top x_j$ turns each rank's pairwise sum into the squared norm of its vector sum: $\sum_{i,j\in\mathcal{E}_r} x_i^\top x_j = \bigl\lVert\sum_{i\in\mathcal{E}_r} x_i\bigr\rVert_2^2$. Over balanced placements with $E/R$ experts per rank, all three objectives therefore share **the exact same minimizers**:
 
 <div align="center">
 
 $\displaystyle \underset{\pi}{\arg\min}\;V(\pi)$
-$\displaystyle \rule{0pt}{2.3em}=\underset{\pi}{\arg\min}\sum_r\sum_{i,j\in\mathcal E_r}G_{ij}$
-$\displaystyle \rule{0pt}{2.3em}=\underset{\pi}{\arg\min}\sum_r\left\lVert\sum_{i\in\mathcal E_r}x_i\right\rVert_2^2.$
+$\displaystyle \rule{0pt}{2.3em}=\underset{\pi}{\arg\min}\sum_{r=0}^{R-1}\sum_{i,j\in\mathcal{E}_r}G_{ij}$
+$\displaystyle \rule{0pt}{2.3em}=\underset{\pi}{\arg\min}\sum_{r=0}^{R-1}\left\lVert\sum_{i\in\mathcal{E}_r}x_i\right\rVert_2^2.$
 
 </div>
 
-At load time, we used centered, unit-length probe responses $\hat z_i$ to estimate correlations. Online, $x_i$ retains each expert's measured mean and scale, so we can optimize both terms without assuming equal expert variances.
+Geometrically, the rank sum $\sum_{i\in\mathcal{E}_r} x_i$ has $t$-th entry $\sqrt{w_t}\,L_r(t)$—rank $r$'s weighted load trajectory across the window, so minimizing the sum of squared norms pushes every rank's load toward $1$ at every step. This is the exact same vector-norm objective as Technique 1, with one key upgrade: at load time, we had no traffic data and represented each expert by a centered, unit-length probe vector $\hat{z}_i$, which stripped out mean load and scale and captured only pairwise correlations ($\rho_{ij}$) under an equal-variance assumption. Online, $x_i$ is neither centered nor normalized, so it retains each expert's measured average load ($\mu_i$) and fluctuation scale—allowing the same pairwise-swap solver to jointly minimize first-order mean skew ($\mu_i\mu_j$) and second-order step-to-step fluctuations ($\mathrm{Cov}_w(\ell_i,\ell_j)$) without assuming equal expert variances.
 
 **How do we compute and store $G$?** At each rebalance, the main GPU stream snapshots the load window in about 10 µs and resumes inference. A background worker copies the snapshot to pinned host memory, maps physical slots to logical experts and aggregates token counts across ranks with Gloo. The [CPU implementation](https://github.com/vllm-project/vllm/blob/924a0eeed6e0a02df014478fa7c679ce7c1a4c3d/vllm/distributed/eplb/policy/covariance.py#L54-L106) stacks rows $U_{t,:}=\phi_t^\top/\sqrt{T_t}$ and computes all layers' Gram matrices in one batched matrix multiplication.
 
