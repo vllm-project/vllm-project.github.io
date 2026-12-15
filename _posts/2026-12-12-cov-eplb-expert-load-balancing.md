@@ -19,7 +19,7 @@ tags:
 - **Load-time dispersion** ([PR #73053](https://github.com/vllm-project/vllm/pull/73053)): spreads co-activated experts across ranks based on checkpoint weights alone, with no warmup data and zero serving overhead.
 - **Online covariance-aware swapping** ([PR #73582](https://github.com/vllm-project/vllm/pull/73582)): dynamically rebalances co-activated experts as incoming traffic shifts, using asynchronous migration with no extra HBM.
 
-In our benchmarks on 8 NVIDIA B200 GPUs, combining both techniques improves disaggregated prefill throughput over Static EP by **5.04%** on Inkling-FP8 and **3.29%** on DeepSeek-V4.1-Flash across the three workloads, and improves high-concurrency pure-decode throughput (batch sizes 512 and 768, respectively, with Native MTP `K=3`) by **1.07%** on Inkling-FP8 and **2.29%** on DeepSeek-V4.1-Flash.
+In our benchmarks on 8 NVIDIA B200 GPUs, combining both techniques improves disaggregated prefill throughput over Static EP by **5.04%** on Inkling-FP8 and **3.29%** on DeepSeek-V4.1-Flash across the three workloads, and improves high-concurrency batch-decode throughput (batch sizes 512 and 768, respectively, with Native MTP `K=3`) by **1.07%** on Inkling-FP8 and **2.29%** on DeepSeek-V4.1-Flash.
 
 ## Motivation
 
@@ -37,20 +37,19 @@ Figure 1 shows how the bottleneck moves. Rank 7 runs hot early in the window and
 
 ### How much imbalance do window averages hide?
 
-Let $L_r(t)$ be the load on rank $r$ at step $t$, normalized by the mean across ranks at that step. Let $\bar{L}_r$ be the average of $L_r(t)$ over the window. We can split the average cross-rank variance into two terms.
+Fix any placement $\pi$ of $E$ experts across $R$ ranks, with expert set $\mathcal{E}_r$ on rank $r$. At step $t$, let $\ell_i(t)$ be expert $i$'s load divided by the mean per-rank load, so rank $r$'s relative load $L_r(t) = \sum_{i \in \mathcal{E}_r} \ell_i(t)$ has cross-rank mean $1$. Letting $\bar{L}_r = \mathbb{E}_t[L_r(t)]$ denote its average over the window, the expected cross-rank load variance decomposes as:
 
-<div align="center">
+  <div align="center">
 
-$\displaystyle \underbrace{\mathbb{E}_t[\mathrm{Var}_r(L_r(t))]}_{\text{Total imbalance (100\%)}}$
-$\displaystyle \rule{0pt}{1.4em}=\underbrace{\mathrm{Var}_r(\bar{L}_r)}_{\text{Mean skew (1st order)}}$
-$\displaystyle \rule{0pt}{1.4em}+\underbrace{\mathbb{E}_t[\mathrm{Var}_r(L_r(t)-\bar{L}_r)]}_{\text{Per-step fluctuation (2nd order)}}.$
+$\displaystyle \underbrace{\mathbb{E}_t[\mathrm{Var}_r(L_r(t))]}_{\text{Total imbalance}}$
+$\displaystyle \rule{0pt}{1.6em}=\underbrace{\mathrm{Var}_r(\bar{L}_r)}_{\text{Mean skew}}$
+$\displaystyle \rule{0pt}{2.2em}+\underbrace{\frac{1}{R}\sum_{r=0}^{R-1}\,\sum_{i,j\in\mathcal{E}_r}\mathrm{Cov}_t(\ell_i,\ell_j)}_{\text{Step fluctuation}}.$
 
 </div>
 
-* **Mean skew** measures how much the ranks differ in their average loads, as shown by the bars on the right of Figure 1.
-* **Step-to-step fluctuation** measures how far each rank moves away from its own average. When experts on a rank tend to activate together, their loads rise and fall together, increasing this second term.
+In Figure 1, the bars show **first-order mean skew**, while the moving hotspots reveal **second-order step-to-step fluctuations**. Separating experts that spike together removes their positive covariance from the sum.
 
-We measured both terms on the same prefill traces used for the end-to-end evaluation across `C1` (PG-19 books), `C2` (LongBench) and `C3` (mixed gateway traffic). Both models averaged **about 2.1M prompt tokens per data-parallel (DP) rank per suite**.
+We measured both terms on the same prefill traces used for the end-to-end evaluation across `C1` (PG-19 books), `C2` (LongBench) and `C3` (mixed gateway traffic). Both models averaged about 2.1M prompt tokens per data-parallel (DP) rank per suite.
 
 - **Inkling-FP8** (`TP=8`, `DP=1`, `E=256`) has 64 MoE layers. We recorded **768 steps**.
 - **DeepSeek-V4.1-Flash** (`DP=8`, `E=384`) has 40 MoE layers. We recorded **830 steps**.
@@ -72,33 +71,52 @@ Cov-EPLB uses co-activation to decide which experts to place apart. [Technique 1
 
 ## Technique 1: Load-time EP dispersion
 
-At model load time, we have no input tokens $x$ and no serving traces, only each MoE layer's router weight matrix $W_l \in \mathbb{R}^{E \times H}$ ($l \in \{0, \dots, L-1\}$). From these weights alone, we predict expert co-activation and balance load across EP ranks (~3.5–4.5 s total, including safetensors I/O).
+Which experts should we separate before the first request arrives? In each MoE layer $l$, we aim to minimize the within-rank covariance sum derived above. For each expert pair,
+
+<div align="center">
+
+$\displaystyle \mathrm{Cov}_t(\ell_i,\ell_j) = \sigma_i \sigma_j\,\mathrm{corr}_t(\ell_i,\ell_j).$
+
+</div>
+
+The load standard deviations $\sigma_i$ depend on traffic we haven't seen yet. At load time, we assume **equal load variance across experts**, so every pair has the same scale factor. This reduces the objective to minimizing within-rank correlations with $E/R$ experts per rank.
+
+<div align="center">
+
+$\displaystyle \min_{\pi:\,|\mathcal{E}_r|=E/R} \sum_{r=0}^{R-1}\sum_{i,j\in\mathcal{E}_r} \mathrm{corr}_t(\ell_i,\ell_j).$
+
+</div>
 
 ### Step 1: Estimate expert co-activation using cross-layer router probes
 
-With real token hidden states $X \in \mathbb{R}^{M \times H}$, we could run the router on each token and measure how often pairs of experts are selected together. At load time, we have **no input tokens**, only the checkpoint's router weights $W_0, \dots, W_{L-1} \in \mathbb{R}^{E \times H}$.
-
-We first center each layer's router weights across experts. We then rescale each centered row $\tilde{w}_{l,i}$ to unit $\ell_2$ norm to obtain row $v_{l,i}$ of $V_l \in \mathbb{R}^{E \times H}$. Here $\mathbf{1}$ is the all-ones vector of length $E$.
+With token hidden states $X \in \mathbb{R}^{M \times H}$, we could apply `Top-k` to each column of $W_l X^\top$ and observe which experts fire together. We first center the router weights $W_l \in \mathbb{R}^{E \times H}$ across experts. Here $\mathbf{1}_n$ denotes the vector of $n$ ones.
 
 <div align="center">
 
-$\displaystyle \tilde{W}_l = W_l - \frac{1}{E}\mathbf{1}\,\mathbf{1}^\top W_l,\quad$
-$\displaystyle \rule{0pt}{1.7em}\quad v_{l,i} = \frac{\tilde{w}_{l,i}}{\lVert\tilde{w}_{l,i}\rVert_2}.$
+$\displaystyle \tilde{W}_l = W_l - \frac{1}{E}\mathbf{1}_E\,\mathbf{1}_E^\top W_l.$
 
 </div>
 
-For a given input, centering subtracts the mean logit from every expert's logit, leaving `Top-k` unchanged. Row-wise rescaling preserves the sign of each centered score but can change the ranking. We use these rescaled weights only to estimate co-activation.
-
-**How do we replace missing input tokens $X$?** Comparing experts with raw single-layer dot products $V_l V_l^\top = V_l I_H V_l^\top$ weights all $H$ hidden dimensions equally. This is noisy because Transformer hidden states spend most of their $H$ dimensions on non-routing features ([Elhage et al., 2021](https://transformer-circuits.pub/2021/framework/index.html); [Chi et al., NeurIPS 2022](https://arxiv.org/abs/2204.09179)). Yet every MoE layer reads from the **same residual stream**, so the semantic directions that drive routing recur across layers, while layer-local noise averages out when pooled across layers. We compute the layer-averaged router covariance using only the checkpoint’s `gate.weight` tensors.
+Centering subtracts the same offset from every logit for a given token, leaving `Top-k` unchanged. Taking inner products of the centered scores across tokens gives
 
 <div align="center">
 
-$\displaystyle \Sigma_{\text{route}} = \frac{1}{L}\sum_{k=0}^{L-1} U_k^\top U_k,\quad$
-$\displaystyle \rule{0pt}{2.1em}\quad U_k = \frac{\sqrt{H}}{\|\tilde{W}_k\|_F}\tilde{W}_k.$
+$\displaystyle (\tilde{W}_l X^\top)(\tilde{W}_l X^\top)^\top$
+$\displaystyle = \tilde{W}_l (X^\top X)\tilde{W}_l^\top.$
 
 </div>
 
-We find that a few directions dominate the spectrum (Figure 2). The leading eigenvalue is **54.9×** the median on Inkling-FP8 (30.71 vs. 0.559) and **82.1×** the median on DeepSeek-V4.1-Flash.
+The missing piece at load time is $X^\top X$. We have only the checkpoint's router weights. A single-layer baseline uses $\tilde{W}_l\tilde{W}_l^\top$, implicitly replacing $X^\top X$ with $I_H$. This weights all $H$ dimensions equally, so features unrelated to routing can dilute the signal ([Elhage et al., 2021](https://transformer-circuits.pub/2021/framework/index.html), [Chi et al., NeurIPS 2022](https://arxiv.org/abs/2204.09179)).
+
+**Why use all layers?** Every MoE layer reads from the same residual stream. We expect routing directions to recur across layers while layer-specific noise averages out. To see which directions stand out across the $L$ MoE layers, we compute the layer-averaged router covariance from the checkpoint's `gate.weight` tensors.
+
+<div align="center">
+
+$\displaystyle \Sigma_{\text{route}} = \frac{H}{L}\sum_{l=0}^{L-1} \frac{\tilde{W}_l^\top \tilde{W}_l}{\lVert\tilde{W}_l\rVert_F^2}.$
+
+</div>
+
+The scaling gives each layer's Gram matrix a mean eigenvalue of one. A few directions dominate the spectrum (Figure 2). The leading eigenvalue is **54.9×** the median on Inkling-FP8 (30.71 vs. 0.559) and **82.1×** the median on DeepSeek-V4.1-Flash.
 
 <p align="center">
 <img src="/assets/figures/2026-12-12-cov-eplb/fig2-routing-spectrum.svg?v=2" alt="The largest router covariance eigenvalue is 54.9 times the median on Inkling-FP8 and 82.1 times the median on DeepSeek-V4.1-Flash." width="100%">
@@ -106,94 +124,173 @@ We find that a few directions dominate the spectrum (Figure 2). The leading eige
 <em>Figure 2. Top 64 eigenvalues of the layer-averaged router covariance. Inkling-FP8 has 64 MoE layers and DeepSeek-V4.1-Flash has 40.</em>
 </p>
 
-This cross-layer sum gives us a direct substitute for the missing inputs $X$. Specifically, we normalize each row $\tilde{w}_{l,i}^\top$ of $\tilde{W}_l$ to unit $\ell_2$ norm, $v_{l,i} = \tilde{w}_{l,i}/\|\tilde{w}_{l,i}\|_2$, forming $V_l \in \mathbb{R}^{E \times H}$ to match RMSNorm inputs and prevent high-norm layers from dominating. Stacking all $L \times E$ unit-norm rows across layers forms the matrix of **synthetic probes**:
+**From router weights to synthetic probes.** We can use these shared directions to approximate the missing inputs $X$. Each expert contributes one probe. We normalize each row $\tilde{w}_{l,i}^\top$ of $\tilde{W}_l$ to unit length so that experts with large weight norms don't dominate. The unit rows $p_{l,i}^\top$ form $P_l \in \mathbb{R}^{E\times H}$. Stacking all $L$ layers gives $LE$ probes in $P \in \mathbb{R}^{(LE)\times H}$.
 
 <div align="center">
 
-$\displaystyle V = \big[V_0^\top, \dots, V_{L-1}^\top\big]^\top \in \mathbb{R}^{(LE)\times H},\quad$
-$\displaystyle \rule{0pt}{1.9em}V^\top V = \sum_{l=0}^{L-1} V_l^\top V_l.$
+$\displaystyle p_{l,i} = \frac{\tilde{w}_{l,i}}{\lVert\tilde{w}_{l,i}\rVert_2},\quad$
+$\displaystyle \rule{0pt}{1.8em}P = \big[P_0^\top,\dots,P_{L-1}^\top\big]^\top,\quad$
+$\displaystyle \rule{0pt}{1.9em}P^\top P = \sum_{l=0}^{L-1} P_l^\top P_l.$
 
 </div>
 
-We feed $V$ into layer $l$'s centered router via $\tilde{W}_l V^\top$, testing how strongly each expert responds to routing directions from all layers. Directly taking inner products of these responses gives $(\tilde{W}_l V^\top)(\tilde{W}_l V^\top)^\top = \tilde{W}_l (V^\top V) \tilde{W}_l^\top$. Because $V^\top V$ is the row-normalized counterpart of $\Sigma_{\text{route}}$, this inner product replaces the noisy identity $I_H$ in $\tilde{W}_l \tilde{W}_l^\top$ with the shared routing subspace.
-
-Since the router weights are centered across experts, each probe's scores have zero mean before row-wise rescaling. With $k \ll E$, we assume that experts with negative centered scores rarely enter the top $k$. We therefore apply $\mathrm{ReLU}$ to prevent shared negative responses from being interpreted as evidence of co-activation. We then center each expert's response profile across the $LE$ probes and compute the pairwise correlation $\rho_{l,ij}$.
+We feed $P$ into layer $l$'s centered router to measure how strongly each expert responds to directions from all layers. Taking inner products of these probe scores gives
 
 <div align="center">
 
-$\displaystyle A_l = \max(0, \tilde{W}_l V^\top),\quad$
-$\displaystyle \rule{0pt}{1.9em}\tilde{A}_l = A_l - \frac{1}{LE} A_l \mathbf{1}\,\mathbf{1}^\top,\;\;$
-$\displaystyle \rule{0pt}{1.9em}\rho_{l,ij} = \frac{\tilde{a}_{l,i}^\top \tilde{a}_{l,j}}{\|\tilde{a}_{l,i}\|_2\,\|\tilde{a}_{l,j}\|_2} \in [-1, 1].$
+$\displaystyle (\tilde{W}_l P^\top)(\tilde{W}_l P^\top)^\top$
+$\displaystyle = \tilde{W}_l (P^\top P)\tilde{W}_l^\top.$
 
 </div>
 
-where $\tilde{a}_{l,i}^\top$ is row $i$ of $\tilde{A}_l$.
+Now $P^\top P$ replaces the missing $X^\top X$. It is the row-normalized counterpart of $\Sigma_{\text{route}}$, giving more weight to directions shared across layers.
+
+**Why apply ReLU?** Since the router weights are centered across experts, each probe's scores have zero mean before row-wise rescaling. With $k \ll E$, we assume that negative scores rarely enter the top $k$. Yet two negative scores on the same probe have a positive product, which can look like co-activation. Hard `Top-k` selection would leave only $k$ active experts per probe, making the estimate sensitive to the specific probes we chose.
+
+We use ReLU to keep the strength of positive responses, then subtract each expert's mean response across the $LE$ probes.
+
+<div align="center">
+
+$\displaystyle Z_l = \max(0,\tilde{W}_l P^\top),\quad$
+$\displaystyle \rule{0pt}{1.9em}\tilde{Z}_l = Z_l - \frac{1}{LE} Z_l \mathbf{1}_{LE}\,\mathbf{1}_{LE}^\top.$
+
+</div>
+
+Let $\tilde{z}_i^\top$ be row $i$ of $\tilde{Z}_l$. The inner product of two normalized rows gives their Pearson correlation $\rho_{ij}$, our proxy for $\mathrm{corr}_t(\ell_i,\ell_j)$.
+
+<div align="center">
+
+$\displaystyle \hat{z}_i = \frac{\tilde{z}_i}{\lVert\tilde{z}_i\rVert_2},\quad$
+$\displaystyle \rule{0pt}{1.9em}\rho_{ij} = \hat{z}_i^\top\hat{z}_j.$
+
+</div>
+
+**What does the implementation compute?** The [code](https://github.com/vllm-project/vllm/blob/59ec63a9d46c282d7b5a73b24e035cbc8b2e8c9f/vllm/distributed/eplb/init_disperse.py#L66-L82) computes $\max(0,P_l P^\top)$ so it can reuse $P$ without storing $\tilde{W}_l$ separately. To see why this works, write $\tilde{w}_{l,i}=c_i p_{l,i}$ with $c_i=\lVert\tilde{w}_{l,i}\rVert_2>0$. For any probe $p$,
+
+<div align="center">
+
+$\displaystyle \mathrm{ReLU}(\tilde{w}_{l,i}^\top p) = c_i\,\mathrm{ReLU}(p_{l,i}^\top p).$
+
+</div>
+
+The factor $c_i$ scales both the response and its row mean. It cancels when we normalize the centered row. Row-wise scaling can change the expert ranking, but the two forms give the same $\rho_{ij}$ for nonconstant response profiles.
 
 ### Step 2: Variance minimization
 
-Define expert $i$'s unit response vector as $\hat{z}_{l,i}=\tilde{a}_{l,i}/\|\tilde{a}_{l,i}\|_2$, so $\rho_{l,ij}=\hat{z}_{l,i}^\top\hat{z}_{l,j}$. Let $\pi(i)$ denote the rank assigned to expert $i$ and $\pi^{-1}(r)$ the set of experts on rank $r$. We minimize total intra-rank variance over balanced assignments with exactly $E/R$ experts per rank and no redundant slots.
+Substituting $\rho_{ij}$ into our objective turns each rank's correlation sum into a squared vector norm.
 
 <div align="center">
 
-$\displaystyle \min_{\pi}\sum_{r=0}^{R-1}\sum_{i,j\in\pi^{-1}(r)}\rho_{l,ij}$
-$\displaystyle \rule{0pt}{2.4em}=\min_{\pi}\sum_{r=0}^{R-1}\left\|\sum_{i\in\pi^{-1}(r)}\hat{z}_{l,i}\right\|_2^2.$
+$\displaystyle \sum_{i,j\in\mathcal{E}_r}\rho_{ij}$
+$\displaystyle \rule{0pt}{2.2em}=\sum_{i,j\in\mathcal{E}_r}\hat{z}_i^\top\hat{z}_j$
+$\displaystyle \rule{0pt}{2.2em}=\left\lVert\sum_{i\in\mathcal{E}_r}\hat{z}_i\right\rVert_2^2.$
 
 </div>
 
-Geometrically, this objective pushes the sum of expert vectors on each rank toward zero. Experts that tend to fire together ($\rho_{l,ij} > 0$) add constructively and lengthen a rank's vector sum, so the solver **splits them across different ranks**. Mutually exclusive experts ($\rho_{l,ij} < 0$) cancel each other out, so the solver **pairs them on the same rank** to smooth load spikes.
+We minimize the sum of these squared norms across ranks. Positively correlated experts reinforce each other, so the solver favors placing them apart. Negatively correlated experts partially cancel, making them good candidates to share a rank.
 
-At model load time, EP ranks solve these per-layer partitions in parallel via greedy assignment followed by pairwise swap refinement (`3.54–4.53 s` total, or `0.7%–1.5%` of startup), then synchronously reorder each layer's router and expert FFN weights.
+For each expert, the solver considers ranks with free slots and picks the one whose experts have the lowest total correlation with it. It then swaps pairs across ranks whenever a swap reduces the objective.
+
+The EP ranks solve disjoint sets of layers in parallel. Applying the same permutation to the router rows and the expert FFN weights preserves the MoE output. The entire placement step takes **3.54–4.53 s**, or **0.7%–1.5%** of startup time including checkpoint I/O.
 
 ---
 
 ## Technique 2: Online covariance-aware dynamic expert swapping
 
-Even with Technique 1's load-time placement, live serving traffic shifts across domains and creates new groups of co-activated experts. Technique 2 addresses this online without GPU stalls.
+As traffic shifts, some experts get busier on average and new groups of experts start firing together. During serving, we can measure both effects and adapt the placement to the current workload.
 
-### Step 1: Tile-cost co-activation Gram matrix on CPU
+### Step 1: Weight each step by its share of the work
 
-Rather than counting raw tokens, we map each active expert's token count $c_{t,l,e}$ to its Grouped-GEMM tile cost using the kernel's automatically inferred M-tile size $B_M$ (`16` for MegaMoE, `128` for FP8 block-quantized DeepGEMM, fallback `32`):
-
-$$
-\phi(c) =
-\begin{cases}
-1 + \lceil c / B_M \rceil, & c > 0 \\
-0, & c = 0
-\end{cases}
-$$
-
-Here, `1` captures the fixed HBM weight read paid by every active expert, and $\lceil c / B_M \rceil$ counts the executed M-tiles. At each active step $t$ with total layer work $T_t = \sum_e \phi(c_{t,l,e}) > 0$, normalizing by the ideal per-rank average $T_t / R$ gives the relative load vector $q_{t,l}$. Weighting each step's outer product by its share of total work $w_t = T_t / \sum_{t'} T_{t'}$ prioritizes busy steps and down-weights small tail steps. This gives the following second-moment matrix.
+Consider one MoE layer. We convert expert $i$'s token count $c_i(t)$ at step $t$ into a Grouped-GEMM tile cost. The kernel determines the M-tile size $B_M$ (`16` for MegaMoE, `128` for FP8 block-quantized DeepGEMM, with a fallback of `32`).
 
 <div align="center">
 
-$\displaystyle q_{t,l}=\frac{R\,\phi(c_{t,l})}{T_t},\quad$
-$\displaystyle \rule{0pt}{2.35em}G_l=\sum_{t:\,T_t>0} w_t q_{t,l}q_{t,l}^\top$
-$\displaystyle \rule{0pt}{2.35em}=\frac{R^2}{\sum_s T_s}\sum_{t:\,T_t>0}\frac{\phi(c_{t,l})\phi(c_{t,l})^\top}{T_t}.$
+$\displaystyle \phi(c)$
+$\displaystyle =\begin{cases} 1 + \lceil c / B_M \rceil, & c > 0 \\ 0, & c = 0 \end{cases}$
 
 </div>
 
-For any balanced assignment $\pi : \{0, \dots, E-1\} \to \{0, \dots, R-1\}$, this directly gives the exact work-weighted cross-rank load variance:
+The `1` accounts for reading an active expert's weights from HBM. Two experts running one tile each cost $2+2=4$, while one expert running two tiles costs $1+2=3$.
 
-$$
-V_l(\pi)=\frac{1}{R}\sum_{r=0}^{R-1}\sum_{i,j\in\pi^{-1}(r)}G_{l,ij}-1.
-$$
-
-At each rebalance boundary, the main GPU stream takes a snapshot of the load window (about 10 µs) and resumes inference. A background worker copies the snapshot to pinned host memory, aggregates it across ranks on the CPU using Gloo, and computes $G_l$ locally. This keeps the Gram computation off the GPU and avoids NCCL on the critical path for load aggregation.
-
-### Step 2: Warm-started pairwise swaps with statistical and payback gates
-
-Starting from the current expert layout (including Technique 1's load-time layout when enabled), each layer greedily applies the steepest variance-reducing pairwise expert swap across ranks. Stopping and layer admission are governed by two stateless criteria—a statistical noise floor (per-swap and per-layer) and a physical payback gate—with no history buffer or mode flags:
+Let $\phi_t$ collect the expert costs and $T_t=\sum_i\phi(c_i(t))$ be the total work at step $t$. Over the $N$ active steps ($T_t>0$) in a window, let $D=\sum_t T_t$. We normalize each expert's load by the ideal per-rank cost $T_t/R$ and weight each step by its share of the work.
 
 <div align="center">
 
-$\displaystyle \Delta V_{\text{swap}} \ge \frac{2}{E\sqrt{N}},\quad$
-$\displaystyle \rule{0pt}{1.9em}\frac{V_{\text{old}}-V_{\text{new}}}{V_{\text{old}}}\ge\frac{1}{2\sqrt{N}},\quad$
+$\displaystyle \ell_i(t)=\frac{R\,\phi(c_i(t))}{T_t},\quad$
+$\displaystyle \rule{0pt}{1.9em}L_r(t)=\sum_{i\in\mathcal E_r}\ell_i(t),\quad$
+$\displaystyle \rule{0pt}{1.9em}w_t=\frac{T_t}{D}.$
+
+</div>
+
+Applying the variance decomposition from Motivation with these weights gives an objective that captures both **mean skew** and **step-to-step fluctuations**.
+
+<div align="center">
+
+$\displaystyle V(\pi)$
+$\displaystyle =\sum_{t=1}^{N}w_t\,\mathrm{Var}_r(L_r(t)).$
+
+</div>
+
+### Step 2: Minimize weighted variance with pairwise swaps
+
+**How does this connect to Technique 1?** Represent each expert by a vector $x_i$ with entries $x_i(t)=\sqrt{w_t}\,\ell_i(t)$. In the inner product of two vectors, the two square roots multiply to $w_t$. These inner products form the co-activation Gram matrix $G$.
+
+<div align="center">
+
+$\displaystyle G_{ij}=x_i^\top x_j=\sum_t w_t\,\ell_i(t)\ell_j(t)$
+$\displaystyle \rule{0pt}{1.9em}=\mu_i\mu_j+\mathrm{Cov}_w(\ell_i,\ell_j).$
+
+</div>
+
+Here $\mu_i=\sum_t w_t\,\ell_i(t)$ is expert $i$'s weighted mean load. Since the mean across ranks is always $1$, the variance at each step is the mean squared rank load minus $1$. Expanding $L_r(t)^2$ and summing over steps first gives
+
+<div align="center">
+
+$\displaystyle V(\pi)=\frac{1}{R}\sum_r\sum_t w_t L_r(t)^2-1$
+$\displaystyle \rule{0pt}{2.3em}=\frac{1}{R}\sum_r\sum_{i,j\in\mathcal E_r}G_{ij}-1.$
+
+</div>
+
+The factor $1/R$ and offset $-1$ are fixed. Summing the inner products on each rank gives the squared norm of its vector sum, just as in Technique 1. With $E/R$ experts per rank, the three objectives have **the same minimizers**.
+
+<div align="center">
+
+$\displaystyle \underset{\pi}{\arg\min}\;V(\pi)$
+$\displaystyle \rule{0pt}{2.3em}=\underset{\pi}{\arg\min}\sum_r\sum_{i,j\in\mathcal E_r}G_{ij}$
+$\displaystyle \rule{0pt}{2.3em}=\underset{\pi}{\arg\min}\sum_r\left\lVert\sum_{i\in\mathcal E_r}x_i\right\rVert_2^2.$
+
+</div>
+
+At load time, we used centered, unit-length probe responses $\hat z_i$ to estimate correlations. Online, $x_i$ retains each expert's measured mean and scale, so we can optimize both terms without assuming equal expert variances.
+
+**How do we compute and store $G$?** At each rebalance, the main GPU stream snapshots the load window in about 10 µs and resumes inference. A background worker copies the snapshot to pinned host memory, maps physical slots to logical experts and aggregates token counts across ranks with Gloo. The [CPU implementation](https://github.com/vllm-project/vllm/blob/924a0eeed6e0a02df014478fa7c679ce7c1a4c3d/vllm/distributed/eplb/policy/covariance.py#L54-L106) stacks rows $U_{t,:}=\phi_t^\top/\sqrt{T_t}$ and computes all layers' Gram matrices in one batched matrix multiplication.
+
+<div align="center">
+
+$\displaystyle G=\frac{R^2}{D}\sum_t\frac{\phi_t\phi_t^\top}{T_t}$
+$\displaystyle \rule{0pt}{2.2em}=\frac{R^2}{D}U^\top U.$
+
+</div>
+
+With one copy of each expert, a snapshot of $W$ steps holds $W\times E$ token counts per layer. The CPU stores $G$ in **$O(E^2)$ space per layer**. Since $G$ depends only on the observed loads, we can reuse it for every candidate placement without replaying the window.
+
+**How do we score a swap?** The diagonal of $G$ contributes the same amount to every placement. The [solver](https://github.com/vllm-project/vllm/blob/924a0eeed6e0a02df014478fa7c679ce7c1a4c3d/vllm/distributed/eplb/policy/covariance.py#L139-L173) skips it and caches each expert's score against each rank in an $E\times R$ table $C_{ir}=\sum_{k\in\mathcal E_r,\,k\ne i}G_{ik}$.
+
+Suppose we swap expert $i$ on rank $a$ with expert $j$ on rank $b$. Their combined score changes from $C_{ia}+C_{jb}$ to $C_{ib}+C_{ja}-2G_{ij}$. We subtract $2G_{ij}$ because the two experts remain on different ranks. Each pair appears twice in the objective, so multiplying the score reduction by $2/R$ gives the variance drop $\Delta V_{\text{swap}}$.
+
+Starting from the current layout, the solver scores each candidate in constant time, selects the largest variance drop and updates only columns $a$ and $b$ of $C$.
+
+**When is migration worthwhile?** The solver stops when the best swap no longer clears the noise floor $2/(E\sqrt{N})$ or after $\lfloor E/2\rfloor$ swaps. It then compares the current and proposed layer variances, $V_{\text{old}}$ and $V_{\text{new}}$. We migrate experts in layer $l$ only if both checks pass.
+
+<div align="center">
+
+$\displaystyle \frac{V_{\text{old}}-V_{\text{new}}}{V_{\text{old}}}\ge\frac{1}{2\sqrt{N}},\quad$
 $\displaystyle \rule{0pt}{1.9em}\hat{N}_{\text{rank}}(\sqrt{V_{\text{old}}}-\sqrt{V_{\text{new}}}) > K\,m_l.$
 
 </div>
 
-* **Statistical noise floor ($\frac{2}{E\sqrt{N}}$ and $\frac{1}{2\sqrt{N}}$):** Stops pairwise swaps once marginal variance reduction falls within finite-window sampling noise over $N$ active steps, and rejects layers whose total relative variance drop is statistically insignificant.
-* **Physical token-payback gate ($\hat{N}_{\text{rank}}\,\Delta\sigma_l > K\,m_l$):** Because $G_l$ is normalized, purely statistical gates treat compute-heavy prefill and memory-bound decode identically and ignore how many experts move. Here $\hat{N}_{\text{rank}}$ is the expected per-layer routed expert-token assignments per EP rank over the next rebalance interval $S$, $\Delta\sigma_l = \sqrt{V_{\text{old}}} - \sqrt{V_{\text{new}}}$ is the absolute reduction in cross-rank load standard deviation, $m_l$ is the number of migrated experts in layer $l$, and $K = 1500$ is the minimum straggler routed-token savings required per migrated expert to amortize its cross-rank weight transfer. In prefill, $\hat{N}_{\text{rank}}$ is large so beneficial layers pass naturally; in decode, where per-step compute is much smaller, the gate automatically skips low-gain or high-churn layers whose savings cannot amortize weight migration over the next $S$ steps.
+* **Statistical noise floor.** The relative variance drop must clear the sampling noise threshold for $N$ active steps.
+* **Migration cost.** We multiply the drop in load standard deviation by the expected routed token assignments per rank $\hat{N}_{\text{rank}}$ over the next $S$ steps. The estimated savings must exceed $K=1500$ routed tokens for each of the $m_l$ experts that move. A swap that pays off during a busy prefill interval can fall short during decode.
 
 ---
 
