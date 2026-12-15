@@ -1,7 +1,7 @@
 ---
 layout: post
 title: "When the Trace Blamed All-Reduce: Checking a Profiler Against Physical Bounds in vLLM"
-date: '2026-12-04'
+date: '2026-12-15'
 author: AMD Team
 summary: "A trace blamed all-reduce in tensor-parallel vLLM. A transfer bound showed that the bytes could not explain the delay. The real causes were graph capture and the MoE GEMM."
 description: "A trace blamed all-reduce in tensor-parallel vLLM. A transfer bound showed that the bytes could not explain the delay. The real causes were graph capture and the MoE GEMM."
