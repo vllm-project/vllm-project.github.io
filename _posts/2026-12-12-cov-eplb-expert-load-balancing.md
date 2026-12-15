@@ -39,13 +39,13 @@ Figure 1 shows how the bottleneck moves. Rank 7 runs hot early in the window and
 
 Let $L_r(t)$ be the load on rank $r$ at step $t$, normalized by the mean across ranks at that step. Let $\bar{L}_r$ be the average of $L_r(t)$ over the window. We can split the average cross-rank variance into two terms.
 
-$$
-\begin{aligned}
-&\underbrace{\mathbb{E}_t[\mathrm{Var}_r(L_r(t))]}_{\text{Total imbalance (100\%)}}\\
-&=\underbrace{\mathrm{Var}_r(\bar{L}_r)}_{\text{Mean skew (1st order)}}\\
-&\quad+\underbrace{\mathbb{E}_t[\mathrm{Var}_r(L_r(t)-\bar{L}_r)]}_{\text{Per-step fluctuation (2nd order)}}.
-\end{aligned}
-$$
+<div align="center">
+
+$\displaystyle \underbrace{\mathbb{E}_t[\mathrm{Var}_r(L_r(t))]}_{\text{Total imbalance (100\%)}}$
+$\displaystyle \rule{0pt}{1.4em}=\underbrace{\mathrm{Var}_r(\bar{L}_r)}_{\text{Mean skew (1st order)}}$
+$\displaystyle \rule{0pt}{1.4em}+\underbrace{\mathbb{E}_t[\mathrm{Var}_r(L_r(t)-\bar{L}_r)]}_{\text{Per-step fluctuation (2nd order)}}.$
+
+</div>
 
 * **Mean skew** measures how much the ranks differ in their average loads, as shown by the bars on the right of Figure 1.
 * **Step-to-step fluctuation** measures how far each rank moves away from its own average. When experts on a rank tend to activate together, their loads rise and fall together, increasing this second term.
