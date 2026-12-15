@@ -52,8 +52,8 @@ $$
 
 We measured both terms on the same prefill traces used for the end-to-end evaluation across `C1` (PG-19 books), `C2` (LongBench) and `C3` (mixed gateway traffic).
 
-- **Inkling-FP8** (`TP=8`, `E=256`) processed about 2.1M prompt tokens per suite, or **6.23M across 768 steps**. Its 64 MoE layers comprise one BF16 layer (layer 2) and 63 FP8 layers (layers 3–65). Load-time dispersion and Figure 2 use all 64 routers. Online EPLB and the traces cover the 63 FP8 layers.
-- **DeepSeek-V4.1-Flash** (`DP=8`, `E=384`) processed about 16.8M prompt tokens per suite, or **50.43M across 830 steps**. Its traces cover all 40 MoE layers.
+- **Inkling-FP8** (`TP=8`, `E=256`) processed about 2.1M prompt tokens per suite, or **6.23M across 768 steps**. It has 64 MoE layers.
+- **DeepSeek-V4.1-Flash** (`DP=8`, `E=384`) processed about 16.8M prompt tokens per suite, or **50.43M across 830 steps**. It has 40 MoE layers.
 
 Under `linear` placement, **step-to-step fluctuations accounted for 70%–76% of the variance** across the two models.
 
@@ -103,7 +103,7 @@ We find that a few directions dominate the spectrum (Figure 2). The leading eige
 <p align="center">
 <img src="/assets/figures/2026-12-12-cov-eplb/fig2-routing-spectrum.svg?v=2" alt="The largest router covariance eigenvalue is 54.9 times the median on Inkling-FP8 and 82.1 times the median on DeepSeek-V4.1-Flash." width="100%">
 <br>
-<em>Figure 2. Top 64 eigenvalues of the layer-averaged router covariance. The spectrum uses all 64 Inkling-FP8 MoE routers (1 BF16 and 63 FP8), as does load-time dispersion. Online EPLB and the traces cover only the 63 FP8 layers. DeepSeek-V4.1-Flash has 40 MoE routers.</em>
+<em>Figure 2. Top 64 eigenvalues of the layer-averaged router covariance. Inkling-FP8 has 64 MoE layers and DeepSeek-V4.1-Flash has 40.</em>
 </p>
 
 This cross-layer sum gives us a direct substitute for missing tokens $X$. We stack all $L \times E$ unit-norm router rows across layers into a matrix of **synthetic probes**, $V = [V_0^\top, \dots, V_{L-1}^\top]^\top \in \mathbb{R}^{(LE) \times H}$, and feed $V$ into layer $l$'s router via $V_l V^\top$. Even without nonlinearity, taking inner products of these probe scores gives $(V_l V^\top)(V_l V^\top)^\top = V_l (V^\top V) V_l^\top$. Because $V^\top V = \sum_{k=0}^{L-1} V_k^\top V_k$ is the row-normalized counterpart of $\Sigma_{\text{route}}$, this replaces the noisy uniform metric $I_H$ in $V_l V_l^\top$ with the shared routing subspace.
@@ -121,7 +121,7 @@ $$
 
 **How well do the probes predict co-activation?** We used the same `C1`–`C3` prefill traces to evaluate the predictions. For each layer and step, we divided each expert's token count by the total count across experts. We then correlated these load shares across steps to obtain an empirical expert correlation matrix for each layer.
 
-For each layer, we computed Pearson's $r$ between the strict upper triangles of the predicted and empirical matrices, counting each expert pair once and excluding the diagonal. We averaged $r$ over the recorded layers. Compared with the single-layer baseline $V_l V_l^\top$, the ReLU probes raised mean $r$ from **0.2220 to 0.2717 (+22.4%)** on Inkling-FP8 (63 layers) and from **0.2555 to 0.3039 (+18.9%)** on DeepSeek-V4.1-Flash (40 layers). The traces serve as ground truth for this comparison. The initial placement uses checkpoint weights alone.
+For each layer, we computed Pearson's $r$ between the strict upper triangles of the predicted and empirical matrices, counting each expert pair once and excluding the diagonal. We averaged $r$ over the recorded layers. Compared with the single-layer baseline $V_l V_l^\top$, the ReLU probes raised mean $r$ from **0.2220 to 0.2717 (+22.4%)** on Inkling-FP8 and from **0.2555 to 0.3039 (+18.9%)** on DeepSeek-V4.1-Flash. The traces serve as ground truth for this comparison. The initial placement uses checkpoint weights alone.
 
 ### Step 2: Variance minimization
 
@@ -206,7 +206,7 @@ $$
 
 ### 1. Datasets
 
-We benchmarked disaggregated prefill and pure decode on eight dedicated NVIDIA B200 GPUs with `num_redundant_experts=0` and `CompilationMode.NONE`. These runs do not establish whether the gains hold with compilation enabled. Inkling-FP8 uses `TP=8` and 256 experts per MoE layer, with all 64 routers used at load time and 63 FP8 layers balanced online. DeepSeek-V4.1-Flash uses `DP=8` and 384 experts in each of its 40 MoE layers.
+We benchmarked disaggregated prefill and pure decode on eight dedicated NVIDIA B200 GPUs with `num_redundant_experts=0` and `CompilationMode.NONE`. These runs do not establish whether the gains hold with compilation enabled. Inkling-FP8 uses `TP=8` and 256 experts in each of its 64 MoE layers. DeepSeek-V4.1-Flash uses `DP=8` and 384 experts in each of its 40 MoE layers.
 
 The end-to-end results below come from the [benchmark runs reported in PR #73582](https://github.com/vllm-project/vllm/pull/73582). **PR #1** uses the [ReLU probes from #73053](https://github.com/vllm-project/vllm/commit/59ec63a9d46c282d7b5a73b24e035cbc8b2e8c9f). **PR #2** adds online covariance-aware swapping. Earlier results for the linear probe used a different estimator and are excluded here.
 
