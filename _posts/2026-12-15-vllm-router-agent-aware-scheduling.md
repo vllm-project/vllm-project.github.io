@@ -267,21 +267,21 @@ At C64, mean TPOT was 17.92% lower than with vLLM-Router 0.1.15 on Ascend 910C a
   <em>Figure 12b. Colocated TPOT on Ascend 910C.</em>
 </p>
 
-To see where the latency gains came from, we split the 6,727 matched requests at C128 on H20-3e into first turns and follow-ups. **Against Dynamo, vLLM-Router's latency advantage was concentrated on the first turn. Against SMG, follow-ups accounted for most of the cumulative time saved.**
+At C128 on H20-3e, we split the 6,727 matched requests into first turns and follow-ups, counting turns separately for each main agent and subagent. **vLLM-Router had the lowest mean TTFT on both first turns and follow-ups.**
 
 <p align="center">
   <a href="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-h20-by-turn.png"><img src="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-h20-by-turn.png" alt="Mean TTFT per conversation for first turns and follow-ups. The two right groups show main agents returning within 10 seconds and after more than a minute." width="100%" loading="lazy"></a>
   <br>
-  <em>Figure 13. Colocated serving on H20-3e at C128. Each conversation contributes its mean TTFT. The right panel includes only main-agent follow-ups.</em>
+  <em>Figure 13. Mean TTFT by conversation for colocated serving on H20-3e at C128. The right panel includes only main-agent follow-ups.</em>
 </p>
 
-At C128 on H20-3e, the **6,727 matched requests** included 1,232 first turns and 5,495 follow-ups, counting each main agent and subagent separately. The TTFT differences were smaller on follow-ups after short gaps.
+For main agents, all four systems had lower mean TTFT after gaps of 10 seconds or less than after gaps longer than a minute.
 
 **Compared with vLLM-Router 0.1.15, vLLM-Router distributed first turns more evenly and reduced queueing across turns.** Consistent hashing keeps sending a session to the replica chosen by its ID. Before binding a program, vLLM-Router checks active programs, engine queue depth, and KV capacity, then compares outstanding work and the new request's uncached tokens. At C128 on H20-3e, both builds achieved prefix hit rates near 95%. Across four replicas, the mean number of running sequences rose from 107.03 to 118.73, while mean engine queue time fell from 19.58 to 8.52 seconds, **a 56.5% reduction**.
 
-**Compared with Dynamo, vLLM-Router separates program admission from placement so it can balance live inference load across eligible replicas.** In our configuration, [ThunderAgent](https://github.com/ai-dynamo/dynamo/blob/v1.7.0/lib/router-plugins/builtin/src/thunderagent/request_classifier/scheduler.rs) preferred the eligible replica with the fewest tokens assigned to active programs. Dynamo's [KV selector](https://github.com/ai-dynamo/dynamo/blob/v1.7.0/lib/kv-router/src/scheduling/queue.rs#L137-L160) honored that choice while the replica remained eligible. vLLM-Router compared concurrency, remaining prefill work, and potential prefix reuse. Across the 1,232 matched first turns, mean TTFT fell from 37.85 seconds with Dynamo to 14.54 seconds with vLLM-Router, **a reduction of 23.31 seconds (61.6%)**.
+**Compared with Dynamo, vLLM-Router separates program admission from placement so it can balance live inference load across eligible replicas.** In our configuration, [ThunderAgent](https://github.com/ai-dynamo/dynamo/blob/v1.7.0/lib/router-plugins/builtin/src/thunderagent/request_classifier/scheduler.rs) preferred the eligible replica with the fewest tokens assigned to active programs. Dynamo's [KV selector](https://github.com/ai-dynamo/dynamo/blob/v1.7.0/lib/kv-router/src/scheduling/queue.rs#L137-L160) honored that choice while the replica remained eligible. vLLM-Router compared concurrency, remaining prefill work, and potential prefix reuse. Mean first-turn TTFT was 14.54 seconds with vLLM-Router and 37.85 seconds with Dynamo, **a reduction of 23.31 seconds (61.6%)**.
 
-**Compared with SMG, vLLM-Router lets one admission cover multiple turns of the same program.** SMG admits each request separately. Once its global in-flight limit is reached, follow-up requests must also wait. vLLM-Router keeps a program admitted for a dynamic TTL so the next turn can skip readmission if the tool returns quickly. Averaged per request across 5,495 matched follow-ups, TTFT fell from 20.26 seconds with SMG to 17.40 seconds with vLLM-Router, **a reduction of 2.87 seconds (14.1%)**.
+**Compared with SMG, vLLM-Router lets one admission cover multiple turns of the same program.** SMG admits each request separately. Once its global in-flight limit is reached, follow-up requests must also wait. vLLM-Router keeps a program admitted for a dynamic TTL so the next turn can skip readmission if the tool returns quickly. Mean follow-up TTFT was 17.56 seconds with vLLM-Router and 20.79 seconds with SMG, **a reduction of 3.23 seconds (15.5%)**.
 
 ### 3. Disaggregated prefill and decode
 
