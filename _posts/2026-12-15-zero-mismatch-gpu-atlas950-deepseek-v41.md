@@ -6,7 +6,6 @@ date: 2026-12-15 09:00:00 +0000
 summary: "Bitwise-identical FP32 log-probabilities (logp diff = 0, ratio = 1.0) between NVIDIA GPU vLLM rollout and standalone pure-PyTorch Atlas 950 40-layer GRPO LoRA training on DeepSeek-V4.1-Flash-1017."
 image: /assets/figures/2026-12-15-zero-mismatch-gpu-atlas950-deepseek-v41/hero.png
 social_image: /assets/figures/2026-12-15-zero-mismatch-gpu-atlas950-deepseek-v41/hero.png
-math: true
 tags:
   - reinforcement-learning
   - deepseek
@@ -220,8 +219,8 @@ This prototype focuses on proving strict cross-vendor bitwise log-probability al
 ### A. Metric Definitions
 
 - **`bit_diffs` (Mismatched FP32 Log-Probabilities):** Count of sampled-token raw model log-probability values whose IEEE-754 `uint32` bit patterns differ between the Atlas 950 pure-PyTorch trainer's forward pass and GPU `vLLM` rollout (not a count of individual differing bits).
-- **`ppo_kl`:** Computed with the nonnegative Schulman-style estimator $\operatorname{mean}(\exp(\Delta) - \Delta - 1)$ for $\Delta = \log p_{\text{train}} - \log p_{\text{rollout}}$.
-- **`train_pre_update_ratio_max_abs_err` and `train_pre_update_clip_frac`:** Maximum over all sampled tokens of $|\exp(\log p_{\text{train}} - \log p_{\text{rollout}}) - 1.0|$ and the fraction of tokens exceeding `clip_eps = 0.2` immediately before `optimizer.step()`. Both equal exact `0.0` on Steps 0 and 1.
+- **`ppo_kl`:** Computed with the nonnegative Schulman-style estimator `mean(exp(Δ) - Δ - 1)` for `Δ = logp_train - logp_rollout`.
+- **`train_pre_update_ratio_max_abs_err` and `train_pre_update_clip_frac`:** Maximum over all sampled tokens of `|exp(logp_train - logp_rollout) - 1.0|` and the fraction of tokens exceeding `clip_eps = 0.2` immediately before `optimizer.step()`. Both equal exact `0.0` on Steps 0 and 1.
 - **Raw model log-probabilities vs. sampling distribution:** Ratios and parity metrics use raw model log-probabilities, before temperature scaling and top-p filtering. They measure numerical alignment of the model scores used by the GRPO objective rather than equality with the transformed stochastic sampling distribution.
 
 ### B. Depth-Wide 40-Layer Gradient Coverage (Gate 3)
@@ -272,15 +271,6 @@ Representative per-layer LoRA L2 gradient norms recorded before clipping across 
 </tbody>
 </table>
 </div>
-
-### C. Engineering Notes (GPU `vLLM` Rollout & Pure-PyTorch Atlas 950 Training)
-
-Four practical engineering details surfaced while aligning `DeepSeek-V4.1-Flash-1017` across `4× NVIDIA GPUs` (`vLLM 0.31.0`) and `8× Atlas 950` NPUs (standalone pure PyTorch + `torch_npu`):
-
-1. **Layer-by-layer reverse recomputation for full-40-layer training on 8× Atlas 950:** Running the 40-layer canonical forward under `torch.no_grad()` with host-CPU activation checkpointing, then invoking `torch.npu.set_device(layer.device)` and `torch.autograd.grad` sequentially from Layer 39 down to Layer 0 keeps each backward graph scoped to a single NPU and a single layer, allowing full-40-layer LoRA training to complete cleanly within 8× 96 GB Atlas 950 HBM.
-2. **Per-device `AdamW(foreach=False)` across 8 NPUs:** Grouping the 160 LoRA pairs into one `AdamW(foreach=False)` optimizer per NPU (stepping each under `torch.npu.set_device(dev)`) guarantees zero cross-NPU optimizer operations while remaining mathematically identical to a single global AdamW step after global gradient norm clipping.
-3. **Matching sparse-attention masks across `compress_ratio = 0 / 2 / 1` during backward:** During forward, `DSV41Full40LayerGRPOTrainer` snapshots deduplicated `(compress_kv, topk_idxs_raw)` on CPU at KV- and index-source layers. During reverse backward, layers with `compress_ratio == 0` (Layers 0–1) apply sliding-window masks only, while layers with `compress_ratio > 0` (Layers 2–39) reconstruct the exact compressed visibility mask from the snapshotted `topk_idxs_raw` (falling back to `kj < (t + 1) // compress_ratio`).
-4. **Contiguous cross-NPU transfers:** Enforcing `.contiguous()` on sliced tensors (such as Layer-20 sparse-indexer `candidates` and cross-device gradient tensors) prior to cross-NPU `.to(device)` transfers avoided a transfer failure observed in our Atlas 950 software stack.
 
 ---
 
