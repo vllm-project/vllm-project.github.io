@@ -3,7 +3,7 @@ layout: post
 title: "Zero-Mismatch RL with Qwen4-35B-A3B on Ascend 950DT"
 author: "Ciqing"
 date: 2026-12-15 09:00:00 +0000
-summary: "Qwen4-35B-A3B matched rollout and training log probabilities on Ascend 950DT. On GSM8K, the aligned run produced 133 more correct responses out of 800 at essentially the same training step time."
+summary: "Qwen4-35B-A3B matched rollout and training log probabilities on Ascend 950DT. On GSM8K, the aligned run produced 133 more correct responses out of 800 with training step time on par with the baseline."
 image: /assets/figures/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/gsm8k-reward.svg
 social_image: /assets/figures/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/gsm8k-reward.svg
 math: true
@@ -119,13 +119,9 @@ The reward gains describe these training runs. Different responses and cache set
 
 ## 5. Training time and inference throughput
 
-### 5.1 GSM8K step time on par with Native + R3
+On GSM8K, **average training step time was on par with Native + R3** over steps 2–99, excluding startup and the final checkpoint step.
 
-We compared log steps 2–99 in both runs, excluding startup and the final checkpoint step. Training averaged **37.352 seconds per step for Native + R3 and 37.208 seconds for Aligned**. Rollout took 0.901 seconds less per step, while weight synchronization took 0.689 seconds more and actor updates took 0.082 seconds more.
-
-Responses averaged 115.50 tokens for Native + R3 and 110.31 for Aligned. This difference affects rollout time. Training throughput, including prompt and response tokens, averaged 5.877 and 5.804 tokens/s per NPU, respectively.
-
-### 5.2 Fixed-length inference on one TP4 replica
+### Fixed-length inference on one TP4 replica
 
 To control for response length, we ran a [fixed-length serving benchmark](https://github.com/vllm-project/zero-mismatch-rl/blob/f6c79dfad56bf897a0774ca5ed2ebc2ac5b62f9f/cases/qwen4-35b-a3b/ascend/recipe.md#fixed-length-rollout-benchmark) with the same ordered prompts in both configurations.
 
