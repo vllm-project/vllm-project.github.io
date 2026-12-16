@@ -3,7 +3,7 @@ layout: post
 title: "Zero-Mismatch RL with Qwen4-35B-A3B on Ascend 950DT"
 author: "Ciqing"
 date: 2026-12-15 09:00:00 +0000
-summary: "Qwen4-35B-A3B matched rollout and training log probabilities on Ascend 950DT. On GSM8K, the aligned run produced 133 more correct responses out of 800 with a 0.38% difference in step time."
+summary: "Qwen4-35B-A3B matched rollout and training log probabilities on Ascend 950DT. On GSM8K, the aligned run produced 133 more correct responses out of 800 at essentially the same training step time."
 image: /assets/figures/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/gsm8k-reward.svg
 social_image: /assets/figures/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/gsm8k-reward.svg
 math: true
@@ -16,7 +16,7 @@ tags:
 
 We trained Qwen4-35B-A3B on eight Ascend 950DT neural processing units (NPUs) using vLLM-Ascend for rollout and verl with FSDPTurbo for training. With the two engines aligned, the trainer selected experts independently and reproduced the rollout log probability of **every valid response token, bit for bit**, across two reinforcement learning (RL) experiments.
 
-- **GSM8K.** The aligned run produced **133 more correct training responses** out of 800 than the baseline with expert routing replay (Native + R3). Mean reward rose from 0.32875 to 0.49500. Average training step time was nearly unchanged at **37.35 s for Native + R3 and 37.21 s for Aligned**.
+- **GSM8K.** The aligned run produced **133 more correct training responses** out of 800 than the baseline with expert routing replay (Native + R3). Mean reward rose from 0.32875 to 0.49500. **Average training step time was on par with Native + R3.**
 - **DAPO-Math-17K.** Across 50 updates, both log-probability checks passed at all **6,357,616 valid response positions**. Mean training reward was 0.0445 higher with alignment.
 
 The [vLLM Day-0 report](https://vllm.ai/blog/2026-12-04-qwen4-35b-a3b#zero-mismatch-rl) showed zero mismatches over 682,536 tokens in 10 DAPO training steps on eight NVIDIA GB200 GPUs. On Ascend, we aligned how the two engines split prompts, carry recurrent state across those splits, and combine results across devices.
@@ -119,11 +119,11 @@ The reward gains describe these training runs. Different responses and cache set
 
 ## 5. Training time and inference throughput
 
-### 5.1 Nearly unchanged time per GSM8K step
+### 5.1 GSM8K step time on par with Native + R3
 
-We compared log steps 2–99 in both runs, excluding startup and the final checkpoint step. Mean training step time changed by **−0.38%**, from 37.352 to 37.208 seconds. Rollout took 0.901 seconds less per step, while weight synchronization took 0.689 seconds more and actor updates took 0.082 seconds more.
+We compared log steps 2–99 in both runs, excluding startup and the final checkpoint step. Training averaged **37.352 seconds per step for Native + R3 and 37.208 seconds for Aligned**. Rollout took 0.901 seconds less per step, while weight synchronization took 0.689 seconds more and actor updates took 0.082 seconds more.
 
-Responses averaged 115.50 tokens for Native + R3 and 110.31 for Aligned. This difference affects rollout time. Training throughput, including prompt and response tokens, averaged 5.877 and 5.804 tokens/s per NPU, respectively (−1.24%).
+Responses averaged 115.50 tokens for Native + R3 and 110.31 for Aligned. This difference affects rollout time. Training throughput, including prompt and response tokens, averaged 5.877 and 5.804 tokens/s per NPU, respectively.
 
 ### 5.2 Fixed-length inference on one TP4 replica
 
