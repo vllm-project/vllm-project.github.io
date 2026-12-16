@@ -1,44 +1,44 @@
 ---
 layout: post
-title: "Zero Mismatch Across NVIDIA GPUs and Huawei Ascend 950DT on DeepSeek-V4.1-Flash"
-author: "Rong Liu (Huawei Ascend), XiaoXin Wang (Huawei Ascend), YongQiang Ma (Huawei Ascend), and Ao Shen (vLLM Team)"
+title: "Zero Mismatch Across NVIDIA GPUs and Atlas 950 on DeepSeek-V4.1-Flash"
+author: "Rong Liu (Huawei), XiaoXin Wang (Huawei), YongQiang Ma (Huawei), and Ao Shen (vLLM Team)"
 date: 2026-12-15 09:00:00 +0000
-summary: "Bitwise-identical FP32 log-probabilities (logp diff = 0, ratio = 1.0) between NVIDIA GPU vLLM rollout and standalone pure-PyTorch Ascend 950DT 40-layer GRPO LoRA training on DeepSeek-V4.1-Flash-1017."
-image: /assets/figures/2026-12-15-zero-mismatch-gpu-ascend950-deepseek-v41/hero.png
-social_image: /assets/figures/2026-12-15-zero-mismatch-gpu-ascend950-deepseek-v41/hero.png
+summary: "Bitwise-identical FP32 log-probabilities (logp diff = 0, ratio = 1.0) between NVIDIA GPU vLLM rollout and standalone pure-PyTorch Atlas 950 40-layer GRPO LoRA training on DeepSeek-V4.1-Flash-1017."
+image: /assets/figures/2026-12-15-zero-mismatch-gpu-atlas950-deepseek-v41/hero.png
+social_image: /assets/figures/2026-12-15-zero-mismatch-gpu-atlas950-deepseek-v41/hero.png
 math: true
 tags:
   - reinforcement-learning
   - deepseek
   - hardware
-  - ascend
 ---
 
 <p align="center">
-<img src="/assets/figures/2026-12-15-zero-mismatch-gpu-ascend950-deepseek-v41/hero.png" alt="Zero Mismatch RL on DeepSeek-V4.1-Flash across NVIDIA GPUs and Huawei Ascend 950DT" width="100%">
+<img src="/assets/figures/2026-12-15-zero-mismatch-gpu-atlas950-deepseek-v41/hero.png" alt="Zero Mismatch RL on DeepSeek-V4.1-Flash across NVIDIA GPUs and Atlas 950" width="100%">
 </p>
 
 In [Zero Mismatch, Simple Async RL](https://vllm.ai/blog/2026-11-06-zero-mismatch-async-rl), the REINFORCE Zero authors showed that the rollout-to-learner gap in reinforcement learning (RL) splits into two distinct phenomena: **weight lag** (smooth and well-behaved under plain importance sampling) and **kernel mismatch** (spiky numerical drift even at identical weights). Eliminating kernel mismatch—reaching exact bitwise identity between rollout and the learner's training forward—unlocked simple, stable RL on single-vendor NVIDIA GPU and AMD MI355X stacks.
 
 What happens when RL rollout and RL training run on **different silicon vendors inside the same RL loop**?
 
-In this post, we extend bitwise-identical train-inference alignment across hardware vendors on **`DeepSeek-V4.1-Flash-1017`**, running autoregressive rollout in **`vLLM 0.31.0` on `4× NVIDIA GPUs`** and full-40-layer GRPO LoRA training in a **standalone pure PyTorch (`torch 2.10.0+cpu` + `torch_npu 2.10.0.post7`) trainer on `8× Huawei Ascend 950DT` NPUs**.
+In this post, we extend bitwise-identical train-inference alignment across hardware vendors on **`DeepSeek-V4.1-Flash-1017`**, running autoregressive rollout in **`vLLM 0.31.0` on `4× NVIDIA GPUs`** and full-40-layer GRPO LoRA training in a **standalone pure PyTorch (`torch 2.10.0+cpu` + `torch_npu 2.10.0.post7`) trainer on `8× Atlas 950` NPUs**.
 
 > [!IMPORTANT]
 > **What we measure (scope of the zero-mismatch guarantee).**
-> We establish **strict bitwise FP32 identity** of sampled-token raw model log-probabilities directly between the **NVIDIA GPU `vLLM 0.31.0` rollout engine** and the **Huawei Ascend 950DT standalone pure-PyTorch GRPO trainer's 40-layer forward pass**. On every RL step before `optimizer.step()`, every sampled token satisfies `train_new_lp == rollout_lp` in exact IEEE-754 FP32 bits (`train_vs_rollout_bit_diffs = 0`, exact pre-update raw-policy ratio `ratio == 1.0`, `clip_frac = 0.0`). Backward gradients are computed across **all 40 transformer layers (`layers 0..39`, 160 LoRA pairs)** via explicit single-NPU sequential reverse-order recomputation of the native-BF16 Jacobian (`head → Layer 39 → … → Layer 0`).
+> We establish **strict bitwise FP32 identity** of sampled-token raw model log-probabilities directly between the **NVIDIA GPU `vLLM 0.31.0` rollout engine** and the **Atlas 950 standalone pure-PyTorch GRPO trainer's 40-layer forward pass**. On every RL step before `optimizer.step()`, every sampled token satisfies `train_new_lp == rollout_lp` in exact IEEE-754 FP32 bits (`train_vs_rollout_bit_diffs = 0`, exact pre-update raw-policy ratio `ratio == 1.0`, `clip_frac = 0.0`). Backward gradients are computed across **all 40 transformer layers (`layers 0..39`, 160 LoRA pairs)** via explicit single-NPU sequential reverse-order recomputation of the native-BF16 Jacobian (`head → Layer 39 → … → Layer 0`).
 
 **TL;DR**
 
-- **Packed FP4/FP8 canonical operators across NVIDIA GPUs and Ascend 950DT.** Keeping `DeepSeek-V4.1-Flash-1017`'s FP4-E2M1 routed experts, FP8-E4M3FN dense weights, `UE8M0` scales, and POSIX `mmap` Engram tables packed, all **20 / 20** canonical operator SHA-256 digests (Gate 1), all **40 / 40** layer hidden-state 16-hex-character SHA-256 prefixes, and full-vocabulary FP32 logits and log-probabilities by full SHA-256 digest (Gate 2) matched across `4× NVIDIA GPUs` and `8× Ascend 950DT`, with **0** prefill-vs-decode mismatches on both clusters.
-- **Standalone pure-PyTorch full-40-layer GRPO alignment across live weight updates (Gate 3, `B = 16`, `max_new_tokens = 2,048`).** Across two synchronous GSM8K GRPO steps (**3,466 verified response tokens**, observed lengths 44–166 tokens), the standalone Ascend 950DT pure-PyTorch trainer's 40-layer forward matched GPU `vLLM` rollout on **3,466 / 3,466 tokens with 0 mismatched FP32 log-probabilities** (`logp_max_abs_diff = 0.0`, `rollout_probs_diff_max = 0.0`, `train_pre_update_ratio_max_abs_err = 0.0`, Schulman `ppo_kl = 0.0`), including **1,926 tokens** in Step 1 after synchronizing updated all-40-layer LoRA weights (`160` pairs, `9.90 MB`, `943da167… → 694b2b3d… → f0dea2df…`) with **40 / 40** layers receiving non-zero gradients in both steps.
-- **Single-pass forward & memory-efficient full-40-layer backward.** Executing the 40-layer canonical forward directly inside the pure-PyTorch trainer computes training log-probabilities in a single pass, while host-CPU activation checkpointing and layer-by-layer reverse recomputation fit all 40 layers of LoRA training within a single 8× Ascend 950DT node.
+- **Packed FP4/FP8 canonical operators across NVIDIA GPUs and Atlas 950.** Keeping `DeepSeek-V4.1-Flash-1017`'s FP4-E2M1 routed experts, FP8-E4M3FN dense weights, `UE8M0` scales, and POSIX `mmap` Engram tables packed, all **20 / 20** canonical operator SHA-256 digests (Gate 1), all **40 / 40** layer hidden-state 16-hex-character SHA-256 prefixes, and full-vocabulary FP32 logits and log-probabilities by full SHA-256 digest (Gate 2) matched across `4× NVIDIA GPUs` and `8× Atlas 950` NPUs, with **0** prefill-vs-decode mismatches on both clusters.
+- **Standalone pure-PyTorch full-40-layer GRPO alignment across live weight updates (Gate 3, `B = 16`, `max_new_tokens = 2,048`).** Across two synchronous GSM8K GRPO steps (**3,466 verified response tokens**, observed lengths 44–166 tokens), the standalone Atlas 950 pure-PyTorch trainer's 40-layer forward matched GPU `vLLM` rollout on **3,466 / 3,466 tokens with 0 mismatched FP32 log-probabilities** (`logp_max_abs_diff = 0.0`, `rollout_probs_diff_max = 0.0`, `train_pre_update_ratio_max_abs_err = 0.0`, Schulman `ppo_kl = 0.0`), including **1,926 tokens** in Step 1 after synchronizing updated all-40-layer LoRA weights (`160` pairs, `9.90 MB`, `943da167… → 694b2b3d… → f0dea2df…`) with **40 / 40** layers receiving non-zero gradients in both steps.
+- **Single-pass forward & memory-efficient full-40-layer backward.** Executing the 40-layer canonical forward directly inside the pure-PyTorch trainer computes training log-probabilities in a single pass, while host-CPU activation checkpointing and layer-by-layer reverse recomputation fit all 40 layers of LoRA training within a single 8× Atlas 950 node.
+- **Code & evidence.** All canonical packed-FP4/FP8 operators, the out-of-tree `vLLM` GPU rollout plugin, the standalone pure-PyTorch Atlas 950 full-40-layer GRPO trainer, CPU unit tests, and the audited parity manifest are available in [vllm-project/zero-mismatch-rl#15](https://github.com/vllm-project/zero-mismatch-rl/pull/15) (`ce82da94`).
 
 ---
 
 ## 1. Why Heterogeneous Silicon Breaks Zero-Mismatch RL
 
-Heterogeneous post-training deployments—pairing NVIDIA GPUs for autoregressive rollout with Huawei Ascend 950DT NPUs for RL training—introduce cross-ISA numerical drift even in synchronous RL with zero weight lag.
+Heterogeneous post-training deployments—pairing NVIDIA GPUs for autoregressive rollout with Atlas 950 NPUs for RL training—introduce cross-ISA numerical drift even in synchronous RL with zero weight lag.
 
 Within one vendor, achieving `logp diff = 0` already requires eliminating batch-size variance, prefill-vs-decode kernel splits, and non-deterministic parallel reductions. Crossing between CUDA / PTX / NVIDIA Tensor Cores (BF16/FP8/INT8) and CANN / BiSheng / Da Vinci Cube & Vector Cores introduces five additional divergence mechanisms:
 
@@ -54,20 +54,20 @@ Within one vendor, achieving `logp diff = 0` already requires eliminating batch-
 
 ## 2. Shared Numerical Contract and Heterogeneous RL Loop
 
-To eliminate cross-vendor mismatch between NVIDIA GPU rollout (`vLLM 0.31.0`) and the Ascend 950DT **standalone pure-PyTorch 40-layer GRPO training forward pass**, both sides execute the exact same canonical operator contract while keeping full-40-layer backward propagation bounded in memory on 8× Ascend 950DT.
+To eliminate cross-vendor mismatch between NVIDIA GPU rollout (`vLLM 0.31.0`) and the Atlas 950 **standalone pure-PyTorch 40-layer GRPO training forward pass**, both sides execute the exact same canonical operator contract while keeping full-40-layer backward propagation bounded in memory on 8× Atlas 950 NPUs.
 
-![Cross-vendor DeepSeek-V4.1-Flash RL loop](/assets/figures/2026-12-15-zero-mismatch-gpu-ascend950-deepseek-v41/architecture.svg)
+![Cross-vendor DeepSeek-V4.1-Flash RL loop](/assets/figures/2026-12-15-zero-mismatch-gpu-atlas950-deepseek-v41/architecture.svg)
 
-*Figure 1: Heterogeneous DeepSeek-V4.1-Flash RL loop. NVIDIA GPUs run `vLLM 0.31.0` rollout (`rollout_lp`), while Huawei Ascend 950DT runs a standalone pure-PyTorch (`torch` + `torch_npu`) full-40-layer GRPO LoRA trainer (`train_new_lp`). Bitwise FP32 identity (`0 / 3,466` mismatches) is asserted directly between `train_new_lp` and `rollout_lp` before every `optimizer.step()`, guaranteeing exact pre-update raw-policy ratio `ratio == 1.0`, followed by explicit single-NPU reverse-order backward across all 40 layers (`L39 → L0`).*
+*Figure 1: Heterogeneous DeepSeek-V4.1-Flash RL loop. NVIDIA GPUs run `vLLM 0.31.0` rollout (`rollout_lp`), while Atlas 950 runs a standalone pure-PyTorch (`torch` + `torch_npu`) full-40-layer GRPO LoRA trainer (`train_new_lp`). Bitwise FP32 identity (`0 / 3,466` mismatches) is asserted directly between `train_new_lp` and `rollout_lp` before every `optimizer.step()`, guaranteeing exact pre-update raw-policy ratio `ratio == 1.0`, followed by explicit single-NPU reverse-order backward across all 40 layers (`L39 → L0`).*
 
 Four building blocks define this contract:
 
-1. **Three-Slice Ozaki-I GEMM via Exact INT8 × INT8 → INT32.** Floating-point matrix engines disagree across vendors, whereas exact integer matrix multiplication (`INT8 × INT8 → INT32`, within INT32 accumulator bounds) is associative and bit-identical between NVIDIA `torch._int_mm` and Huawei Ascend `torch_npu.npu_quant_matmul(..., output_dtype=torch.int32)`. Each operand is aligned to a row- or column-specific maximum exponent and split into three signed 7-bit magnitude slices (`[-127, 127]`, representing 21 aligned magnitude bits). Selected triangular INT8 partial products accumulate in INT32 and are reconstructed in a fixed FP32 addition order on both devices.
+1. **Three-Slice Ozaki-I GEMM via Exact INT8 × INT8 → INT32.** Floating-point matrix engines disagree across vendors, whereas exact integer matrix multiplication (`INT8 × INT8 → INT32`, within INT32 accumulator bounds) is associative and bit-identical between NVIDIA `torch._int_mm` and Atlas 950 `torch_npu.npu_quant_matmul(..., output_dtype=torch.int32)`. Each operand is aligned to a row- or column-specific maximum exponent and split into three signed 7-bit magnitude slices (`[-127, 127]`, representing 21 aligned magnitude bits). Selected triangular INT8 partial products accumulate in INT32 and are reconstructed in a fixed FP32 addition order on both devices.
    - *Numerical caveat:* This provides a reproducible cross-architecture contract, not an exact reproduction of an ideal FP32 dot product. The three-slice representation has finite dynamic range—large within-row exponent spreads can truncate low-order bits—and fixed-order FP32 reconstruction still introduces rounding. Per-row scaling removes one major source of batch dependence, and we verify batch invariance separately on the target operators and end-to-end execution paths.
 2. **Explicitly Ordered Nonlinear Primitives and Fixed Reduction Trees.** Nonlinear primitives (`rcp`, `rsqrt`, `sqrt`, `exp2`, `exp`, `log`, `sigmoid`, `silu`, `softplus`, `rmsnorm_xarch`, `log_softmax_xarch`, and 20-step Hyper-Connections Sinkhorn) are implemented with explicitly ordered IEEE-754 arithmetic and bit operations, avoiding reliance on vendor-specific transcendental libraries. Fixed pairwise reduction trees (`tree_sum`, `tree_max`) and `+0.0` zero canonicalization eliminate reduction-order variance across architectures and batch shapes.
-3. **Single-Pass Canonical 40-Layer Forward + Explicit Single-NPU Reverse-Order Backward.** On Ascend 950DT, `DSV41Full40LayerGRPOTrainer` runs directly on PyTorch + `torch_npu`:
+3. **Single-Pass Canonical 40-Layer Forward + Explicit Single-NPU Reverse-Order Backward.** On Atlas 950, `DSV41Full40LayerGRPOTrainer` runs directly on PyTorch + `torch_npu`:
    - *Canonical 40-layer forward (`torch.no_grad()`, `micro_batch = 8`):* Syncs live FP32 LoRA parameters for all 40 layers (`layers 0..39`, 160 pairs) into each `XArchLayer` via CPU BF16 casting (matching the exported safetensors bit-for-bit) and runs the exact ragged-batched packed-FP4/FP8 canonical forward from embeddings through Layer 0 → Layer 39 → final RMSNorm → pre-packed Ozaki-I `lm_head` → `log_softmax_xarch`. Per-layer input activations `(h_in, pre_mix_in)` and deduplicated source-layer sparse context `(compress_kv, topk_idxs_raw)` are offloaded to host CPU RAM (~2 GB/micro-batch, with no persistent NPU HBM allocation for saved activations).
-   - *Explicit reverse-order single-NPU backward (`head → Layer 39 → … → Layer 0`):* After computing the GRPO clipped surrogate gradient `dLoss/d(train_new_lp)` and running chunked (`128`-token) analytical softmax + `lm_head` backward on `npu:7`, the trainer walks layers `39` down to `0` sequentially. Before each layer, it sets `torch.npu.set_device(layer.device)` and recomputes that single layer's differentiable native-BF16 Jacobian one trajectory at a time—handling window-only attention (`compress_ratio = 0`), compressed sparse attention (`compress_ratio = 2` and `1`), differentiable Engram gating (`Layers 1` and `14`), and compact `_FrozenFP4Linear` / `_FrozenFP8Linear` weight references. Every `torch.autograd.grad` call executes locally on the single NPU owning that layer, keeping device-side activation memory bounded to one layer and one trajectory at a time across the 8× Ascend 950DT pipeline.
+   - *Explicit reverse-order single-NPU backward (`head → Layer 39 → … → Layer 0`):* After computing the GRPO clipped surrogate gradient `dLoss/d(train_new_lp)` and running chunked (`128`-token) analytical softmax + `lm_head` backward on `npu:7`, the trainer walks layers `39` down to `0` sequentially. Before each layer, it sets `torch.npu.set_device(layer.device)` and recomputes that single layer's differentiable native-BF16 Jacobian one trajectory at a time—handling window-only attention (`compress_ratio = 0`), compressed sparse attention (`compress_ratio = 2` and `1`), differentiable Engram gating (`Layers 1` and `14`), and compact `_FrozenFP4Linear` / `_FrozenFP8Linear` weight references. Every `torch.autograd.grad` call executes locally on the single NPU owning that layer, keeping device-side activation memory bounded to one layer and one trajectory at a time across the 8× Atlas 950 pipeline.
    - *Per-device FP32 `AdamW`:* After computing global gradient norms across all 40 layers and clipping at `0.5`, each NPU runs its own `torch.optim.AdamW(..., foreach=False)` over the 5 layers it owns (mathematically identical to global AdamW with zero cross-NPU optimizer ops), then exports all 160 LoRA pairs (`9.90 MB` BF16 safetensors) for hot-reload on the GPU rollout cluster.
 4. **Unified Parity Metrics.** We compare raw model log-probabilities (under stochastic sampling `temperature = 0.7`, `top_p = 0.95`) and report the exact count of unequal FP32 bit patterns (`bit_diffs`), `logp_max_abs_diff`, `rollout_probs_diff_max`, nonnegative Schulman `ppo_kl` (`mean(exp(Δ) - Δ - 1)`), pre-update ratio max error (`max |exp(train_new_lp - rollout_lp) - 1.0|`), pre-update clip fraction, and per-layer gradient coverage across all 40 layers.
 
@@ -81,7 +81,7 @@ Four building blocks define this contract:
 |---|---|
 | **Model & checkpoint** | `DeepSeek-V4.1-Flash-1017`, native quantized packed format (FP4 routed experts + FP8 dense + `UE8M0` scales + `mmap` Engram); both clusters matched sampled base-weight fingerprint `8a5fbdd58c580455…` |
 | **Rollout cluster** | `4× NVIDIA GPUs` (CUDA), `vLLM 0.31.0`, `keep_raw_for_training=False` |
-| **Training cluster** | `8× Huawei Ascend 950DT` (`96 GB HBM/NPU`), **Standalone Pure PyTorch** (`torch 2.10.0+cpu` + `torch_npu 2.10.0.post7`), `keep_raw_for_training=True` |
+| **Training cluster** | `8× Atlas 950` NPUs (`96 GB HBM/NPU`), **Standalone Pure PyTorch** (`torch 2.10.0+cpu` + `torch_npu 2.10.0.post7`), `keep_raw_for_training=True` |
 | **LoRA configuration (Full 40 Layers)** | **All 40 transformer layers (`layers 0..39`)**, 4 targets/layer (`wq_a`, `wkv`, `wo_b`, `gate`), `rank = 4`, `alpha = 16`, `scale = 4.0`, **`160` LoRA pairs = `4,935,680` trainable FP32 params**, `train_micro_batch = 8`, explicit single-NPU reverse-order backward (`Layer 39 → Layer 0`), per-device FP32 `AdamW`, exported adapter `9,900,176 bytes` (`9.90 MB`) |
 | **Dataset & batch config** | GSM8K `train.jsonl`, **`B = 16`** (`4 prompts × 4 completions`), `max_new_tokens = 2,048` ceiling (`max_model_len = 4,096`), stochastic sampling (`temperature = 0.7`, `top_p = 0.95`), raw model log-probabilities compared |
 | **Transport** | Atomic file-based SHA-256 relay across separate cluster networks |
@@ -92,17 +92,17 @@ Decompressing all 384 FP4 routed experts per layer across 40 layers into BF16 wo
 
 - **Significand-preserving decoding.** For finite FP4-E2M1 (1 mantissa bit) and FP8-E4M3FN (3 mantissa bits) values, multiplying by a power-of-two `UE8M0` scale (`2^(e - 127)`) shifts only the exponent and preserves the significand. Whenever the scaled value lies within the exactly representable BF16 range (excluding overflow, underflow, or exceptional encodings), dequantization introduces no additional rounding. This property applies strictly to decoding the stored quantized weights; it does not remove model quantization error or subsequent Ozaki-I GEMM approximation error.
 - **Off-HBM `mmap` Engram tables.** The FP8+UE8M0 Engram tables at Layers 1 and 14 are mapped via POSIX `mmap` directly from the checkpoint shards rather than loaded into device HBM. Deterministic CPU `int64` N-gram hashing (`NgramHashState`) gathers only the active token rows per batch bit-identically on x86_64 and aarch64 before transferring them to the accelerator. During backward at Layers 1 and 14, the token-only `engram.wkv` projection runs under `torch.no_grad()` while the signed-square-root gating residual differentiates cleanly w.r.t. the hidden state `h`.
-- **Training-only compact raw FP8 retention.** On GPU rollout (`keep_raw_for_training=False`), only pre-packed Ozaki-I `int8` slices are kept for dense FP8 weights. On Ascend 950DT training (`keep_raw_for_training=True`), the trainer additionally retains the compact `uint8` FP8 weights and `UE8M0` scales (~2.0 GiB/NPU across 5 layers/NPU) plus `ffn.gate.weight` so `_FrozenFP8Linear` can recompute BF16 backward matmuls on demand without materializing full BF16 model copies.
+- **Training-only compact raw FP8 retention.** On GPU rollout (`keep_raw_for_training=False`), only pre-packed Ozaki-I `int8` slices are kept for dense FP8 weights. On Atlas 950 training (`keep_raw_for_training=True`), the trainer additionally retains the compact `uint8` FP8 weights and `UE8M0` scales (~2.0 GB/NPU across 5 layers/NPU) plus `ffn.gate.weight` so `_FrozenFP8Linear` can recompute BF16 backward matmuls on demand without materializing full BF16 model copies.
 
 ### 3.2 Non-Invasive Rollout Plugin and Parity-Preserving Optimizations
 
-On the NVIDIA GPU cluster, `vLLM 0.31.0` loads `XArchDeepseekV41ForCausalLM` non-invasively through `ModelRegistry.register_model("DeepseekV41ForCausalLM", ...)` and routes log-probability computation through canonical `log_softmax_xarch` (patching `Sampler.compute_logprobs`), with zero modifications to core `vllm/` source files. On Ascend 950DT, `dsv41_950_pytorch_trainer_daemon.py` runs standalone pure PyTorch (`torch`, `torch_npu`, `transformers.AutoTokenizer`, and `safetensors`).
+On the NVIDIA GPU cluster, `vLLM 0.31.0` loads `XArchDeepseekV41ForCausalLM` non-invasively through `ModelRegistry.register_model("DeepseekV41ForCausalLM", ...)` and routes log-probability computation through canonical `log_softmax_xarch` (patching `Sampler.compute_logprobs`), with zero modifications to core `vllm/` source files. On Atlas 950, `dsv41_950_pytorch_trainer_daemon.py` runs standalone pure PyTorch (`torch`, `torch_npu`, `transformers.AutoTokenizer`, and `safetensors`).
 
 Four optimizations preserved `0` cross-vendor mismatches across our parity gates while making batched rollouts and full-40-layer canonical-forward training tractable:
 
 1. **Pre-packed dense and `lm_head` Ozaki-I weights.** Dense projections (`wq_a`, `wq_b`, `wkv`, `wo_a`, `wo_b`, shared experts, gate, compressor, indexer, `engram.wkv`) and the `129,280 × 5,120` `lm_head` are Ozaki-packed into `int8` slices once at model load time.
-2. **Zero-FMA CUDA Triton Ozaki-I and fused `FP4-to-Ozaki` kernels on NVIDIA GPUs.** Inline PTX `add.rn.f32` / `mul.rn.f32` disables FMA contraction so Triton matches PyTorch/Ascend rounding bit-for-bit, while `_fp4_to_ozaki3_bcat_t_kernel` fuses packed FP4+UE8M0 decoding directly into contiguous Ozaki-I slices without materializing intermediate BF16 weight matrices.
-3. **Ragged batching across rollout and training forward.** Active requests in a scheduler step (`B = 16` decode on NVIDIA GPUs; `micro_batch = 8` prefill in Ascend 950DT pure-PyTorch training) are packed into a single `[1, T, ...]` token stream for dense, Hyper-Connections, Engram, MoE, and `lm_head` passes, while isolating per-request KV, compressor, indexer, and Engram hash state.
+2. **Zero-FMA CUDA Triton Ozaki-I and fused `FP4-to-Ozaki` kernels on NVIDIA GPUs.** Inline PTX `add.rn.f32` / `mul.rn.f32` disables FMA contraction so Triton matches PyTorch/NPU rounding bit-for-bit, while `_fp4_to_ozaki3_bcat_t_kernel` fuses packed FP4+UE8M0 decoding directly into contiguous Ozaki-I slices without materializing intermediate BF16 weight matrices.
+3. **Ragged batching across rollout and training forward.** Active requests in a scheduler step (`B = 16` decode on NVIDIA GPUs; `micro_batch = 8` prefill in Atlas 950 pure-PyTorch training) are packed into a single `[1, T, ...]` token stream for dense, Hyper-Connections, Engram, MoE, and `lm_head` passes, while isolating per-request KV, compressor, indexer, and Engram hash state.
 4. **Vectorized sparse attention (`sparse_attn_xarch`).** Replaces per-token Python loops with batched Ozaki-I `Q @ K^T` GEMMs over chunks of four query positions (`chunk_t = 4`), reusing pre-packed KV weights across chunks, plus deterministic tie-free left-packing of valid window and compressed indices. Because pairwise `tree_sum` over `+0.0`-canonicalized values is invariant to trailing `+0.0` padding under our fixed tree layout, chunked vectorized `tree_sum(probs * V)` preserved prefill-versus-decode parity in our tested configurations.
 
 ---
@@ -111,12 +111,12 @@ Four optimizations preserved `0` cross-vendor mismatches across our parity gates
 
 We validated cross-vendor bitwise identity progressively across three gates (all 12 local run artifacts SHA-256 audited in `manifest.json`):
 
-- **Gate 1 (20 / 20 Packed FP4/FP8 Operators):** All 20 canonical operator SHA-256 digests (`dequant_fp8`, `act_quant_fp8`, `linear_fp8`, `dequant_fp4`, `linear_fp4`, `fp4_act_e8m0`, `fp4_act_e4m3`, `rmsnorm_1e20`, `softplus`, `sqrtsoftplus`, `silu`, `sigmoid`, `log_softmax`, `hc_mixes`, `hc_pre`, `hc_post`, `hc_comb`, `rope_fwd`, `rope_inv`, `sparse_attn`) matched across NVIDIA GPUs and Ascend 950DT, with `0` sparse-attention prefill-vs-decode diff at the final tested position.
-- **Gate 2 (Full 40-Layer Parity):** All 40 layer hidden-state 16-hex-character SHA-256 prefixes matched across `4× NVIDIA GPUs` and `8× Ascend 950DT`; full-vocabulary FP32 logits (`91e657d1…`) and log-probabilities (`08465fa2…`) matched by full SHA-256 digest, with `0` prefill-vs-decode mismatches on both clusters.
+- **Gate 1 (20 / 20 Packed FP4/FP8 Operators):** All 20 canonical operator SHA-256 digests (`dequant_fp8`, `act_quant_fp8`, `linear_fp8`, `dequant_fp4`, `linear_fp4`, `fp4_act_e8m0`, `fp4_act_e4m3`, `rmsnorm_1e20`, `softplus`, `sqrtsoftplus`, `silu`, `sigmoid`, `log_softmax`, `hc_mixes`, `hc_pre`, `hc_post`, `hc_comb`, `rope_fwd`, `rope_inv`, `sparse_attn`) matched across NVIDIA GPUs and Atlas 950, with `0` sparse-attention prefill-vs-decode diff at the final tested position.
+- **Gate 2 (Full 40-Layer Parity):** All 40 layer hidden-state 16-hex-character SHA-256 prefixes matched across `4× NVIDIA GPUs` and `8× Atlas 950` NPUs; full-vocabulary FP32 logits (`91e657d1…`) and log-probabilities (`08465fa2…`) matched by full SHA-256 digest, with `0` prefill-vs-decode mismatches on both clusters.
   - *Native-fidelity caveat:* On an 8-token greedy GSM8K smoke test (`' Natalia sold 48/2 ='`), the canonical forward reproduced all `8 / 8` native GPU `vLLM` token IDs, while the underlying log-probabilities differed (for example, on token 6: `−0.380581` canonical vs. `−0.081684` native `vLLM`, `|Δ| = 0.298897`). This smoke test establishes greedy-token agreement only, not native log-probability fidelity.
-- **Gate 3 (End-to-End 2-Step Pure-PyTorch Full-40-Layer GRPO, `B = 16`, `max_new_tokens = 2,048`, `max_model_len = 4,096`):** Exercised two full synchronous GRPO steps on GSM8K (`4 prompts × 4 completions = 16` stochastic trajectories per step) between `4× NVIDIA GPUs` (`vLLM 0.31.0`, `B = 16` ragged decode) and `8× Ascend 950DT` (standalone pure PyTorch `torch 2.10.0+cpu + torch_npu 2.10.0.post7`, `micro_batch = 8` prefill, all 40 layers LoRA). All 32 completions terminated naturally with finish reason `stop` below the 2,048-token ceiling (44–166 response tokens; aggregate mean ~108.3 response tokens).
+- **Gate 3 (End-to-End 2-Step Pure-PyTorch Full-40-Layer GRPO, `B = 16`, `max_new_tokens = 2,048`, `max_model_len = 4,096`):** Exercised two full synchronous GRPO steps on GSM8K (`4 prompts × 4 completions = 16` stochastic trajectories per step) between `4× NVIDIA GPUs` (`vLLM 0.31.0`, `B = 16` ragged decode) and `8× Atlas 950` NPUs (standalone pure PyTorch `torch 2.10.0+cpu + torch_npu 2.10.0.post7`, `micro_batch = 8` prefill, all 40 layers LoRA). All 32 completions terminated naturally with finish reason `stop` below the 2,048-token ceiling (44–166 response tokens; aggregate mean ~108.3 response tokens).
 
-### Table 1: Gate 3 Train-Inference Bitwise Parity (`Ascend 950DT Pure-PyTorch Trainer Fwd == NVIDIA GPU vLLM Rollout`)
+### Table 1: Gate 3 Train-Inference Bitwise Parity (`Atlas 950 Pure-PyTorch Trainer Fwd == NVIDIA GPU vLLM Rollout`)
 
 <style>
 .xarch-table-wrap { overflow-x: auto; margin: 1rem 0; }
@@ -174,8 +174,8 @@ We validated cross-vendor bitwise identity progressively across three gates (all
     <th class="nowrap">RL Step</th>
     <th class="nowrap">Active Weights Fingerprint (before → after)</th>
     <th class="num">Active LoRA Layers</th>
-    <th class="num">Ascend Grad Norm</th>
-    <th class="num">Ascend LoRA B L2</th>
+    <th class="num">Atlas 950 Grad Norm</th>
+    <th class="num">Atlas 950 LoRA B L2</th>
     <th class="num">Train-Batch Acc / Reward*</th>
   </tr>
 </thead>
@@ -209,21 +209,9 @@ We validated cross-vendor bitwise identity progressively across three gates (all
 This prototype focuses on proving strict cross-vendor bitwise log-probability alignment rather than maximizing end-to-end training throughput. Four key limitations remain for production deployment:
 
 1. **Straight-through native-BF16 backward Jacobian.** Our trainer achieves exact `0`-mismatch canonical forward values (`train_new_lp == rollout_lp`, `ratio == 1.0`), while the backward pass recomputes a native-BF16 Jacobian rather than differentiating through Ozaki-I integer slicing. Evaluating long-horizon RL gradient fidelity against fully differentiable canonical backward ops remains open work.
-2. **Ascend kernel fusion for Ozaki-I and FP4 dequantization.** While the GPU rollout cluster executes zero-FMA CUDA Triton kernels for Ozaki-I reconstruction and fused `FP4-to-Ozaki` weight slicing, Ascend 950DT currently executes FP4 dequantization and Ozaki slicing in eager PyTorch. Porting these kernels to Ascend Triton or AscendC is the primary performance optimization target.
+2. **NPU kernel fusion for Ozaki-I and FP4 dequantization.** While the GPU rollout cluster executes zero-FMA CUDA Triton kernels for Ozaki-I reconstruction and fused `FP4-to-Ozaki` weight slicing, Atlas 950 currently executes FP4 dequantization and Ozaki slicing in eager PyTorch. Porting these kernels to NPU Triton or fused CANN kernels is the primary performance optimization target.
 3. **Standalone pure-PyTorch LoRA trainer vs. full-parameter distributed RL frameworks (`verl` + `MindSpeed` / `Megatron-LM`).** This experiment trains rank-4 LoRA adapters across all 40 layers (`4,935,680` trainable params) while keeping the packed FP4/FP8 base weights immutable. Integrating the same canonical operator library into full-parameter distributed trainers (`MindSpeed` / `Megatron-LM` orchestrated by `verl`) with per-step quantized weight export remains open work.
-4. **Synchronous 2-step horizon and cross-cluster relay.** Because our GPU and Ascend 950DT clusters sit on separate networks, trajectories and `9.90 MB` 40-layer LoRA checkpoints traversed an atomic file-based SHA-256 relay; colocated heterogeneous clusters could evaluate direct RDMA or collective bridges. Longer multi-step runs and asynchronous lag-`N` RL pipelines (as in REINFORCE Zero) remain to be evaluated.
-
----
-
-## 6. Open Source and Code
-
-All canonical packed-FP4/FP8 operators, the out-of-tree `vLLM` GPU rollout plugin, the standalone pure-PyTorch Ascend 950DT full-40-layer GRPO LoRA trainer, CPU unit tests, and the audited `DeepSeek-V4.1-Flash-1017` parity manifest are consolidated in a single draft pull request on `vllm-project/zero-mismatch-rl`:
-
-- **[vllm-project/zero-mismatch-rl#15](https://github.com/vllm-project/zero-mismatch-rl/pull/15)** (`ce82da94`, `cases/deepseek-v4.1-flash-xarch-gpu-ascend950/`):
-  - `src/dsv41_xarch_ops.py` & `src/dsv41_xarch_model.py` — Three-slice Ozaki-I (`INT8 × INT8 → INT32`) GEMM, zero-FMA CUDA Triton fused `FP4-to-Ozaki` kernels, explicitly ordered nonlinear primitives, vectorized `sparse_attn_xarch`, and the 40-layer `DeepSeek-V4.1-Flash-1017` canonical backbone with `mmap` Engram and 160-pair LoRA hot-reload.
-  - `src/vllm_xarch_dsv41_plugin.py` & `src/dsv41_gpu_vllm_daemon.py` — Out-of-tree `vLLM 0.31.0` GPU rollout plugin and daemon.
-  - `src/dsv41_950_trainer.py` & `src/dsv41_950_pytorch_trainer_daemon.py` — Standalone pure-PyTorch Ascend 950DT full-40-layer GRPO LoRA trainer (`Layer 39 → Layer 0` reverse recomputation and per-device FP32 `AdamW`).
-  - `src/orchestrate_dsv41_2steps_b16_40l.py`, `src/relay_xarch.py`, `src/test_canonical_trainer_ut.py`, and `manifest.json` — Two-cluster orchestrator, SHA-256 relay, CPU unit tests, and audited parity manifest.
+4. **Synchronous 2-step horizon and cross-cluster relay.** Because our GPU and Atlas 950 clusters sit on separate networks, trajectories and `9.90 MB` 40-layer LoRA checkpoints traversed an atomic file-based SHA-256 relay; colocated heterogeneous clusters could evaluate direct RDMA or collective bridges. Longer multi-step runs and asynchronous lag-`N` RL pipelines (as in REINFORCE Zero) remain to be evaluated.
 
 ---
 
@@ -231,7 +219,7 @@ All canonical packed-FP4/FP8 operators, the out-of-tree `vLLM` GPU rollout plugi
 
 ### A. Metric Definitions
 
-- **`bit_diffs` (Mismatched FP32 Log-Probabilities):** Count of sampled-token raw model log-probability values whose IEEE-754 `uint32` bit patterns differ between the Ascend 950DT pure-PyTorch trainer's forward pass and GPU `vLLM` rollout (not a count of individual differing bits).
+- **`bit_diffs` (Mismatched FP32 Log-Probabilities):** Count of sampled-token raw model log-probability values whose IEEE-754 `uint32` bit patterns differ between the Atlas 950 pure-PyTorch trainer's forward pass and GPU `vLLM` rollout (not a count of individual differing bits).
 - **`ppo_kl`:** Computed with the nonnegative Schulman-style estimator $\operatorname{mean}(\exp(\Delta) - \Delta - 1)$ for $\Delta = \log p_{\text{train}} - \log p_{\text{rollout}}$.
 - **`train_pre_update_ratio_max_abs_err` and `train_pre_update_clip_frac`:** Maximum over all sampled tokens of $|\exp(\log p_{\text{train}} - \log p_{\text{rollout}}) - 1.0|$ and the fraction of tokens exceeding `clip_eps = 0.2` immediately before `optimizer.step()`. Both equal exact `0.0` on Steps 0 and 1.
 - **Raw model log-probabilities vs. sampling distribution:** Ratios and parity metrics use raw model log-probabilities, before temperature scaling and top-p filtering. They measure numerical alignment of the model scores used by the GRPO objective rather than equality with the transformed stochastic sampling distribution.
@@ -285,14 +273,14 @@ Representative per-layer LoRA L2 gradient norms recorded before clipping across 
 </table>
 </div>
 
-### C. Engineering Notes (GPU `vLLM` Rollout & Pure-PyTorch Ascend 950DT Training)
+### C. Engineering Notes (GPU `vLLM` Rollout & Pure-PyTorch Atlas 950 Training)
 
-Four practical engineering details surfaced while aligning `DeepSeek-V4.1-Flash-1017` across `4× NVIDIA GPUs` (`vLLM 0.31.0`) and `8× Ascend 950DT` (standalone pure PyTorch + `torch_npu`):
+Four practical engineering details surfaced while aligning `DeepSeek-V4.1-Flash-1017` across `4× NVIDIA GPUs` (`vLLM 0.31.0`) and `8× Atlas 950` NPUs (standalone pure PyTorch + `torch_npu`):
 
-1. **Layer-by-layer reverse recomputation for full-40-layer training on 8× Ascend 950DT:** Running the 40-layer canonical forward under `torch.no_grad()` with host-CPU activation checkpointing, then invoking `torch.npu.set_device(layer.device)` and `torch.autograd.grad` sequentially from Layer 39 down to Layer 0 keeps each backward graph scoped to a single NPU and a single layer, allowing full-40-layer LoRA training to complete cleanly within 8× 96 GB Ascend 950DT HBM.
+1. **Layer-by-layer reverse recomputation for full-40-layer training on 8× Atlas 950:** Running the 40-layer canonical forward under `torch.no_grad()` with host-CPU activation checkpointing, then invoking `torch.npu.set_device(layer.device)` and `torch.autograd.grad` sequentially from Layer 39 down to Layer 0 keeps each backward graph scoped to a single NPU and a single layer, allowing full-40-layer LoRA training to complete cleanly within 8× 96 GB Atlas 950 HBM.
 2. **Per-device `AdamW(foreach=False)` across 8 NPUs:** Grouping the 160 LoRA pairs into one `AdamW(foreach=False)` optimizer per NPU (stepping each under `torch.npu.set_device(dev)`) guarantees zero cross-NPU optimizer operations while remaining mathematically identical to a single global AdamW step after global gradient norm clipping.
 3. **Matching sparse-attention masks across `compress_ratio = 0 / 2 / 1` during backward:** During forward, `DSV41Full40LayerGRPOTrainer` snapshots deduplicated `(compress_kv, topk_idxs_raw)` on CPU at KV- and index-source layers. During reverse backward, layers with `compress_ratio == 0` (Layers 0–1) apply sliding-window masks only, while layers with `compress_ratio > 0` (Layers 2–39) reconstruct the exact compressed visibility mask from the snapshotted `topk_idxs_raw` (falling back to `kj < (t + 1) // compress_ratio`).
-4. **Contiguous cross-NPU transfers:** Enforcing `.contiguous()` on sliced tensors (such as Layer-20 sparse-indexer `candidates` and cross-device gradient tensors) prior to cross-NPU `.to(device)` transfers avoided a transfer failure observed in our Ascend 950DT software stack.
+4. **Contiguous cross-NPU transfers:** Enforcing `.contiguous()` on sliced tensors (such as Layer-20 sparse-indexer `candidates` and cross-device gradient tensors) prior to cross-NPU `.to(device)` transfers avoided a transfer failure observed in our Atlas 950 software stack.
 
 ---
 
@@ -300,4 +288,4 @@ Four practical engineering details surfaced while aligning `DeepSeek-V4.1-Flash-
 
 - [Zero Mismatch, Simple Async RL: REINFORCE Zero, DeepSeek-V4.1 and Kimi K3.1 (vLLM Blog, Nov 2026)](https://vllm.ai/blog/2026-11-06-zero-mismatch-async-rl)
 - [vllm-project/zero-mismatch-rl](https://github.com/vllm-project/zero-mismatch-rl)
-- [vllm-project/vllm](https://github.com/vllm-project/vllm) & [vllm-project/vllm-ascend](https://github.com/vllm-project/vllm-ascend)
+- [vllm-project/vllm](https://github.com/vllm-project/vllm)
