@@ -17,11 +17,11 @@ In [our first vLLM-GR post](https://vllm.ai/blog/2026-11-24-vllm-gr-announcement
 
 The **OneTrans** Foundation Model powers candidate retrieval for TikTok e-commerce. A single model retrieves all three types of e-commerce content (products, short videos, and livestreams): given a user’s interaction history and the current request context, it returns candidates for downstream ranking. We use product SID retrieval as the example throughout this post.
 
-OneTrans encodes each interaction as context tokens followed by a three-token semantic ID (SID) for the product. A six-layer, decoder-only Transformer learns to predict the next token in this sequence. An optional CoT token, supplied by the application, steers retrieval toward objectives such as relevance or discovery.
+OneTrans encodes each interaction as context tokens followed by a three-token semantic ID (SID) for the product. A decoder-only Transformer learns to predict the next token in this sequence. An optional CoT token, supplied by the application, steers retrieval toward objectives such as relevance or discovery.
 
-![OneTrans context and SID tokens, an optional CoT input, six decoder layers with grouped-query attention and sparse MoE, and three SID output heads.](/assets/figures/vllm-gr-production-serving/onetrans.svg)
+![OneTrans context and SID tokens, an optional CoT input, decoder layers with grouped-query attention and sparse MoE, and three SID output heads.](/assets/figures/vllm-gr-production-serving/onetrans.svg)
 
-A typical request contains **about 4,000 input tokens**. OneTrans prefills the history once, then runs a wide beam search over just three SID positions to return **roughly 1,000 scored, catalog-valid candidates**.
+A typical request contains **a few thousand input tokens**. OneTrans prefills the history once, then runs a wide beam search over just three SID positions to return **roughly 1,000 scored, catalog-valid candidates**.
 
 ## 2. The Production Serving Architecture
 
@@ -72,7 +72,7 @@ Under sustained overload, LIFO scheduling and active eviction help maintain succ
 
 </div>
 
-*Test setup: 1 proxy, 4 Batchers, and 1 GPU per Batcher. The upstream timeout in production is 200 ms.*
+*Test setup: 1 proxy, 4 Batchers, and 1 GPU per Batcher. The upstream service enforces a strict timeout in production.*
 
 ### 3.3 Caching Across the Serving Stack
 
