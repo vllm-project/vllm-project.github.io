@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="666" viewBox="0 0 760 666" role="img" aria-labelledby="title desc">
+<title id="title">Same requests, fewer execution groups</title>
+<desc id="desc">Mixed resolutions; other batching settings are compatible. Grouping schematic; spacing does not encode time or GPU utilization.</desc>
+<rect width="760" height="666" fill="#ffffff"/>
+<text x="30" y="48" font-family="Arial, Helvetica, sans-serif" font-size="32" fill="#17202c" font-weight="700" text-anchor="start">Same requests, fewer execution groups</text>
+<text x="30" y="83" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#64748b" font-weight="400" text-anchor="start">Mixed resolutions; other batching settings are compatible</text>
+<text x="30" y="132" font-family="Arial, Helvetica, sans-serif" font-size="26" fill="#17202c" font-weight="700" text-anchor="start">Ordinary batching: three separate groups</text>
+<rect x="30" y="153" width="220" height="157" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+<text x="140" y="184" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#2563eb" font-weight="700" text-anchor="middle">Group A</text>
+<rect x="114.0" y="199.0" width="52" height="52" rx="3" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="140" y="284" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#17202c" font-weight="400" text-anchor="middle">1024 × 1024</text>
+<rect x="270" y="153" width="220" height="157" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+<text x="380" y="184" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#f97316" font-weight="700" text-anchor="middle">Group B</text>
+<rect x="360.5" y="199.0" width="39" height="52" rx="3" fill="#fff7ed" stroke="#f97316" stroke-width="2"/>
+<text x="380" y="284" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#17202c" font-weight="400" text-anchor="middle">1024 × 768</text>
+<rect x="510" y="153" width="220" height="157" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+<text x="620" y="184" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#16a34a" font-weight="700" text-anchor="middle">Group C</text>
+<rect x="594.0" y="205.5" width="52" height="39" rx="3" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+<text x="620" y="284" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#17202c" font-weight="400" text-anchor="middle">768 × 1024</text>
+<text x="380" y="340" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#475569" font-weight="400" text-anchor="middle">Each group goes through the same image-side layers</text>
+<text x="30" y="387" font-family="Arial, Helvetica, sans-serif" font-size="26" fill="#17202c" font-weight="700" text-anchor="start">MixFusion: one shared group</text>
+<rect x="30" y="408" width="700" height="166" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+<text x="380" y="444" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#17202c" font-weight="400" text-anchor="middle">Equal-length chunks share image-side computation</text>
+<rect x="49" y="463" width="60" height="49" rx="5" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="79" y="496" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#2563eb" font-weight="700" text-anchor="middle">A0</text>
+<rect x="115" y="463" width="60" height="49" rx="5" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="145" y="496" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#2563eb" font-weight="700" text-anchor="middle">A1</text>
+<rect x="181" y="463" width="60" height="49" rx="5" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="211" y="496" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#2563eb" font-weight="700" text-anchor="middle">A2</text>
+<rect x="247" y="463" width="60" height="49" rx="5" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="277" y="496" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#2563eb" font-weight="700" text-anchor="middle">A3</text>
+<rect x="313" y="463" width="60" height="49" rx="5" fill="#fff7ed" stroke="#f97316" stroke-width="2"/>
+<text x="343" y="496" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#f97316" font-weight="700" text-anchor="middle">B0</text>
+<rect x="379" y="463" width="60" height="49" rx="5" fill="#fff7ed" stroke="#f97316" stroke-width="2"/>
+<text x="409" y="496" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#f97316" font-weight="700" text-anchor="middle">B1</text>
+<rect x="445" y="463" width="60" height="49" rx="5" fill="#fff7ed" stroke="#f97316" stroke-width="2"/>
+<text x="475" y="496" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#f97316" font-weight="700" text-anchor="middle">B2</text>
+<rect x="511" y="463" width="60" height="49" rx="5" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+<text x="541" y="496" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#16a34a" font-weight="700" text-anchor="middle">C0</text>
+<rect x="577" y="463" width="60" height="49" rx="5" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+<text x="607" y="496" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#16a34a" font-weight="700" text-anchor="middle">C1</text>
+<rect x="643" y="463" width="60" height="49" rx="5" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+<text x="673" y="496" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#16a34a" font-weight="700" text-anchor="middle">C2</text>
+<text x="380" y="549" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#475569" font-weight="400" text-anchor="middle">A: 4 chunks · B: 3 chunks · C: 3 chunks</text>
+<text x="380" y="611" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#475569" font-weight="400" text-anchor="middle">Colors retain sample identity; attention stays within each sample.</text>
+<text x="380" y="647" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#64748b" font-weight="400" text-anchor="middle">Grouping schematic; spacing does not encode time or GPU utilization.</text>
+</svg>

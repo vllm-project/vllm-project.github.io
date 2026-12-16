@@ -128,7 +128,7 @@ Some curves end before the final configuration because those runs exceeded devic
 <details markdown="1">
 <summary markdown="0">A5 · B=1, B=4 and B=8</summary>
 
-At batch size 8, vLLM-GR measured 128.2 ms P99 at beam width 128 and 151.7 ms at beam width 256. It recorded the lowest P99 among the backends shown at all three batch sizes for both overview beam widths.
+At batch size 8, vLLM-GR measured 101.67 ms P99 at beam width 128 and 126.96 ms at beam width 256. It recorded the lowest P99 among the backends shown at all three batch sizes for both overview beam widths.
 
 ![A5 batch-1 P99 latency in milliseconds across beam widths and input lengths. vLLM-GR and xLLM used a catalog constraint table.](/assets/figures/2026-11-24-vllm-gr-announcement/p99/a5-b1.png)
 
