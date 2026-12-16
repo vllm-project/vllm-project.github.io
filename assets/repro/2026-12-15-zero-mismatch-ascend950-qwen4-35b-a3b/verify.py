@@ -23,7 +23,39 @@ def read(name):
         return list(csv.DictReader(f))
 
 
+def check_gsm8k():
+    rows = read("gsm8k.csv")
+    check(len(rows) == 200, "Expected two GSM8K runs")
+    for arm, hits, valid, bad, gap, last20, step, throughput in [
+        ("Native + R3", 263, 92307, 53566, 0.005983, 0.55000, 37.352, 5.877),
+        ("Aligned", 396, 88359, 0, 0.0, 0.69375, 37.208, 5.804),
+    ]:
+        run = [r for r in rows if r["arm"] == arm]
+        check([int(r["log_step"]) for r in run] == list(range(1, 101)), arm + " step order")
+        for r in run:
+            close(8 * float(r["reward"]), int(r["correct"]), "binary reward")
+            check(0 <= int(r["mismatch_tokens"]) <= int(r["response_tokens"]), "count")
+            check(int(r["actor_mismatch_tokens"]) == 0, "actor mismatch")
+            if arm == "Aligned":
+                check(float(r["logpdiff_mean"]) == 0, "nonzero aligned gap")
+        if arm == "Native + R3":
+            check(run[-1]["reward_source"] == "rescored_saved_responses", "reward source")
+            check(run[-1]["correct"] == "4" and not run[-1]["step_s"], "checkpoint step")
+        check(sum(int(r["correct"]) for r in run) == hits, "correct answers")
+        check(sum(int(r["response_tokens"]) for r in run) == valid, "valid tokens")
+        check(sum(int(r["mismatch_tokens"]) for r in run) == bad, "mismatches")
+        weighted = sum(float(r["logpdiff_mean"]) * int(r["response_tokens"]) for r in run)
+        close(weighted / valid, gap, "token-weighted gap")
+        close(mean(float(r["reward"]) for r in run[-20:]), last20, "final 20 steps")
+        timed = run[1:99]
+        close(mean(float(r["step_s"]) for r in timed), step, "step time", 0.00051)
+        close(mean(float(r["perf_tokens_per_s_per_npu"]) for r in timed),
+              throughput, "throughput", 0.00051)
+        print("GSM8K", arm, hits, "/ 800 correct. Mean seconds per step", step)
+
+
 def main():
+    check_gsm8k()
     audit = json.loads((DATA / "audit.json").read_text(encoding="utf-8"))["arms"]
     rows = read("metrics.csv")
     base, aligned = "Native + R3", "Aligned"
@@ -50,7 +82,7 @@ def main():
             close(100 * counts[0] / ref["valid_tokens"], 63.32, "Mismatch %", 0.005)
         check(ref["valid_tokens"] == (6357616 if arm == aligned else 6470834), "Token summary")
         check(ref["checked_policy_versions"] == 51 and ref["workers"] == 8, "Policy summary")
-        print(arm, "A/B", counts, "mean", format(mean(diffs), ".6f"))
+        print(arm, "rollout vs old / old vs actor", counts, "mean", format(mean(diffs), ".6f"))
         rewards[arm] = [float(r["critic_reward"]) for r in records]
         close(mean(rewards[arm]), -0.1015 if arm == base else -0.0570, "mean reward")
         close(mean(rewards[arm][25:]), 0.0630 if arm == base else 0.1160, "late reward")

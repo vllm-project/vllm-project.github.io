@@ -3,9 +3,9 @@ layout: post
 title: "Zero-Mismatch RL with Qwen4-35B-A3B on Ascend 950DT"
 author: "Ciqing"
 date: 2026-12-15 09:00:00 +0000
-summary: "vLLM-Ascend and the Qwen4 trainer matched log probabilities bit for bit across 6,357,616 response tokens in 50 DAPO steps on Ascend 950DT, with expert routing replay disabled."
-image: /assets/figures/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/02-training.svg
-social_image: /assets/figures/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/02-training.svg
+summary: "Qwen4-35B-A3B matched rollout and training log probabilities on Ascend 950DT. On GSM8K, the aligned run produced 133 more correct responses out of 800 with a 0.38% difference in step time."
+image: /assets/figures/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/gsm8k-reward.svg
+social_image: /assets/figures/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/gsm8k-reward.svg
 math: true
 tags:
   - reinforcement-learning
@@ -14,14 +14,14 @@ tags:
   - vllm-ascend
 ---
 
-We trained Qwen4-35B-A3B on eight Ascend 950DT neural processing units (NPUs) using vLLM-Ascend for rollout and verl with FSDPTurbo for training. Across **50 reinforcement learning (RL) steps on DAPO math prompts**, the two engines produced **bitwise-identical log probabilities for all 6,357,616 valid response tokens**. The trainer selected experts independently. Before each update, both the old-policy recomputation and the actor’s forward pass matched rollout, with `logpdiff_mean = 0`.
+We trained Qwen4-35B-A3B on eight Ascend 950DT neural processing units (NPUs) using vLLM-Ascend for rollout and verl with FSDPTurbo for training. With the two engines aligned, the trainer selected experts independently and reproduced the rollout log probability of **every valid response token, bit for bit**, across two reinforcement learning (RL) experiments.
+
+- **GSM8K.** The aligned run produced **133 more correct training responses** out of 800 than the baseline with expert routing replay (Native + R3). Mean reward rose from 0.32875 to 0.49500. Average training step time was nearly unchanged at **37.35 s for Native + R3 and 37.21 s for Aligned**.
+- **DAPO-Math-17K.** Across 50 updates, both log-probability checks passed at all **6,357,616 valid response positions**. Mean training reward was 0.0445 higher with alignment.
 
 The [vLLM Day-0 report](https://vllm.ai/blog/2026-12-04-qwen4-35b-a3b#zero-mismatch-rl) showed zero mismatches over 682,536 tokens in 10 DAPO training steps on eight NVIDIA GB200 GPUs. On Ascend, we aligned how the two engines split prompts, carry recurrent state across those splits, and combine results across devices.
 
-- **Training reward** averaged 0.0445 higher in the aligned run than in the baseline with expert routing replay (Native + R3).
-- **Inference throughput** depended on sequence length. At concurrency 64, the aligned implementation retained 98.10% of native throughput for 1K input and 2K output, and 85.63% for 8K input and 1K output.
-
-[Qwen4 Ascend case in zero-mismatch-rl · Code and reproduction guide](https://github.com/vllm-project/zero-mismatch-rl/blob/c8a8271409304fcce0490f9bf65e2b07763bc70f/cases/qwen4-35b-a3b/ascend/README.md)
+[Qwen4 on Ascend 950DT · DAPO recipe and fixed-length benchmarks](https://github.com/vllm-project/zero-mismatch-rl/blob/f6c79dfad56bf897a0774ca5ed2ebc2ac5b62f9f/cases/qwen4-35b-a3b/ascend/README.md)
 
 ## 1. Why rollout and training scores diverge
 
@@ -53,19 +53,19 @@ The [trainer’s `old` hook](https://github.com/verl-project/verl/blob/b5c15d4ea
 
 ### Experimental setup
 
-Both runs started from the same BF16 weights and used identical prompt batches. **Native + R3** enabled [Rollout Routing Replay (R3)](https://verl.readthedocs.io/en/latest/ascend_tutorial/en/dev_guide/model_dev/transfer_to_npu_guide.html#general-routing-stability-solution-for-large-moe-models). The trainer reused the expert choices recorded during rollout. Routing replay leaves differences in operator implementations and rounding order unresolved. **Aligned** disabled R3 and let the trainer compute its own routes.
+We compared two configurations on each dataset using the same initial BF16 weights and prompt order. **Native + R3** enabled [Rollout Routing Replay (R3)](https://verl.readthedocs.io/en/latest/ascend_tutorial/en/dev_guide/model_dev/transfer_to_npu_guide.html#general-routing-stability-solution-for-large-moe-models). The trainer replayed the experts selected by the rollout engine. **Aligned** disabled R3. The trainer computed routes independently using the same operator paths and reduction order as rollout.
 
-| Component | Configuration |
-|---|---|
-| Model and hardware | Qwen4-35B-A3B, all 40 layers, BF16 weights, one node with 8 Ascend 950DT NPUs |
-| Trainer | verl and FSDPTurbo with fully sharded data parallelism (FSDP), expert parallelism (EP), and vocabulary parallelism (VP), each of degree 8 |
-| Rollout | vLLM scheduling and vLLM-Ascend execution. Two replicas, each with tensor parallelism (TP) of 4 and pipeline parallelism of 1 |
-| Workload | DAPO math prompts, 16 prompts per step, 5 responses per prompt, 80 responses per step for 50 steps |
-| Length limits | Up to 1,024 prompt tokens and 2,048 response tokens |
-| Sampling and scoring | Temperature 1.0, top-p 1.0, `processed_logprobs`, chunked prefill, `FULL_DECODE_ONLY` graphs |
-| Optimization | Learning rate 1 × 10⁻⁶, Kullback–Leibler (KL) divergence loss coefficient 0.01, seed 42 |
+Both experiments used group relative policy optimization (GRPO). The trainer used fully sharded data parallelism, expert parallelism and vocabulary parallelism, each across the same eight NPUs. We ran two rollout replicas, each using four-way tensor parallelism (TP4). Both experiments used chunked prefill, temperature 1.0, top-p 1.0 and a learning rate of 1 × 10⁻⁶.
 
-*Table 1. Both runs used the same eight devices sequentially. The training parallelism groups shared those devices. Native + R3 used prefix caching as required by the replay connector. Aligned disabled it. Each run sampled its own responses.*
+| Training configuration | DAPO-Math-17K | GSM8K |
+|---|---:|---:|
+| Prompt batches scored per run | 50 | 100 |
+| Prompts × responses per prompt | 16 × 5 | 2 × 4 |
+| Prompt / response limits (tokens) | 1,024 / 2,048 | 1,024 / 128 |
+| Kullback–Leibler loss coefficient | 0.01 | 0 |
+| Seed | 42 | 100 |
+
+*Table 1. Each run used the full 40-layer model. Native + R3 enabled prefix caching for route replay. Aligned disabled it. Each run sampled its own responses. For GSM8K, we count scored batches, including the final baseline batch described in Section 4.2.*
 
 ### 3.1 Matching prefill and decode
 
@@ -79,13 +79,15 @@ The [vLLM scheduler](https://github.com/vllm-project/vllm/blob/4bd9008afc758b21f
 
 **Sparse attention.** The [FSDPTurbo actor](https://gitcode.com/M_Change/FSDPTurbo/blob/49ad3d201a294be6232fae98506a09aa0cf34f9c/q4_sparse29.py) reuses the vLLM-Ascend indexer with its own hidden states. Both engines call `lightning_indexer` from Huawei’s Compute Architecture for Neural Networks (CANN), selecting key blocks per request for sparse prompts and per query for responses. They also share the fused gated residual operator.
 
+**Decode graphs.** vLLM [selects a captured graph](https://github.com/vllm-project/vllm/blob/4bd9008afc758b21fca755590368da055a578e21/q4_decode_classes.py) using the sequence lengths in the batch. Up to 2,048 tokens, all rows use dense attention. Longer sequences use the sparse path. For mixed batches, vLLM-Ascend runs sparse attention only on the rows that need it.
+
 **Batch invariance.** We set `torch_npu.npu.set_deterministic_level(3)` in both engines. [TorchNPU Level 3](https://www.hiascend.com/en-sg/document/detail/en/Pytorch/latest/apiref/customapi/docs/en/custom_APIs/torch_npu-npu/torch_npu-npu-set_deterministic_level.md) requires CANN 9.2.0 or later. We ran the same request alone, in a mixed batch and after reordering, then restored request order and compared valid outputs bit for bit.
 
 **Distributed computation.** In vLLM’s explicit four-way tensor-parallel reduction, both engines use the same reduction tree and round partial sums to BF16 at the same points. When expert outputs return, we restore token order, apply routing weights and combine routed and shared expert outputs in a fixed order.
 
-## 4. Results over 50 DAPO steps
+## 4. Training reward and log-probability agreement
 
-### 4.1 All three forward passes agree after alignment
+### 4.1 Zero mismatches across 6,357,616 DAPO tokens
 
 | Over 50 steps | Native + R3 | Aligned |
 |---|---:|---:|
@@ -97,27 +99,35 @@ The [vLLM scheduler](https://github.com/vllm-project/vllm/blob/4bd9008afc758b21f
 
 *Table 2. Both comparisons use the same valid response tokens within each run. A token counts once per comparison if any bit of its FP32 log probability differs. We checked sampled weights on all eight rollout workers at initialization and after each of 50 updates.*
 
-With R3, the two trainer passes agreed, yet [rollout differed from old-policy scoring](https://github.com/vllm-project/zero-mismatch-rl/blob/c8a8271409304fcce0490f9bf65e2b07763bc70f/cases/qwen4-35b-a3b/ascend/README.md#what-the-checks-measure) at **63.32%** of valid positions. After alignment, **`logpdiff_mean` was zero at every step**, and neither check found a single differing bit. A separate two-step run with 8,192-token prompts also passed both checks.
+With R3, the two trainer passes agreed, yet [rollout differed from old-policy scoring](https://github.com/vllm-project/zero-mismatch-rl/blob/f6c79dfad56bf897a0774ca5ed2ebc2ac5b62f9f/cases/qwen4-35b-a3b/ascend/README.md#two-boundary-verification) at **63.32%** of valid positions. After alignment, **`logpdiff_mean` was zero at every step**, and neither check found a single differing bit. A separate two-step run with 8,192-token prompts also passed both checks.
 
-### 4.2 Training reward averaged 0.0445 higher
+Mean DAPO training reward rose from **−0.1015 to −0.0570**. Over steps 26–50, the gap reached +0.0530. Average training step time was comparable over steps 2–50.
 
-![Log-probability differences and training reward over all 50 steps](/assets/figures/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/02-training.svg)
+### 4.2 133 more correct responses on GSM8K
 
-*Figure 2. The top panel shows the mean absolute difference between rollout and recomputed old-policy log probabilities at each step. The bottom panel uses a trailing five-step reward average, with shorter windows for steps 1–4.*
+GSM8K gives a direct interpretation of the reward. We disabled thinking and awarded one point when the final numeric answer after `####` matched the reference, and zero otherwise. With eight responses per step, one more correct response raised the step reward by 0.125.
 
-Mean reward was **−0.1015** for Native + R3 and **−0.0570** for Aligned. Over steps 26–50, the gap grew to **+0.0530**. Aligned scored higher on eight of the last ten steps. The runs sampled different responses and used different cache settings, so this comparison cannot isolate the effect of alignment or establish better held-out accuracy.
+**Native + R3 scored 263/800 (32.875%) and Aligned scored 396/800 (49.500%).** That is a gain of **16.625 percentage points** on the training set. The baseline stopped during the final checkpoint save. We rescored its last eight saved responses and counted four correct answers. The first 99 logged steps alone gave 259/792 and 393/792, respectively.
 
-## 5. Performance results
+![GSM8K training rewards and token log-probability differences over 100 steps](/assets/figures/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/gsm8k-reward.svg)
 
-Across steps 2–50, **average online training step time was on par with Native + R3**.
+*Figure 2. Light lines show individual steps. Dark lines show the trailing 20-step mean, using all available steps at the start. Over the last 20 steps, mean reward was 0.55000 for Native + R3 and 0.69375 for Aligned. The lower panel compares rollout with old-policy recomputation.*
 
-On the same two prompt batches, aligned rollout reached **1,657.51 tokens/s** versus **1,631.54 tokens/s** for native rollout, a 1.59% increase.
+The baseline differed at 53,566 of 92,307 valid response positions, with a token-weighted mean absolute log-probability gap of 0.005983. **Aligned had zero mismatches at all 88,359 positions**, and `logpdiff_mean` stayed at zero for all 100 steps. The old-policy and actor passes agreed in both runs.
 
-![Output throughput for native rollout and four successive aligned implementations](/assets/figures/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/03-throughput.svg)
+The reward gains describe these training runs. Different responses and cache settings prevent us from attributing the entire gain to alignment. We did not evaluate held-out GSM8K accuracy.
 
-*Figure 3. All four aligned versions passed both checks on the same two prompt batches. Rates include warm-up and count actual output tokens across 160 responses. The dashed line is native throughput.*
+## 5. Training time and inference throughput
 
-In the [fixed-length benchmark](https://github.com/vllm-project/zero-mismatch-rl/blob/c8a8271409304fcce0490f9bf65e2b07763bc70f/cases/qwen4-35b-a3b/ascend/recipe.md#fixed-length-rollout-benchmark) at concurrency 64, throughput fell by **1.90%** for 1K input and 2K output and by **14.37%** for 8K input and 1K output.
+### 5.1 Nearly unchanged time per GSM8K step
+
+We compared log steps 2–99 in both runs, excluding startup and the final checkpoint step. Mean training step time changed by **−0.38%**, from 37.352 to 37.208 seconds. Rollout took 0.901 seconds less per step, while weight synchronization took 0.689 seconds more and actor updates took 0.082 seconds more.
+
+Responses averaged 115.50 tokens for Native + R3 and 110.31 for Aligned. This difference affects rollout time. Training throughput, including prompt and response tokens, averaged 5.877 and 5.804 tokens/s per NPU, respectively (−1.24%).
+
+### 5.2 Fixed-length inference on one TP4 replica
+
+To control for response length, we ran a [fixed-length serving benchmark](https://github.com/vllm-project/zero-mismatch-rl/blob/f6c79dfad56bf897a0774ca5ed2ebc2ac5b62f9f/cases/qwen4-35b-a3b/ascend/recipe.md#fixed-length-rollout-benchmark) with the same ordered prompts in both configurations.
 
 | Input → output | Concurrency | Native | Aligned | Throughput loss |
 |---|---:|---:|---:|---:|
@@ -127,23 +137,25 @@ In the [fixed-length benchmark](https://github.com/vllm-project/zero-mismatch-rl
 | 8K → 1K | 32 | 1,505.78 | 1,312.18 | 12.86% |
 | 8K → 1K | 64 | 2,037.06 | 1,744.37 | **14.37%** |
 
-*Table 3. Output tokens per second for one four-device replica at matched concurrency. One K equals 1,024 tokens. Losses use unrounded rates and the native inference baseline. See [batch timings](https://github.com/vllm-project/zero-mismatch-rl/blob/c8a8271409304fcce0490f9bf65e2b07763bc70f/cases/qwen4-35b-a3b/ascend/README.md#fixed-length-rollout-time).*
+*Table 3. Output tokens per second for one four-device replica. Both configurations disabled prefix caching. Each row uses one measured batch per configuration after warm-up with identical inputs and fixed output lengths. One K equals 1,024 tokens. Losses use unrounded rates from the [serving measurements](https://github.com/vllm-project/zero-mismatch-rl/blob/f6c79dfad56bf897a0774ca5ed2ebc2ac5b62f9f/cases/qwen4-35b-a3b/ascend/README.md#rollout-cost-ascend-950dt).*
 
-## 6. Iterating with MindSpeed-Agent
+At concurrency 64, the aligned implementation retained **98.10%** of native throughput on the decode-heavy workload and **85.63%** on the long-prompt workload. These measurements isolate serving from actor updates and weight synchronization.
 
-[MindSpeed-Agent](https://gitcode.com/Ascend/MindSpeed-Agent) gives coding agents a library of workflows for Ascend NPU development. Developers use these skills to port models, tune training and inference, optimize operators and deploy models. Each skill describes what to capture, which tests to run and how to decide whether a change worked.
+## 6. From a small reproducer to an eight-device run
 
-For Qwen4, we used the [train–inference consistency skill](https://gitcode.com/wangxiaoxin-sherie/MindSpeed-Agent/tree/ca3a671e610bc08dc749ed52c9f7ff5674106728/skills/rl-model-skills/alignment/train-inference-consistency) to replay a failing response with the policy weights, token IDs and response mask held fixed. We varied one factor at a time, such as batch composition or the prefill split, then traced the first operator whose inputs matched but whose outputs differed.
+We saved a failing trajectory and held the policy weights, token IDs and response mask fixed. Replaying one change at a time let us identify the first operator whose inputs matched but whose outputs differed.
 
-![A reduced reproducer, a full-model parallel replay, and validation on the original topology](/assets/figures/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/04-skill.svg)
+1. **Reproduce with fewer layers.** Keep the affected layers, expert routes and recurrent state. For a mismatch on the first response token, check the final prompt position and the state passed from chunked prefill to recurrent decode.
+2. **Restore the full model and simulate the target parallel layout.** Recreate sharding and reduction order. Vary batch composition and padding separately, then test sequence lengths on both sides of the 2,048-token attention boundary.
+3. **Verify an update on all eight NPUs.** Run forward and backward passes, update the actor and publish the weights to both replicas. If a difference first appears after synchronization, check the policy version and derived weights on each worker before tracing operators again.
 
-*Figure 4. Reproduce the mismatch with fewer layers, restore full weights and simulate the target parallel layout, then check a complete update on the original eight devices.*
+![Reproducing a discrepancy, checking the full model and measuring performance after both comparisons pass](/assets/figures/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/03-validation.svg)
 
-For example, a mismatch at the first response token calls for checking the prompt boundary in vLLM, the request’s state slot in vLLM-Ascend and the state passed to the CANN operator. After a fix, we replayed the same response and verified that all three forward passes agreed bit for bit before timing the change. We also tested reusable optimizations on the native path to keep the comparison fair.
+*Figure 3. After each fix, replay the original response and compare the old-policy scores with both rollout and the actor forward pass. Then measure fixed-length serving and online training separately. Test reusable optimizations on the native implementation as well.*
 
 ## Appendix: Metric definitions
 
-- **`logpdiff_mean`** is `training/rollout_logprobs_diff_mean`, the mean absolute difference between rollout and recomputed old-policy log probabilities over valid response tokens. The run average weights each step equally.
-- **Bitwise mismatches** count tokens whose FP32 log probabilities differ from the recomputed old-policy value. We report separate counts for rollout and the actor’s forward pass.
-- **Reward** averages raw `critic/rewards/mean` values. Only the plot uses smoothing.
+- **`logpdiff_mean`** is the per-step mean absolute difference between rollout and recomputed old-policy log probabilities over valid response tokens. Table 2 averages DAPO steps equally. The overall log-probability gap in Figure 2 weights each step by its valid response token count.
+- **Bitwise mismatches** count each valid response position once per comparison if the two FP32 log probabilities differ in any bit.
+- **Reward and timing** use unsmoothed observations. Only the dark lines in Figure 2 use moving averages.
 - **Throughput loss** is `(1 − aligned rate / native rate) × 100%`.
