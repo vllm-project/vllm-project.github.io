@@ -25,7 +25,9 @@ The [vLLM Day-0 report](https://vllm.ai/blog/2026-12-04-qwen4-35b-a3b#zero-misma
 
 ## 1. Why rollout and training scores diverge
 
-Rollout generates tokens one at a time. Training scores them in parallel. Even with identical weights and prefixes, differences in batching and rounding can change a token’s log probability and distort the policy update.
+Rollout generates one token at a time. The trainer scores packed responses in parallel. Even with identical weights and prefixes, batching can change the attention path and the order of floating-point additions. In a mixture-of-experts (MoE) model, small rounding differences can even change which experts a token visits.
+
+These differences matter before the first optimizer update. For a sampled token `aₜ` and prefix `sₜ`, the ratio between the current policy and the rollout policy factors into two terms.
 
 $$
 \frac{\pi_{\theta}(a_t\mid s_t)}{\pi_{\mathrm{rollout}}(a_t\mid s_t)}
@@ -35,7 +37,7 @@ $$
 \underbrace{\frac{\pi_{\mathrm{old}}(a_t\mid s_t)}{\pi_{\mathrm{rollout}}(a_t\mid s_t)}}_{w_t}
 $$
 
-`rₜ` measures policy change. `wₜ` corrects for the gap between rollout and old-policy scoring. **When the scores match, `wₜ = 1`.**
+The first term, `rₜ`, tracks policy changes. The importance weight `wₜ` corrects for the difference between the trainer’s old policy and the rollout distribution. Large weights can increase gradient variance and destabilize training. **When both engines assign the same log probability to the sampled token under the same scoring rules, `wₜ = 1` at that position.**
 
 ## 2. One trajectory, three forward passes, two checks
 
