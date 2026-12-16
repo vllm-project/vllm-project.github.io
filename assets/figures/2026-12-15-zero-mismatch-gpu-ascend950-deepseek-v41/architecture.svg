@@ -48,7 +48,7 @@
 
   <!-- Huawei Ascend 950DT Cluster Container -->
   <rect x="362" y="74" width="774" height="270" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
-  <text x="380" y="98" class="cluster-hdr" fill="#1d4ed8">Training: Huawei Ascend 950DT (8x 950DT · Pure PyTorch · Zero vLLM-Ascend)</text>
+  <text x="380" y="98" class="cluster-hdr" fill="#1d4ed8">Training: Huawei Ascend 950DT (8x 950DT · Standalone Pure PyTorch NPU)</text>
 
   <!-- Node B: Pure-PyTorch 40L Canonical Forward -->
   <rect x="380" y="116" width="340" height="106" rx="9" fill="#ffffff" stroke="#2563eb" stroke-width="1.8"/>
