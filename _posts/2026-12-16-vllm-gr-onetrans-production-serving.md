@@ -104,9 +104,9 @@ A fixed mapping also creates a bottleneck. One replica may receive more traffic 
 
 ![Page A hits in local HBM. Pages B and C are restored from shared RAM layer by layer while attention runs on the new suffix.](/assets/figures/vllm-gr-production-serving/scheduler-host-kv-restore.svg)
 
-**Cost of a host RAM hit.** On a single H20 with 128-token KV pages, restoring the same number of cached tokens from shared host RAM added **0.27–3.85 ms** to mean EngineCore batch latency compared with a local HBM hit. For the longer history at a batch size of four, a full prefix hit reduced latency from 103.83 ms to 37.75 ms with host RAM and 33.91 ms with HBM. Measurements include prefill, beam search decoding (beam widths of 256, 512, and 1,024), and top-k selection.
+**Cost of a host RAM hit.** On a single H20 with 128-token KV pages, restoring the same number of cached tokens from shared host RAM added **0.27–3.85 ms** to mean EngineCore batch latency compared with a local HBM hit. With a 4K-token history and a batch size of four, a full prefix hit reduced latency from 103.83 ms to 37.75 ms with host RAM and 33.91 ms with HBM. Measurements include prefill, beam search decoding (beam widths of 256, 512, and 1,024), and top-k selection.
 
-![Mean EngineCore batch latency on one H20 for histories of 1K and several thousand tokens and batch sizes one to four. Each panel compares a cold baseline with local HBM and shared host RAM at matching prefix hit rates.](/assets/figures/vllm-gr-production-serving/prefix-cache-latency.png)
+![Mean EngineCore batch latency on one H20 for 1K and 4K histories and batch sizes one to four. Each panel compares a cold baseline with local HBM and shared host RAM at matching prefix hit rates.](/assets/figures/vllm-gr-production-serving/prefix-cache-latency.png)
 
 #### Serving stability
 
