@@ -17,11 +17,11 @@ In [our first vLLM-GR post](https://vllm.ai/blog/2026-11-24-vllm-gr-announcement
 
 The **OneTrans** Foundation Model powers candidate retrieval for TikTok e-commerce. A single model retrieves all three types of e-commerce content (products, short videos, and livestreams): given a user’s interaction history and the current request context, it returns candidates for downstream ranking. We use product SID retrieval as the example throughout this post.
 
-OneTrans encodes each interaction as context tokens followed by a three-token semantic ID (SID) for the product. A six-layer, decoder-only Transformer learns to predict the next token in this sequence. An optional CoT token, supplied by the application, steers retrieval toward objectives such as relevance or discovery.
+OneTrans encodes each interaction as context tokens followed by a three-token semantic ID (SID) for the product. A decoder-only Transformer learns to predict the next token in this sequence. An optional CoT token, supplied by the application, steers retrieval toward objectives such as relevance or discovery.
 
-![OneTrans context and SID tokens, an optional CoT input, six decoder layers with grouped-query attention and sparse MoE, and three SID output heads.](/assets/figures/vllm-gr-production-serving/onetrans.svg)
+![OneTrans context and SID tokens, an optional CoT input, decoder layers with grouped-query attention and sparse MoE, and three SID output heads.](/assets/figures/vllm-gr-production-serving/onetrans.svg)
 
-A typical request contains **about 4,000 input tokens**. OneTrans prefills the history once, then runs a wide beam search over just three SID positions to return **roughly 1,000 scored, catalog-valid candidates**.
+A typical request contains **a few thousand input tokens**. OneTrans prefills the history once, then runs a wide beam search over just three SID positions to return **roughly 1,000 scored, catalog-valid candidates**.
 
 ## 2. The Production Serving Architecture
 
@@ -43,7 +43,7 @@ LLM serving stacks often separate the API frontend from EngineCore to maximize t
 - **Packed outputs.** With wide beam search, constructing and serializing a Python object for every candidate is particularly expensive. A batch of four requests with 1,000 candidates each requires 4,000 such objects. vLLM-GR returns token IDs and scores as contiguous binary arrays, avoiding per-candidate object construction and detokenization.
 - **Protocol overhead.** The gRPC interface uses Protobuf to carry these arrays as binary fields, avoiding JSON parsing on input and JSON serialization on output.
 
-On a single H20, we benchmarked a randomly initialized Qwen3-MoE model with a batch size of 4, 4K input tokens per request, and 1,000 candidates per request. Mean client round-trip latency dropped from **152 ms with HTTP/JSON to 114 ms with gRPC**. We measured from sending the encoded request to receiving the full response. Both paths used a separate EngineCore process.
+On a single H20, we benchmarked a randomly initialized Qwen3-MoE model with a batch size of 4, a few thousand input tokens per request, and 1,000 candidates per request. Mean client round-trip latency dropped from **152 ms with HTTP/JSON to 114 ms with gRPC**. We measured from sending the encoded request to receiving the full response. Both paths used a separate EngineCore process.
 
 **In-process execution.** The frontend calls EngineCore directly within the same process, eliminating the interprocess round trip for request submission and result retrieval. We estimate that this saves an additional **2 ms in mean latency**.
 
@@ -72,7 +72,7 @@ Under sustained overload, LIFO scheduling and active eviction help maintain succ
 
 </div>
 
-*Test setup: 1 proxy, 4 Batchers, and 1 GPU per Batcher. The upstream timeout in production is 200 ms.*
+*Test setup: 1 proxy, 4 Batchers, and 1 GPU per Batcher. The upstream service enforces a strict timeout in production.*
 
 ### 3.3 Caching Across the Serving Stack
 
@@ -104,9 +104,9 @@ A fixed mapping also creates a bottleneck. One replica may receive more traffic 
 
 ![Page A hits in local HBM. Pages B and C are restored from shared RAM layer by layer while attention runs on the new suffix.](/assets/figures/vllm-gr-production-serving/scheduler-host-kv-restore.svg)
 
-**Cost of a host RAM hit.** On a single H20 with 128-token KV pages, restoring the same number of cached tokens from shared host RAM added **0.27–3.85 ms** to mean EngineCore batch latency compared with a local HBM hit. With a 4K-token history and a batch size of four, a full prefix hit reduced latency from 103.83 ms to 37.75 ms with host RAM and 33.91 ms with HBM. Measurements include prefill, beam search decoding (beam widths of 256, 512, and 1,024), and top-k selection.
+**Cost of a host RAM hit.** On a single H20 with 128-token KV pages, restoring the same number of cached tokens from shared host RAM added **0.27–3.85 ms** to mean EngineCore batch latency compared with a local HBM hit. For the longer history at a batch size of four, a full prefix hit reduced latency from 103.83 ms to 37.75 ms with host RAM and 33.91 ms with HBM. Measurements include prefill, beam search decoding (beam widths of 256, 512, and 1,024), and top-k selection.
 
-![Mean EngineCore batch latency on one H20 for 1K and 4K histories and batch sizes one to four. Each panel compares a cold baseline with local HBM and shared host RAM at matching prefix hit rates.](/assets/figures/vllm-gr-production-serving/prefix-cache-latency.png)
+![Mean EngineCore batch latency on one H20 for histories of 1K and several thousand tokens and batch sizes one to four. Each panel compares a cold baseline with local HBM and shared host RAM at matching prefix hit rates.](/assets/figures/vllm-gr-production-serving/prefix-cache-latency.png)
 
 #### Serving stability
 
