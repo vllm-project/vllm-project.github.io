@@ -1,0 +1,34 @@
+{
+  "source": "Qwen4-35B-A3B formal run summary, checked December 14, 2026. This extract contains aggregate counts, not the raw token tensors.",
+  "scope": "50 steps per run. wall_seconds_per_step covers steps 2-50. Only aggregate timings are available for old_policy and publish.",
+  "arms": {
+    "Native + R3": {
+      "valid_tokens": 6470834,
+      "rollout_vs_old": 4097640,
+      "old_vs_actor": 0,
+      "checked_policy_versions": 51,
+      "workers": 8,
+      "wall_seconds_per_step": {
+        "rollout_gen_s": 34.908,
+        "old_policy": 11.63,
+        "actor_update_s": 126.533,
+        "publish": 13.284,
+        "step_s": 210.028
+      }
+    },
+    "Aligned": {
+      "valid_tokens": 6357616,
+      "rollout_vs_old": 0,
+      "old_vs_actor": 0,
+      "checked_policy_versions": 51,
+      "workers": 8,
+      "wall_seconds_per_step": {
+        "rollout_gen_s": 33.391,
+        "old_policy": 11.06,
+        "actor_update_s": 120.924,
+        "publish": 14.657,
+        "step_s": 202.355
+      }
+    }
+  }
+}
