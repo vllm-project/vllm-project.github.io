@@ -143,9 +143,9 @@ For example, a mismatch at the first response token calls for checking the promp
 
 ### Verify the results
 
-Download [verify.py](/assets/repro/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/verify.py) with [metrics.csv](/assets/repro/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/metrics.csv), [rollout.csv](/assets/repro/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/rollout.csv), [rollout-stages-v33.csv](/assets/repro/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/rollout-stages-v33.csv) and [audit.json](/assets/repro/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/audit.json). Run `python verify.py` to recompute the exported metrics. Token totals, weight checks and two phase timings come from the audit summary. Raw tensors are excluded.
+Download [verify.py](/blog-assets/repro/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/verify.py) with [metrics.csv](/blog-assets/repro/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/metrics.csv), [rollout.csv](/blog-assets/repro/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/rollout.csv), [rollout-stages-v33.csv](/blog-assets/repro/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/rollout-stages-v33.csv) and [audit.json](/blog-assets/repro/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/audit.json). Run `python verify.py` to recompute the exported metrics. Token totals, weight checks and two phase timings come from the audit summary. Raw tensors are excluded.
 
-Download [parity.py](/assets/repro/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/parity.py) and run `python parity.py` to see why a one-bit difference can print as `0.000000`. Both scripts use only the Python 3 standard library.
+Download [parity.py](/blog-assets/repro/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/parity.py) and run `python parity.py` to see why a one-bit difference can print as `0.000000`. Both scripts use only the Python 3 standard library.
 
 ## Appendix
 
