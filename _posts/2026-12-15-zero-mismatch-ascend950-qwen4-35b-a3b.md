@@ -14,7 +14,7 @@ tags:
   - vllm-ascend
 ---
 
-We trained Qwen4-35B-A3B on eight Ascend 950DT neural processing units (NPUs) using vLLM-Ascend for rollout and verl with FSDPTurbo for training. Across **50 reinforcement learning (RL) steps on DAPO math prompts**, the two engines produced **bitwise-identical log probabilities for all 6,357,616 valid response tokens**. The trainer selected experts independently. Both pre-update checks passed at every step, with `logpdiff_mean = 0`.
+We trained Qwen4-35B-A3B on eight Ascend 950DT neural processing units (NPUs) using vLLM-Ascend for rollout and verl with FSDPTurbo for training. Across **50 reinforcement learning (RL) steps on DAPO math prompts**, the two engines produced **bitwise-identical log probabilities for all 6,357,616 valid response tokens**. The trainer selected experts independently. Before each update, both the old-policy recomputation and the actor’s forward pass matched rollout, with `logpdiff_mean = 0`.
 
 The [vLLM Day-0 report](https://vllm.ai/blog/2026-12-04-qwen4-35b-a3b#zero-mismatch-rl) showed zero mismatches over 682,536 tokens in 10 DAPO training steps on eight NVIDIA GB200 GPUs. On Ascend, we aligned how the two engines split prompts, carry recurrent state across those splits, and combine results across devices.
 
@@ -45,7 +45,7 @@ For each response, we saved the sampled tokens and their rollout scores. Before 
 
 ![Rollout, old-policy recomputation, the actor forward pass, and weight synchronization](/assets/figures/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/01-loop.svg)
 
-*Figure 1. Check A compares rollout with the old policy. Check B compares the old policy with the actor. After each update, both rollout replicas load the new weights.*
+*Figure 1. For each sampled token, we compare the old-policy log probability with the rollout value and, separately, with the actor’s forward-pass value. After each update, both rollout replicas load the new weights.*
 
 The [trainer’s `old` hook](https://github.com/verl-project/verl/blob/b5c15d4ea3dc1dae67effdcc984e48c4ff10b2f5/verl/trainer/ppo/v1/trainer_base.py#L1662-L1666) and [actor loss hook](https://github.com/verl-project/verl/blob/b5c15d4ea3dc1dae67effdcc984e48c4ff10b2f5/verl/workers/utils/losses.py#L136-L137) use the [same comparison function](https://github.com/verl-project/verl/blob/b5c15d4ea3dc1dae67effdcc984e48c4ff10b2f5/q4_accept34.py) to compare single-precision (FP32) bit patterns at valid response positions. The checks cover sampled tokens under the same policy version, prefix and scoring rules. They do not establish equality across the entire vocabulary or between gradients.
 
@@ -85,17 +85,17 @@ The [vLLM scheduler](https://github.com/vllm-project/vllm/blob/4bd9008afc758b21f
 
 ## 4. Results over 50 DAPO steps
 
-### 4.1 Zero mismatches at both checks
+### 4.1 All three forward passes agree after alignment
 
 | Over 50 steps | Native + R3 | Aligned |
 |---|---:|---:|
 | Valid response tokens | 6,470,834 | 6,357,616 |
-| A. Rollout vs. old-policy mismatches | 4,097,640 | **0** |
-| B. Old-policy vs. actor mismatches | 0 | **0** |
+| Rollout vs. old-policy recomputation (mismatched tokens) | 4,097,640 | **0** |
+| Old-policy recomputation vs. actor forward pass (mismatched tokens) | 0 | **0** |
 | Mean of per-step `logpdiff_mean` | 0.008612 | **0** |
 | Policy versions passing sampled weight checks | 51 / 51 | 51 / 51 |
 
-*Table 2. A and B cover the same positions within each run. We checked sampled weights on all eight rollout workers at initialization and after each of 50 updates.*
+*Table 2. Both comparisons use the same valid response tokens within each run. A token counts once per comparison if any bit of its FP32 log probability differs. We checked sampled weights on all eight rollout workers at initialization and after each of 50 updates.*
 
 With R3, the two trainer passes agreed, yet [rollout differed from old-policy scoring](https://github.com/vllm-project/zero-mismatch-rl/blob/c8a8271409304fcce0490f9bf65e2b07763bc70f/cases/qwen4-35b-a3b/ascend/README.md#what-the-checks-measure) at **63.32%** of valid positions. After alignment, **`logpdiff_mean` was zero at every step**, and neither check found a single differing bit. A separate two-step run with 8,192-token prompts also passed both checks.
 
@@ -103,7 +103,7 @@ With R3, the two trainer passes agreed, yet [rollout differed from old-policy sc
 
 ![Log-probability differences and training reward over all 50 steps](/assets/figures/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/02-training.svg)
 
-*Figure 2. The top panel shows the per-step mean absolute log-probability difference. The bottom panel uses a trailing five-step reward average, with shorter windows for steps 1–4.*
+*Figure 2. The top panel shows the mean absolute difference between rollout and recomputed old-policy log probabilities at each step. The bottom panel uses a trailing five-step reward average, with shorter windows for steps 1–4.*
 
 Mean reward was **−0.1015** for Native + R3 and **−0.0570** for Aligned. Over steps 26–50, the gap grew to **+0.0530**. Aligned scored higher on eight of the last ten steps. The runs sampled different responses and used different cache settings, so this comparison cannot isolate the effect of alignment or establish better held-out accuracy.
 
@@ -139,13 +139,11 @@ For Qwen4, we used the [train–inference consistency skill](https://gitcode.com
 
 *Figure 4. Reproduce the mismatch with fewer layers, restore full weights and simulate the target parallel layout, then check a complete update on the original eight devices.*
 
-For example, a mismatch at the first response token calls for checking the prompt boundary in vLLM, the request’s state slot in vLLM-Ascend and the state passed to the CANN operator. After a fix, we replayed the same response and repeated checks A and B before timing the change. We also tested reusable optimizations on the native path to keep the comparison fair.
+For example, a mismatch at the first response token calls for checking the prompt boundary in vLLM, the request’s state slot in vLLM-Ascend and the state passed to the CANN operator. After a fix, we replayed the same response and verified that all three forward passes agreed bit for bit before timing the change. We also tested reusable optimizations on the native path to keep the comparison fair.
 
-## Appendix
+## Appendix: Metric definitions
 
-### A. Metric definitions
-
-- **`logpdiff_mean`** is `training/rollout_logprobs_diff_mean`, the mean absolute difference at check A over valid response positions. The run average weights each step equally.
-- **Bitwise mismatches** count unequal FP32 encodings separately at A and B.
+- **`logpdiff_mean`** is `training/rollout_logprobs_diff_mean`, the mean absolute difference between rollout and recomputed old-policy log probabilities over valid response tokens. The run average weights each step equally.
+- **Bitwise mismatches** count tokens whose FP32 log probabilities differ from the recomputed old-policy value. We report separate counts for rollout and the actor’s forward pass.
 - **Reward** averages raw `critic/rewards/mean` values. Only the plot uses smoothing.
 - **Throughput loss** is `(1 − aligned rate / native rate) × 100%`.
