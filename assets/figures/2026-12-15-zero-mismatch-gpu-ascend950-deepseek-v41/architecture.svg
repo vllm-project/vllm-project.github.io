@@ -80,7 +80,7 @@
 
   <!-- Bottom Cross-Cluster Relay Box -->
   <rect x="240" y="376" width="680" height="68" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
-  <text x="260" y="400" class="box-title" fill="#92400e">Atomic SHA-256 Cross-Cluster Relay (Zero Reverse SSH Tunnels)</text>
+  <text x="260" y="400" class="box-title" fill="#92400e">Atomic SHA-256 Cross-Cluster Relay</text>
   <text x="260" y="420" class="box-sub">Transfers rollout JSON (GPU -&gt; 950DT) and updated 9.90 MB BF16 40-layer LoRA safetensors (950DT -&gt; GPU)</text>
   <text x="260" y="436" class="edge-lbl-amber">Verified live weight chain: 943da167... -&gt; 694b2b3d... (Step 0 -&gt; Step 1) -&gt; f0dea2df...</text>
 

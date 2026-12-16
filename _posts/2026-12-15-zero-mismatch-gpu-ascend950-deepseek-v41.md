@@ -84,7 +84,7 @@ Four building blocks define this contract:
 | **Training cluster** | `8× Huawei Ascend 950DT` (`96 GB HBM/NPU`), **Standalone Pure PyTorch** (`torch 2.10.0+cpu` + `torch_npu 2.10.0.post7`), `keep_raw_for_training=True` |
 | **LoRA configuration (Full 40 Layers)** | **All 40 transformer layers (`layers 0..39`)**, 4 targets/layer (`wq_a`, `wkv`, `wo_b`, `gate`), `rank = 4`, `alpha = 16`, `scale = 4.0`, **`160` LoRA pairs = `4,935,680` trainable FP32 params**, `train_micro_batch = 8`, explicit single-NPU reverse-order backward (`Layer 39 → Layer 0`), per-device FP32 `AdamW`, exported adapter `9,900,176 bytes` (`9.90 MB`) |
 | **Dataset & batch config** | GSM8K `train.jsonl`, **`B = 16`** (`4 prompts × 4 completions`), `max_new_tokens = 2,048` ceiling (`max_model_len = 4,096`), stochastic sampling (`temperature = 0.7`, `top_p = 0.95`), raw model log-probabilities compared |
-| **Transport** | Atomic file-based SHA-256 relay across separate cluster networks (no reverse SSH tunnels) |
+| **Transport** | Atomic file-based SHA-256 relay across separate cluster networks |
 
 ### 3.1 Keeping FP4 and FP8 Weights Packed
 
@@ -211,7 +211,7 @@ This prototype focuses on proving strict cross-vendor bitwise log-probability al
 1. **Straight-through native-BF16 backward Jacobian.** Our trainer achieves exact `0`-mismatch canonical forward values (`train_new_lp == rollout_lp`, `ratio == 1.0`), while the backward pass recomputes a native-BF16 Jacobian rather than differentiating through Ozaki-I integer slicing. Evaluating long-horizon RL gradient fidelity against fully differentiable canonical backward ops remains open work.
 2. **Ascend kernel fusion for Ozaki-I and FP4 dequantization.** While the GPU rollout cluster executes zero-FMA CUDA Triton kernels for Ozaki-I reconstruction and fused `FP4-to-Ozaki` weight slicing, Ascend 950DT currently executes FP4 dequantization and Ozaki slicing in eager PyTorch. Porting these kernels to Ascend Triton or AscendC is the primary performance optimization target.
 3. **Standalone pure-PyTorch LoRA trainer vs. full-parameter distributed RL frameworks (`verl` + `MindSpeed` / `Megatron-LM`).** This experiment trains rank-4 LoRA adapters across all 40 layers (`4,935,680` trainable params) while keeping the packed FP4/FP8 base weights immutable. Integrating the same canonical operator library into full-parameter distributed trainers (`MindSpeed` / `Megatron-LM` orchestrated by `verl`) with per-step quantized weight export remains open work.
-4. **Synchronous 2-step horizon and cross-cluster relay.** Because our GPU and Ascend 950DT clusters sit on separate networks, trajectories and `9.90 MB` 40-layer LoRA checkpoints traversed an atomic file-based SHA-256 relay without reverse SSH tunnels; colocated heterogeneous clusters could evaluate direct RDMA or collective bridges. Longer multi-step runs and asynchronous lag-`N` RL pipelines (as in REINFORCE Zero) remain to be evaluated.
+4. **Synchronous 2-step horizon and cross-cluster relay.** Because our GPU and Ascend 950DT clusters sit on separate networks, trajectories and `9.90 MB` 40-layer LoRA checkpoints traversed an atomic file-based SHA-256 relay; colocated heterogeneous clusters could evaluate direct RDMA or collective bridges. Longer multi-step runs and asynchronous lag-`N` RL pipelines (as in REINFORCE Zero) remain to be evaluated.
 
 ---
 
