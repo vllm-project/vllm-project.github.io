@@ -14,15 +14,18 @@ tags:
   - vllm-ascend
 ---
 
-We trained Qwen4-35B-A3B on eight Ascend 950DT NPUs without expert routing replay. Across 50 reinforcement learning (RL) steps on DAPO math prompts, vLLM-Ascend and the verl trainer produced **bitwise-identical log probabilities for all 6,357,616 valid response tokens**. Every step recorded `logpdiff_mean = 0`.
+We trained Qwen4-35B-A3B on eight Ascend 950DT neural processing units (NPUs) using vLLM-Ascend for rollout and verl with FSDPTurbo for training. Across **50 reinforcement learning (RL) steps on DAPO math prompts**, the two engines produced **bitwise-identical log probabilities for all 6,357,616 valid response tokens**. The trainer selected experts independently. Both pre-update checks passed at every step, with `logpdiff_mean = 0`.
+
+The [vLLM Day-0 report](https://vllm.ai/blog/2026-12-04-qwen4-35b-a3b#zero-mismatch-rl) showed zero mismatches over 682,536 tokens in 10 DAPO training steps on eight NVIDIA GB200 GPUs. On Ascend, we aligned how the two engines split prompts, carry recurrent state across those splits, and combine results across devices.
+
+- **Training reward** averaged 0.0445 higher in the aligned run than in the baseline with expert routing replay (Native + R3).
+- **Inference throughput** depended on sequence length. At concurrency 64, the aligned implementation retained 98.10% of native throughput for 1K input and 2K output, and 85.63% for 8K input and 1K output.
 
 [Qwen4 Ascend case in zero-mismatch-rl · Code and reproduction guide](https://github.com/vllm-project/zero-mismatch-rl/blob/c8a8271409304fcce0490f9bf65e2b07763bc70f/cases/qwen4-35b-a3b/ascend/README.md)
 
 ## 1. Why rollout and training scores diverge
 
-Rollout generates tokens sequentially, while the trainer scores packed responses in parallel. Even with the same weights and prefix, different attention paths or rounding orders can change a token’s score and its weight in the policy update.
-
-For a sampled token `aₜ` and prefix `sₜ`, the probability ratio splits into two factors.
+Rollout generates tokens one at a time. Training scores them in parallel. Even with identical weights and prefixes, differences in batching and rounding can change a token’s log probability and distort the policy update.
 
 $$
 \frac{\pi_{\theta}(a_t\mid s_t)}{\pi_{\mathrm{rollout}}(a_t\mid s_t)}
@@ -32,7 +35,7 @@ $$
 \underbrace{\frac{\pi_{\mathrm{old}}(a_t\mid s_t)}{\pi_{\mathrm{rollout}}(a_t\mid s_t)}}_{w_t}
 $$
 
-`rₜ` measures policy change. The importance weight `wₜ` corrects for differences between the old policy and rollout. Large weights can destabilize training. **When both engines assign the same log probability to the sampled token, `wₜ = 1`.**
+`rₜ` measures policy change. `wₜ` corrects for the gap between rollout and old-policy scoring. **When the scores match, `wₜ = 1`.**
 
 ## 2. One trajectory, three forward passes, two checks
 
@@ -98,7 +101,7 @@ With R3, the two trainer passes agreed, yet [rollout differed from old-policy sc
 
 ![Log-probability differences and training reward over all 50 steps](/assets/figures/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/02-training.svg)
 
-*Figure 2. The top panel shows the per-step mean absolute log-probability difference. The bottom panel uses a trailing five-step reward average, with shorter windows for steps 1–4. The downloadable metrics contain the raw rewards.*
+*Figure 2. The top panel shows the per-step mean absolute log-probability difference. The bottom panel uses a trailing five-step reward average, with shorter windows for steps 1–4.*
 
 Mean reward was **−0.1015** for Native + R3 and **−0.0570** for Aligned. Over steps 26–50, the gap grew to **+0.0530**. Aligned scored higher on eight of the last ten steps. The runs sampled different responses and used different cache settings, so this comparison cannot isolate the effect of alignment or establish better held-out accuracy.
 
@@ -135,12 +138,6 @@ For Qwen4, we used the [train–inference consistency skill](https://gitcode.com
 *Figure 4. Reproduce the mismatch with fewer layers, restore full weights and simulate the target parallel layout, then check a complete update on the original eight devices.*
 
 For example, a mismatch at the first response token calls for checking the prompt boundary in vLLM, the request’s state slot in vLLM-Ascend and the state passed to the CANN operator. After a fix, we replayed the same response and repeated checks A and B before timing the change. We also tested reusable optimizations on the native path to keep the comparison fair.
-
-### Verify the results
-
-Download [verify.py](/blog-assets/repro/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/verify.py) with [metrics.csv](/blog-assets/repro/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/metrics.csv), [rollout.csv](/blog-assets/repro/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/rollout.csv), [rollout-stages-v33.csv](/blog-assets/repro/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/rollout-stages-v33.csv) and [audit.json](/blog-assets/repro/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/audit.json). Run `python verify.py` to recompute the exported metrics. Token totals, weight checks and two phase timings come from the audit summary. Raw tensors are excluded.
-
-Download [parity.py](/blog-assets/repro/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/parity.py) and run `python parity.py` to see why a one-bit difference can print as `0.000000`. Both scripts use only the Python 3 standard library.
 
 ## Appendix
 
