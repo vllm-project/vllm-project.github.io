@@ -217,13 +217,13 @@ This prototype focuses on proving strict cross-vendor bitwise log-probability al
 
 ## 6. Open Source and Code
 
-All canonical packed-FP4/FP8 operators, the out-of-tree `vLLM` GPU rollout plugin, the standalone pure-PyTorch Ascend 950DT full-40-layer GRPO LoRA trainer, CPU unit tests, and audited `DeepSeek-V4.1-Flash-1017` manifests are available on the following personal-fork pull requests:
+All canonical packed-FP4/FP8 operators, the out-of-tree `vLLM` GPU rollout plugin, the standalone pure-PyTorch Ascend 950DT full-40-layer GRPO LoRA trainer, CPU unit tests, and the audited `DeepSeek-V4.1-Flash-1017` parity manifest are consolidated in a single draft pull request on `vllm-project/zero-mismatch-rl`:
 
-| Repository | Pull Request (Pinned Commit) | Code & Artifacts |
-|---|---|---|
-| **zero-mismatch-rl** | [Ronald1995/zero-mismatch-rl#1](https://github.com/Ronald1995/zero-mismatch-rl/pull/1) (`fc4f9674`) | DeepSeek-V4.1-Flash case study, audited `manifest.json`, standalone pure-PyTorch 40-layer trainer, and two-cluster GRPO orchestrator (`xarch/deepseek_v41/`) |
-| **vllm-ascend** | [Ronald1995/vllm-ascend#9](https://github.com/Ronald1995/vllm-ascend/pull/9) (`4a25f66f`) | Ascend 950DT canonical packed-FP4/FP8 operators, standalone pure-PyTorch 40-layer GRPO trainer & daemon (`examples/xarch_zero_mismatch/`), and CPU unit tests (`tests/ut/ops/test_xarch_dsv41_ops.py`) |
-| **vllm** | [Ronald1995/vllm#24](https://github.com/Ronald1995/vllm/pull/24) (`6464d7ec`) | Out-of-tree `vLLM` GPU rollout plugin (`examples/offline_inference/xarch_zero_mismatch/`), 40-layer canonical LoRA hot-reload, zero-FMA CUDA Triton Ozaki-I & fused `FP4-to-Ozaki` kernels, and rollout daemon |
+- **[vllm-project/zero-mismatch-rl#15](https://github.com/vllm-project/zero-mismatch-rl/pull/15)** (`ce82da94`, `cases/deepseek-v4.1-flash-xarch-gpu-ascend950/`):
+  - `src/dsv41_xarch_ops.py` & `src/dsv41_xarch_model.py` — Three-slice Ozaki-I (`INT8 × INT8 → INT32`) GEMM, zero-FMA CUDA Triton fused `FP4-to-Ozaki` kernels, explicitly ordered nonlinear primitives, vectorized `sparse_attn_xarch`, and the 40-layer `DeepSeek-V4.1-Flash-1017` canonical backbone with `mmap` Engram and 160-pair LoRA hot-reload.
+  - `src/vllm_xarch_dsv41_plugin.py` & `src/dsv41_gpu_vllm_daemon.py` — Out-of-tree `vLLM 0.31.0` GPU rollout plugin and daemon.
+  - `src/dsv41_950_trainer.py` & `src/dsv41_950_pytorch_trainer_daemon.py` — Standalone pure-PyTorch Ascend 950DT full-40-layer GRPO LoRA trainer (`Layer 39 → Layer 0` reverse recomputation and per-device FP32 `AdamW`).
+  - `src/orchestrate_dsv41_2steps_b16_40l.py`, `src/relay_xarch.py`, `src/test_canonical_trainer_ut.py`, and `manifest.json` — Two-cluster orchestrator, SHA-256 relay, CPU unit tests, and audited parity manifest.
 
 ---
 
