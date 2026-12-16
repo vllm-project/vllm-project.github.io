@@ -43,7 +43,7 @@ LLM serving stacks often separate the API frontend from EngineCore to maximize t
 - **Packed outputs.** With wide beam search, constructing and serializing a Python object for every candidate is particularly expensive. A batch of four requests with 1,000 candidates each requires 4,000 such objects. vLLM-GR returns token IDs and scores as contiguous binary arrays, avoiding per-candidate object construction and detokenization.
 - **Protocol overhead.** The gRPC interface uses Protobuf to carry these arrays as binary fields, avoiding JSON parsing on input and JSON serialization on output.
 
-On a single H20, we benchmarked a randomly initialized Qwen3-MoE model with a batch size of 4, a few thousand input tokens per request, and 1,000 candidates per request. Mean client round-trip latency dropped from **152 ms with HTTP/JSON to 114 ms with gRPC**. We measured from sending the encoded request to receiving the full response. Both paths used a separate EngineCore process.
+On a single H20, we benchmarked a randomly initialized Qwen3-MoE model with a batch size of 4, 4K input tokens per request, and 1,000 candidates per request. Mean client round-trip latency dropped from **152 ms with HTTP/JSON to 114 ms with gRPC**. We measured from sending the encoded request to receiving the full response. Both paths used a separate EngineCore process.
 
 **In-process execution.** The frontend calls EngineCore directly within the same process, eliminating the interprocess round trip for request submission and result retrieval. We estimate that this saves an additional **2 ms in mean latency**.
 
