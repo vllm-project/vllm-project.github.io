@@ -35,7 +35,7 @@
   <!-- Node A: GPU vLLM Rollout -->
   <rect x="40" y="116" width="264" height="106" rx="9" fill="#ffffff" stroke="#22c55e" stroke-width="1.5"/>
   <text x="54" y="138" class="box-title">vLLM 0.31.0 Rollout Engine</text>
-  <text x="54" y="157" class="box-sub">Canonical XArch Forward (Scheme-1)</text>
+  <text x="54" y="157" class="box-sub">Canonical Forward (Packed FP4/FP8)</text>
   <text x="54" y="174" class="box-sub">B=16 (4x4) · max_new_tokens=2,048</text>
   <text x="54" y="191" class="box-sub">Zero-FMA Triton Ozaki-I · mmap Engram</text>
   <text x="54" y="210" class="mono">outputs: token_ids, raw rollout_lp</text>
