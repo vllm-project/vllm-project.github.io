@@ -14,20 +14,15 @@ tags:
   - vllm-ascend
 ---
 
-**[Code and reproduction guide](https://github.com/vllm-project/zero-mismatch-rl/blob/c8a8271409304fcce0490f9bf65e2b07763bc70f/cases/qwen4-35b-a3b/ascend/recipe.md)** · [Ascend results](https://github.com/vllm-project/zero-mismatch-rl/blob/c8a8271409304fcce0490f9bf65e2b07763bc70f/cases/qwen4-35b-a3b/ascend/README.md)
+We trained Qwen4-35B-A3B on eight Ascend 950DT NPUs without expert routing replay. Across 50 reinforcement learning (RL) steps on DAPO math prompts, vLLM-Ascend and the verl trainer produced **bitwise-identical log probabilities for all 6,357,616 valid response tokens**. Every step recorded `logpdiff_mean = 0`.
 
-We trained Qwen4-35B-A3B on eight Ascend 950DT neural processing units (NPUs) using vLLM-Ascend for rollout and verl with FSDPTurbo for training. Across **50 reinforcement learning (RL) steps on DAPO math prompts**, the two engines produced **bitwise-identical log probabilities for all 6,357,616 valid response tokens**. The trainer selected experts independently. Both pre-update checks passed at every step, with `logpdiff_mean = 0`.
-
-The [vLLM Day-0 report](https://vllm.ai/blog/2026-12-04-qwen4-35b-a3b#zero-mismatch-rl) showed zero mismatches over 682,536 tokens in 10 DAPO training steps on eight NVIDIA GB200 GPUs. On Ascend, we aligned how the two engines split prompts, carry recurrent state across those splits, and combine results across devices.
-
-- **Training reward** averaged 0.0445 higher in the aligned run than in the baseline with expert routing replay (Native + R3).
-- **Inference throughput** depended on sequence length. At concurrency 64, the aligned implementation retained 98.10% of native throughput for 1K input and 2K output, and 85.63% for 8K input and 1K output.
+[Qwen4 Ascend case in zero-mismatch-rl · Code and reproduction guide](https://github.com/vllm-project/zero-mismatch-rl/blob/c8a8271409304fcce0490f9bf65e2b07763bc70f/cases/qwen4-35b-a3b/ascend/README.md)
 
 ## 1. Why rollout and training scores diverge
 
-Rollout generates one token at a time. The trainer scores packed responses in parallel. Even with identical weights and prefixes, batching can change the attention path and the order of floating-point additions. In a mixture-of-experts (MoE) model, small rounding differences can even change which experts a token visits.
+Rollout generates tokens sequentially, while the trainer scores packed responses in parallel. Even with the same weights and prefix, different attention paths or rounding orders can change a token’s score and its weight in the policy update.
 
-These differences matter before the first optimizer update. For a sampled token `aₜ` and prefix `sₜ`, the ratio between the current policy and the rollout policy factors into two terms.
+For a sampled token `aₜ` and prefix `sₜ`, the probability ratio splits into two factors.
 
 $$
 \frac{\pi_{\theta}(a_t\mid s_t)}{\pi_{\mathrm{rollout}}(a_t\mid s_t)}
@@ -37,7 +32,7 @@ $$
 \underbrace{\frac{\pi_{\mathrm{old}}(a_t\mid s_t)}{\pi_{\mathrm{rollout}}(a_t\mid s_t)}}_{w_t}
 $$
 
-The first term, `rₜ`, tracks policy changes. The importance weight `wₜ` corrects for the difference between the trainer’s old policy and the rollout distribution. Large weights can increase gradient variance and destabilize training. **When both engines assign the same log probability to the sampled token under the same scoring rules, `wₜ = 1` at that position.**
+`rₜ` measures policy change. The importance weight `wₜ` corrects for differences between the old policy and rollout. Large weights can destabilize training. **When both engines assign the same log probability to the sampled token, `wₜ = 1`.**
 
 ## 2. One trajectory, three forward passes, two checks
 
@@ -58,7 +53,7 @@ Both runs started from the same BF16 weights and used identical prompt batches. 
 | Component | Configuration |
 |---|---|
 | Model and hardware | Qwen4-35B-A3B, all 40 layers, BF16 weights, one node with 8 Ascend 950DT NPUs |
-| Trainer | verl with fully sharded data parallelism (FSDP), expert parallelism (EP), and vocabulary parallelism (VP), each of degree 8 |
+| Trainer | verl and FSDPTurbo with fully sharded data parallelism (FSDP), expert parallelism (EP), and vocabulary parallelism (VP), each of degree 8 |
 | Rollout | vLLM scheduling and vLLM-Ascend execution. Two replicas, each with tensor parallelism (TP) of 4 and pipeline parallelism of 1 |
 | Workload | DAPO math prompts, 16 prompts per step, 5 responses per prompt, 80 responses per step for 50 steps |
 | Length limits | Up to 1,024 prompt tokens and 2,048 response tokens |
@@ -81,7 +76,7 @@ The [vLLM scheduler](https://github.com/vllm-project/vllm/blob/4bd9008afc758b21f
 
 **Batch invariance.** We set `torch_npu.npu.set_deterministic_level(3)` in both engines. [TorchNPU Level 3](https://www.hiascend.com/en-sg/document/detail/en/Pytorch/latest/apiref/customapi/docs/en/custom_APIs/torch_npu-npu/torch_npu-npu-set_deterministic_level.md) requires CANN 9.2.0 or later. We ran the same request alone, in a mixed batch and after reordering, then restored request order and compared valid outputs bit for bit.
 
-**Distributed computation.** For the tensor shapes in Table 4, both engines use the same tensor-parallel reduction tree and round partial sums to BF16 at the same points. When expert outputs return, we restore token order, apply routing weights and combine routed and shared expert outputs in a fixed order.
+**Distributed computation.** In vLLM’s explicit four-way tensor-parallel reduction, both engines use the same reduction tree and round partial sums to BF16 at the same points. When expert outputs return, we restore token order, apply routing weights and combine routed and shared expert outputs in a fixed order.
 
 ## 4. Results over 50 DAPO steps
 
@@ -155,52 +150,3 @@ Download [parity.py](/blog-assets/repro/2026-12-15-zero-mismatch-ascend950-qwen4
 - **Bitwise mismatches** count unequal FP32 encodings separately at A and B.
 - **Reward** averages raw `critic/rewards/mean` values. Only the plot uses smoothing.
 - **Throughput loss** is `(1 − aligned rate / native rate) × 100%`.
-
-### B. Source revisions and an Ascend smoke test
-
-The [Qwen4 Ascend recipe in PR #14](https://github.com/vllm-project/zero-mismatch-rl/blob/c8a8271409304fcce0490f9bf65e2b07763bc70f/cases/qwen4-35b-a3b/ascend/recipe.md) covers [training settings and checks](https://github.com/vllm-project/zero-mismatch-rl/blob/c8a8271409304fcce0490f9bf65e2b07763bc70f/cases/qwen4-35b-a3b/ascend/recipe.md#configuration-and-checks), [implementation changes](https://github.com/vllm-project/zero-mismatch-rl/blob/c8a8271409304fcce0490f9bf65e2b07763bc70f/cases/qwen4-35b-a3b/ascend/recipe.md#what-changed-in-the-measured-implementation) and [mismatch diagnosis](https://github.com/vllm-project/zero-mismatch-rl/blob/c8a8271409304fcce0490f9bf65e2b07763bc70f/cases/qwen4-35b-a3b/ascend/recipe.md#where-to-investigate-a-mismatch). Measurements came from snapshot `1ae6be46`. The four split repositories passed the source check but have not been retrained together.
-
-| Component and revision | Where to inspect the computation |
-|---|---|
-| [vLLM · 4bd9008a](https://github.com/vllm-project/vllm/blob/4bd9008afc758b21fca755590368da055a578e21/vllm/distributed/parallel_state.py#L769-L773) | The shape guard selects [pairwise BF16 reduction](https://github.com/vllm-project/vllm/blob/4bd9008afc758b21fca755590368da055a578e21/q4_tp_pairwise.py#L9-L27). [Graph selection](https://github.com/vllm-project/vllm/blob/4bd9008afc758b21fca755590368da055a578e21/q4_decode_classes.py#L71-L81) uses the actual sequence lengths. |
-| [vLLM-Ascend · 7f70843d](https://github.com/vllm-project/vllm-ascend/blob/7f70843d389a2d86b295c8291a33157d09951396/q4_phase_gdn.py) | `prefix_length` and `packet_forward` control the recurrent boundary. [`_dispatch_qsa`](https://github.com/vllm-project/vllm-ascend/blob/7f70843d389a2d86b295c8291a33157d09951396/vllm_ascend/models/qwen4_exp/qsa.py#L891-L980) chooses which rows need sparse attention. |
-| [FSDPTurbo · 49ad3d20](https://gitcode.com/M_Change/FSDPTurbo/blob/49ad3d201a294be6232fae98506a09aa0cf34f9c/q4_sparse29.py) | The actor selects dense indices through 2,048 positions and uses the inference indexer for the sparse path. |
-| [verl · b5c15d4e](https://github.com/verl-project/verl/blob/b5c15d4ea3dc1dae67effdcc984e48c4ff10b2f5/q4_accept34.py) | `capture` applies the response mask and compares FP32 bit patterns at the two pre-update hooks. |
-
-*Table 4. These are source revisions for review. The four-way pairwise branch requires a two-dimensional BF16 tensor with 2,048 columns and 6,144–8,192 rows, with quantized reduction disabled.*
-
-<details markdown="1">
-<summary>Show the source check and two-step Ascend launch commands</summary>
-
-Follow the [versioned setup guide](https://github.com/verl-project/verl-ascend-recipe/blob/36b31ef1a75c6a65283bf439a5de91d5608a13e7/Zero-Mismatch-RL-Training/Qwen4-35B-A3B/README.md) to fetch the four repositories as sibling directories. Run this source check from their parent directory before building the runtime.
-
-```bash
-python3 verl/tools/qwen4_alignment/prepare.py "$PWD" "$PWD/aligned-runtime" --check-only
-```
-
-After building the runtime and setting `PYTHONPATH`, export paths for the full BF16 checkpoint, [converted DAPO training data](https://github.com/vllm-project/zero-mismatch-rl/blob/c8a8271409304fcce0490f9bf65e2b07763bc70f/cases/qwen4-35b-a3b/ascend/recipe.md#training-data) and validation file. Configure the math reward function for the [launcher](https://github.com/verl-project/verl/blob/b5c15d4ea3dc1dae67effdcc984e48c4ff10b2f5/run_qwen4.sh) and use a directory shared by all workers.
-
-```bash
-set -eu
-: "${MODEL_PATH:?Set MODEL_PATH}" "${TRAIN_FILE:?Set TRAIN_FILE}" "${TEST_FILE:?Set TEST_FILE}"
-export MODEL_PATH TRAIN_FILE TEST_FILE
-Q4_EXACT_EVIDENCE="$(mktemp -d "$PWD/q4-check.XXXXXXXX")"
-export Q4_EXACT_EVIDENCE
-touch "$Q4_EXACT_EVIDENCE/FAIL_ON_NONZERO"
-GEN_TP=4 GEN_PP=1 FSDP_SIZE=8 EP_SIZE=8 VP_SIZE=8 \
-TRAIN_BATCH_SIZE=16 ROLLOUT_N=5 TOTAL_TRAINING_STEPS=2 \
-MAX_PROMPT_LENGTH=1024 MAX_RESPONSE_LENGTH=2048 \
-  bash verl/run_qwen4.sh actor_rollout_ref.rollout.calculate_log_probs=True \
-    actor_rollout_ref.rollout.temperature=1.0 actor_rollout_ref.rollout.top_p=1.0
-```
-
-Require 80 distinct responses per step in each phase, matching valid positions and zero `bad` counts in both `Q4_EXACT old` and `Q4_EXACT update`. If the update records omit step numbers, match old scores and mask positions. Missing or ambiguous matches invalidate the check. Keep token-level evidence private.
-
-</details>
-
-### References
-
-- [Qwen4-35B-A3B on vLLM: Day-0 Support](https://vllm.ai/blog/2026-12-04-qwen4-35b-a3b) describes the model architecture and a separate NVIDIA GB200 experiment.
-- [Defeating Nondeterminism in LLM Inference](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/) explains batch invariance and floating-point reduction order.
-- [verl’s guide to routing stability in MoE models](https://verl.readthedocs.io/en/latest/ascend_tutorial/en/dev_guide/model_dev/transfer_to_npu_guide.html#general-routing-stability-solution-for-large-moe-models) distinguishes R2 from R3.
-- [TorchNPU’s deterministic level API](https://www.hiascend.com/en-sg/document/detail/en/Pytorch/latest/apiref/customapi/docs/en/custom_APIs/torch_npu-npu/torch_npu-npu-set_deterministic_level.md) documents batch consistency and CANN requirements.
