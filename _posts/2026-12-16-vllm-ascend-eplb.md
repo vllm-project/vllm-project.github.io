@@ -3,7 +3,7 @@ layout: post
 title: "Don't Let One NPU Stall Your MoE Cluster: Inside vLLM Ascend's Async EPLB"
 author: "Fuwei Tian"
 date: 2026-12-16
-summary: "How vLLM Ascend (Model Runner V2) tackles MoE load imbalance with STAIR scheduling, HIXL one-sided native FRACTAL_NZ transfers, ACL Graph fusion, and static deployment—plus Atlas A3 and 8× A5 benchmarks."
+summary: "How vLLM Ascend tackles MoE load imbalance with STAIR scheduling, HIXL native FRACTAL_NZ transfers, ACL Graph fusion, and Atlas A3 / 8× A5 benchmarks."
 image: /assets/figures/vllm-ascend-eplb/fig1_eplb_overview.png
 social_image: /assets/figures/vllm-ascend-eplb/fig1_eplb_overview.png
 tags:
@@ -43,7 +43,7 @@ Unlike greedy policies that look only at average token counts, vLLM Ascend's def
 * **Dual hysteresis gates & non-regression checks**: Rearrangement triggers only when balance drops below a relative threshold (default `0.95`) or absolute threshold (default `0.90`), preventing pointless thrashing. Candidate layouts are rejected if either **mean** or **P95** peak-to-average rank imbalance regresses.
 * **Topology budgets & GIL-free subprocess planning**: Operators can cap per-rank and cross-node transfers (for example, `cross_node_transfer_limit=0` strictly forbids cross-node moves). Retained experts stay in their existing slots, and intra-node transfers are preferred first. MoE layers are sharded round-robin across all EP ranks and planned in **persistent isolated subprocesses**, keeping CPU planning completely off the main Python inference thread's GIL.
 
-### 2. HIXL One-Sided Transfers + Native `FRACTAL_NZ` Without Format Casts
+### 2. HIXL One-Sided Transfers + Native Fractal NZ Without Format Casts
 
 On Ascend NPUs, quantized MoE weights are typically converted after loading into Ascend's Cube-friendly fractal layout **`FRACTAL_NZ`** (including parameterized C0 variants such as `FRACTAL_NZ_C0_16` for low-bit quantization). Converting weights back to ND, staging them through host CPU memory, and recasting to NZ on the destination NPU adds heavy latency and PCIe/CPU contention.
 
