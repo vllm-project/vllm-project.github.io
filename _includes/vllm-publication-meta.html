@@ -1,0 +1,16 @@
+{% assign reading_words = content | strip_html | number_of_words %}
+{% assign reading_minutes = reading_words | divided_by: 200.0 | ceil | at_least: 1 %}
+<div class="radeon-publication-meta">
+  <time class="dt-published" datetime="{{ page.date | date_to_xmlschema }}" itemprop="datePublished">{{ page.date | date: "%B %-d, %Y" }}</time>
+  <span>{{ reading_minutes }} min read</span>
+</div>
+<p class="radeon-author">
+  <span class="p-author h-card" itemprop="author">{{ page.author | escape }}</span>
+</p>
+{% if page.tags.size > 0 %}
+<nav class="radeon-tags" aria-label="Post tags">
+  {% for tag in page.tags %}
+  <a href="https://vllm.ai/blog/tags/{{ tag | url_encode | replace: '+', '%20' }}" rel="tag">#{{ tag | escape }}</a>
+  {% endfor %}
+</nav>
+{% endif %}
