@@ -4,8 +4,8 @@ title: "Zero-Mismatch RL with Qwen4-35B-A3B on Atlas 950 SuperPoD"
 author: "Ciqing"
 date: 2026-12-15 09:00:00 +0000
 summary: "On Atlas 950 SuperPoD, rollout and training matched bit for bit on every sampled Qwen4-35B-A3B response token. On GSM8K, the aligned run produced 133 more correct responses out of 800 with training step time on par with the baseline."
-image: /assets/figures/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/gsm8k-reward.svg
-social_image: /assets/figures/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/gsm8k-reward.svg
+image: /assets/figures/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/gsm8k-training-reward-100.svg
+social_image: /assets/figures/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/gsm8k-training-reward-100.svg
 math: true
 tags:
   - reinforcement-learning
@@ -130,7 +130,7 @@ With Native + R3, the two training passes also agreed. The difference appeared a
 
 **Aligned produced 396 correct responses out of 800, compared with 263 for Native + R3.** Mean training reward rose from 0.32875 to 0.49500, a difference of **0.16625**. Over steps 51–100, the gap widened to **0.2150**, with mean rewards of 0.7000 for Aligned and 0.4850 for Native + R3.
 
-![GSM8K reward curves and mean training rewards across all 100 steps, the last 50 and the last 10](/assets/figures/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/gsm8k-reward.svg)
+![GSM8K reward curves and mean training rewards across all 100 steps, the last 50 and the last 10](/assets/figures/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/gsm8k-training-reward-100.svg)
 
 *Figure 5. The shaded region covers steps 51–100. The dark curves show trailing 20-step means. The table uses the original step rewards and reports Aligned minus Native + R3. Each run sampled 800 responses to training prompts.*
 
