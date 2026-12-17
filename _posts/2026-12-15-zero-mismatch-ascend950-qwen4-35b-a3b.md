@@ -88,11 +88,11 @@ Qwen4’s 30 Gated DeltaNet layers carry recurrent state. Its 10 sparse attentio
 
 In vLLM’s explicit four-shard reduction, we pair shards (0, 2) and (1, 3) and round each partial sum to BF16 before the final addition, matching the actor. This path applies to BF16 matrices of width 2,048 with 6,144–8,192 rows and quantized reduction disabled.
 
-### 3.2 Isolating a mismatch at the prefill–decode boundary
+### 3.2 Ensuring Prefill–Decode Consistency
 
-The last prompt position predicts the first response token. Both engines keep that position on the recurrent path by rounding the prompt length minus one down to a multiple of 32. A 1,024-token prompt therefore splits into **992 parallel positions and 32 recurrent positions**.
+Chunked prefill and recurrent decoding can accumulate floating-point values in different orders, even for the same token sequence. A small difference in the state passed from prefill to decode can change the log probability of the first response token.
 
-If vLLM has already processed 768 tokens, the remaining 256 still split into **224 parallel + 32 recurrent**. The actor derives the same boundary from the full prompt. If the first response score differs, compare the states after tokens 992 and 1,024. Agreement at 992 followed by divergence at 1,024 isolates the state handoff and final 32 recurrent steps.
+We aligned chunk boundaries, recurrent state transitions and accumulation order across vLLM-Ascend and the trainer. Both engines derive the boundary between parallel and recurrent computation from each request’s unpadded prompt length. This keeps the numerical computation independent of how the scheduler splits the request across batches.
 
 ## 4. Verifying alignment through training
 
