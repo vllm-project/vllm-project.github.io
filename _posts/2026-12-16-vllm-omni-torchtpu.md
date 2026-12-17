@@ -20,7 +20,7 @@ tags:
 
 Today we're introducing [vllm-omni-torchtpu](https://github.com/vllm-project/vllm-omni-torchtpu/tree/releases/v0.34.0) 0.34.0, the Google Cloud TPU platform plugin for [vLLM-Omni](https://github.com/vllm-project/vllm-omni). vLLM-Omni extends vLLM to omni-modality models across text, image, video, and audio, and this plugin brings that serving stack to Cloud TPU. `vllm-omni-torchtpu` builds on Google's [TorchTPU](https://developers.googleblog.com/torchtpu-running-pytorch-natively-on-tpus-at-google-scale/) stack and [vllm-torchtpu](https://github.com/vllm-project/vllm-torchtpu), continues the TPU support from our [October 2026 vllm-torchtpu launch post](https://vllm.ai/blog/2026-10-20-vllm-torchtpu), and aims to match vLLM-Omni's model coverage on TPU.
 
-This first release lays the foundation for TPU support on vLLM-Omni. vLLM-Omni's pipelines and schedulers now run unmodified on TPU v7x (Ironwood) without changes to the model code, with diffusion stage support for four key model families: FLUX, Qwen-Image-Edit, Wan, and LTX-2. Inference acceleration is driven by Pallas attention kernels, opt-in compilation, and parallel execution scalable up to 8 TPU v7x devices on a single host. You can install it with `pip` or pull the release image from Docker Hub.
+This first release lays the foundation for TPU support on vLLM-Omni. vLLM-Omni's pipelines and schedulers now run unmodified on TPU v7x (Ironwood) without changes to the model code, with diffusion stage support for four key model families: FLUX, Qwen-Image, Wan, and LTX-2. Inference acceleration is driven by Pallas attention kernels, opt-in compilation, and parallel execution scalable up to 8 TPU v7x devices on a single host. You can install it with `pip` or pull the release image from Docker Hub.
 
 ## Supported Models
 
@@ -28,10 +28,13 @@ This release validates image and video models from four families on TPU v7x.
 
 | Task | Models | PR CI | Nightly |
 | ----- | ----- | ----- | ----- |
-| Text-to-image | FLUX (FLUX.1 dev and schnell, FLUX.2 klein), Qwen-Image | Yes | Yes |
+| Text-to-image | FLUX.1 schnell | Yes | Yes |
+| Text-to-image | FLUX.1 dev, FLUX.2 klein 4B, Qwen-Image | No | Yes |
 | Image editing | Qwen-Image-Edit | Yes | Yes |
-| Text-to-video and image-to-video | Wan (2.1, 2.2) | Yes | Yes |
-| Text-to-video | LTX-2 | No | Yes |
+| Image editing | Qwen-Image-Edit-2511 | No | Yes |
+| Text-to-video | Wan 2.1 T2V 1.3B | Yes | Yes |
+| Text-to-video | Wan 2.1 T2V 14B, LTX-2 | No | Yes |
+| Image-to-video and VACE | Wan 2.1 (I2V 480P/720P, VACE 1.3B), Wan 2.2 (I2V A14B, TI2V 5B) | No | Yes |
 
 The [Supported Models & Features](https://github.com/vllm-project/vllm-omni-torchtpu/blob/main/docs/supported_models.md) page lists every validated checkpoint with its validation details.
 
