@@ -132,7 +132,7 @@ With Native + R3, the two training passes also agreed. The difference appeared a
 
 ![GSM8K reward curves and mean training rewards across all 100 steps, the last 50 and the last 10](/assets/figures/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/gsm8k-training-reward-100.svg)
 
-*Figure 5. The shaded region covers steps 51–100. The dark curves show trailing 20-step means. The table uses the original step rewards and reports Aligned minus Native + R3. Each run sampled 800 responses to training prompts.*
+*Figure 5. The shaded region covers steps 51–100. The dark curves show trailing 20-step means. The table uses the original step rewards and reports Aligned minus Native + R3. Each run sampled 800 training responses. We did not evaluate held-out accuracy.*
 
 The baseline stopped during the final checkpoint save. We rescored the eight saved responses from that batch and counted four correct answers. Across the first 99 fully logged steps, Aligned scored 393/792 and Native + R3 scored 259/792.
 
@@ -165,12 +165,6 @@ We held prompt order and output length fixed to compare the two inference config
 *Table 3. Output tokens per second for one four-device replica. Both configurations disabled prefix caching. Each row uses one measured batch per configuration after warm-up with identical inputs and fixed output lengths. One K equals 1,024 tokens. Losses use unrounded throughput values.*
 
 At concurrency 64, the gap grew from **1.90%** to **14.37%** on the longer prompts. These measurements isolate serving from actor updates and weight synchronization.
-
-## 6. What the measurements cover
-
-The GSM8K results measure training reward. We did not evaluate held-out accuracy. Because the runs sampled different responses and used different prefix-cache settings, we cannot attribute the full reward gain to numerical alignment.
-
-The fixed-length benchmark used one measured batch per setting. The two workloads differ in both prompt and response length. To isolate the cost of sparse prefill, we would hold output length and concurrency fixed, vary prompt length and time prefill separately from decode.
 
 ## Appendix
 
