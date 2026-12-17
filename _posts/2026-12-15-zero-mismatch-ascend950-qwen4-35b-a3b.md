@@ -54,7 +54,7 @@ For each response, we saved the sampled tokens and their rollout scores. Before 
 
 We matched scores by request, sampled token and position, excluding the prompt and padding with the response mask. The output at the last prompt position scores the first response token. The output at the first response position scores the second. This one-position shift matters when the trainer packs several responses together.
 
-The first check compares vLLM’s `processed_logprobs` with scores the trainer computes independently. We average the absolute differences over valid response positions in the step to obtain `logpdiff_mean`. Copying rollout scores into the old-policy field would make this check pass by construction. The second check catches changes in the training forward pass when gradients are enabled.
+The first check compares vLLM’s `processed_logprobs` with scores the trainer computes independently using the same vocabulary mask and normalization order. We average the absolute differences over valid response positions in the step to obtain `logpdiff_mean`. Copying rollout scores into the old-policy field would make this check pass by construction. The second check catches changes in the training forward pass when gradients are enabled.
 
 **Why check bits as well as the mean?** Two adjacent FP32 values near −1 can differ by about 1.19 × 10⁻⁷. Their absolute difference prints as `0.000000` to six decimal places. We therefore count positions with different FP32 bit patterns separately for each check. A step passes only when both counts are zero.
 
@@ -76,31 +76,27 @@ Both experiments used group relative policy optimization (GRPO). The trainer use
 
 *Table 1. Each run used the full 40-layer model. Native + R3 enabled prefix caching for route replay. Aligned disabled it. Each run sampled its own responses. For GSM8K, we count scored batches, including the final baseline batch described in Section 4.3.*
 
-### 3.1 Which computations have to match?
+### 3.1 Numerical constraints on the forward pass
 
-Each of Qwen4’s ten layer groups contains three Gated DeltaNet layers followed by one Qwen Sparse Attention (QSA) layer. The recurrent layers carry state across prompt chunks. The attention layers select blocks from the key–value cache. The trainer must reconstruct both from its own inputs.
+Qwen4’s 30 Gated DeltaNet layers carry recurrent state. Its 10 sparse attention layers select key blocks. When scoring a packed response, the actor must reconstruct both **at each query position** using only the prefix visible during rollout.
 
 **Batch invariance.** We set `torch_npu.npu.set_deterministic_level(3)` in both engines. [TorchNPU Level 3](https://www.hiascend.com/en-sg/document/detail/en/Pytorch/latest/apiref/customapi/docs/en/custom_APIs/torch_npu-npu/torch_npu-npu-set_deterministic_level.md) requires CANN 9.2.0 or later. We ran the same request alone, in a mixed batch and after reordering, then restored request order and compared valid outputs bit for bit.
 
-vLLM schedules requests. vLLM-Ascend maps those requests to operators in Huawei’s Compute Architecture for Neural Networks (CANN). The actor reuses the inference rules for local computation. For cross-device sums, vLLM follows the actor’s reduction order.
-
-| Computation | What changed | What we compare |
+| Source of drift | Alignment rule | Verification point |
 |---|---|---|
-| Gated residual | Both engines use the same fused CANN operator, with blocks of up to 128 rows for short prompts and decode. | The same row before and after rebatching. |
-| Gated DeltaNet | Both engines split the unpadded prompt at the same 32-token boundary and pass each request’s state to recurrent decode. | State at the split and at the end of the prompt. |
-| Sparse attention | The actor calls `lightning_indexer` on its own hidden states, using the visible prefix for each query. | Logical key blocks and their order as the context grows from 2,048 to 2,049 tokens. |
-| Tensor and expert parallelism | vLLM rounds each pairwise sum to BF16 before the final sum, matching the actor. Expert outputs return to token order before weighted reduction. | Local sums, expert weights and merged outputs. |
-| Token scoring | The actor applies the same vocabulary mask and calls vLLM-Ascend’s `compute_token_logprobs` on its own logits. | The sampled token’s FP32 log probability after normalization. |
+| Recurrent state | Derive the chunk boundary from the unpadded prompt length, independent of scheduler splits. | State at the last parallel chunk and the final prompt position. |
+| Sparse attention | Select blocks using each query’s visible prefix. Switch from dense to sparse after 2,048 tokens. | Ordered logical block IDs at the first sparse query. |
+| Cross-device sums | Match both the reduction tree and the BF16 rounding after each pairwise sum. | Local partial sums and the reduced tensor. |
 
-*Table 2. Each check replays the same prefix and weights. The explicit reduction pairs shards (0, 2) and (1, 3). It applies to two-dimensional BF16 tensors with 6,144–8,192 rows and width 2,048 when quantized reduction is disabled.*
+*Table 2. We hold the policy and token sequence fixed. For attention, we map physical cache pages back to logical block IDs before comparing the two engines.*
 
-### 3.2 Tracing the first response token
+In vLLM’s explicit four-shard reduction, we pair shards (0, 2) and (1, 3) and round each partial sum to BF16 before the final addition, matching the actor. This path applies to BF16 matrices of width 2,048 with 6,144–8,192 rows and quantized reduction disabled.
 
-Consider a 1,024-token prompt. Both engines reserve at least the last prompt position for recurrent processing because it predicts the first response token. For a prompt of length `L`, both engines round `L − 1` down to the nearest multiple of 32. That gives **992 positions in parallel and 32 recurrently**.
+### 3.2 Isolating a mismatch at the prefill–decode boundary
 
-Suppose vLLM has already scheduled 768 tokens. The final 256 positions still split into **224 parallel + 32 recurrent**. vLLM-Ascend retrieves the state for that request, batches the parallel work with other requests and hands each final state to the recurrent operator. The actor computes the same split from the full prompt length.
+The last prompt position predicts the first response token. Both engines keep that position on the recurrent path by rounding the prompt length minus one down to a multiple of 32. A 1,024-token prompt therefore splits into **992 parallel positions and 32 recurrent positions**.
 
-If the first response score differs, compare the states after token 992. If those match, compare them again after token 1,024. A difference there narrows the search to the last 32 recurrent positions and the state handoff. If the states still match, continue through the remaining layers and the scoring head.
+If vLLM has already processed 768 tokens, the remaining 256 still split into **224 parallel + 32 recurrent**. The actor derives the same boundary from the full prompt. If the first response score differs, compare the states after tokens 992 and 1,024. Agreement at 992 followed by divergence at 1,024 isolates the state handoff and final 32 recurrent steps.
 
 ## 4. Verifying alignment through training
 
@@ -154,13 +150,15 @@ On GSM8K, **average training step time was on par with Native + R3** over steps 
 
 ### 5.1 How rollout throughput recovered
 
-We replayed the same two prompt batches on eight NPUs for each version. All four aligned versions passed both bitwise checks. The initial version generated 481.98 tokens/s. The largest gain came when we fixed the sparse reduction order and restored decode graph replay.
+We replayed the same two prompt batches on eight NPUs for each version. All four aligned versions passed both bitwise checks. The initial version generated 481.98 tokens/s. Fixing the sparse reduction order and restoring decode graph replay raised throughput from 710.17 to 1,587.36 tokens/s, the largest change between successive versions.
 
 ![Native rollout throughput and four aligned implementations tested on the same two prompt batches](/assets/figures/2026-12-15-zero-mismatch-ascend950-qwen4-35b-a3b/03-throughput.svg)
 
 *Figure 5. Each run generated 160 responses across two steps. Throughput is total output tokens divided by generation time. The dashed line marks the native baseline. The last two columns compare throughput with native and with the preceding aligned version.*
 
-We passed preallocated output slices to the existing CANN gated residual operator, avoiding per-block allocation and concatenation. With `FULL_DECODE_ONLY`, vLLM replayed a dense, sparse or mixed decode graph according to the batch. Finally, vLLM-Ascend batched prompt prefixes and ran sparse attention only on the rows that needed it. The final version reached **1,657.51 tokens/s**, close to the native **1,631.54 tokens/s** on these two batches. Output lengths varied, so we also measured fixed-length requests.
+A single long request could force short requests in the same batch off the dense decode graph. With `FULL_DECODE_ONLY`, vLLM selected a dense, sparse or mixed graph by context length. The mixed graph let vLLM-Ascend dispatch sparse attention only for queries beyond the threshold.
+
+The final version reached **1,657.51 tokens/s**, close to the native **1,631.54 tokens/s** on these two batches. Output lengths varied, so we also measured fixed-length requests.
 
 ### 5.2 Fixed-length inference on one TP4 replica
 
@@ -182,7 +180,7 @@ At concurrency 64, the gap grew from **1.90%** to **14.37%** on the longer promp
 
 Within each experiment, the two runs started from the same weights and saw the same prompts, but sampled their own responses and used different prefix-cache settings. We cannot attribute the full reward difference to numerical alignment. Both reward comparisons use training data. We did not measure held-out accuracy.
 
-The fixed-length benchmark used one measured batch per setting. The two workloads change both prompt and response length. To isolate the cost of sparse prefill, we would hold output length and concurrency fixed, vary prompt length and time prefill separately from decode.
+The fixed-length benchmark used one measured batch per setting. The two workloads differ in both prompt and response length. To isolate the cost of sparse prefill, we would hold output length and concurrency fixed, vary prompt length and time prefill separately from decode.
 
 ## Appendix: Metric definitions
 
