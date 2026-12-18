@@ -376,8 +376,8 @@ See the [program scheduling guide](https://github.com/vllm-project/router/blob/m
 
 The vLLM-Router community worked together to improve scheduling for multi-turn agents. We especially thank the following teams and individuals.
 
-- The **Inferact team** supported the development and continued evolution of vLLM-Router.
-- At **InferMatrix**, Hongsheng Liu, Hang Wu, Haichuan Hu, Tengwen Liang, Hero Tai, Mingjue Zhu, Yu Wang, Bingyu Liu, Jianjuan Yang, and Weiqing Chen worked together to design and implement scheduling policies for multi-turn agents.
+- **Bugen Zhao, Kevin Luu, and others on the Inferact team** supported the development and continued evolution of vLLM-Router.
+- At **InferMatrix**, Hongsheng Liu, Hang Wu, Haichuan Hu, Tengwen Liang, TAI Ho Chiu Hero, Mingjue Zhu, Yu Wang, Weiqing Chen, Bingyu Liu, and Jianjuan Yang worked together to design and implement scheduling policies for multi-turn agents.
 - **Yanchang Niu** contributed an early implementation of program scheduling.
 - Xuxiong Chen and colleagues on the **China Merchants Bank development team** provided technical support to improve the reliability of KV events.
 
