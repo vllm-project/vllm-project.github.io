@@ -236,6 +236,8 @@ Ergo’s ReLU² activations leave most routed-expert inputs at exactly zero. Tur
 
 The experimental sparse path is off by default in the proposed [vLLM implementation](https://github.com/vllm-project/vllm/pull/73735), with Hopper kernels in [Humming](https://github.com/vllm-project/humming/pull/281). Related work is bringing activation sparsity to ROCm through [vLLM](https://github.com/vllm-project/vllm/pull/75278) and [amd-kernels](https://github.com/Inferact/amd-kernels/pull/49).
 
+As follow-up work, we are investigating whether the same approach can accelerate [Mistral 5 (NemoChonk)](https://mistral.ai/news/mistral-5/).
+
 ## References
 
 1. Inferact and Amazon Frontier Model Research, "Day 0 support for Amazon Ergo on vLLM," vLLM Blog, Dec. 2026. [vllm.ai/blog/2026-12-01-amazon-ergo](https://vllm.ai/blog/2026-12-01-amazon-ergo)
