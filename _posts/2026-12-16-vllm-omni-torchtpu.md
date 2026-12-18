@@ -1,8 +1,8 @@
 ---
 layout: post
-title: "Introducing vLLM-Omni TorchTPU: Image and Video Generation on Cloud TPU"
+title: "Introducing the Cloud TPU Backend for vLLM-Omni: Image and Video Generation"
 author: "Google and Inferact Teams"
-summary: "vllm-omni-torchtpu is the Google Cloud TPU platform plugin for vLLM-Omni. It serves FLUX, Qwen-Image, Wan, and LTX-2 on Cloud TPU v7x with Pallas attention, sequence and CFG parallelism, and opt-in compilation for FLUX, Qwen-Image, and Wan."
+summary: "The Cloud TPU backend for vLLM-Omni serves FLUX, Qwen-Image, Wan, and LTX-2 on TPU v7x with Pallas attention, sequence and CFG parallelism, and opt-in compilation for FLUX, Qwen-Image, and Wan."
 image: /assets/figures/2026-12-16-vllm-omni-torchtpu/hero.png
 social_image: /assets/figures/2026-12-16-vllm-omni-torchtpu/hero.png
 tags:
@@ -18,7 +18,7 @@ tags:
 </picture><br>
 </p>
 
-Today we're introducing [vllm-omni-torchtpu](https://github.com/vllm-project/vllm-omni-torchtpu/tree/releases/v0.34.0) 0.34.0, the Google Cloud TPU platform plugin for [vLLM-Omni](https://github.com/vllm-project/vllm-omni). vLLM-Omni extends vLLM to omni-modality models across text, image, video, and audio, and this plugin brings that serving stack to Cloud TPU. `vllm-omni-torchtpu` builds on Google's [TorchTPU](https://developers.googleblog.com/torchtpu-running-pytorch-natively-on-tpus-at-google-scale/) stack and [vllm-torchtpu](https://github.com/vllm-project/vllm-torchtpu), continues the TPU support from our [October 2026 vllm-torchtpu launch post](https://vllm.ai/blog/2026-10-20-vllm-torchtpu), and aims to match vLLM-Omni's model coverage on TPU.
+Today we're introducing the Cloud TPU backend for [vLLM-Omni](https://github.com/vllm-project/vllm-omni), shipped as the [vllm-omni-torchtpu](https://github.com/vllm-project/vllm-omni-torchtpu/tree/releases/v0.34.0) 0.34.0 package. vLLM-Omni extends vLLM to omni-modality models across text, image, video, and audio, and this backend brings that serving stack to Cloud TPU. It builds on [vllm-torchtpu](https://github.com/vllm-project/vllm-torchtpu), introduced in our [October 2026 launch post](https://vllm.ai/blog/2026-10-20-vllm-torchtpu), and aims to match vLLM-Omni's model coverage on TPU.
 
 This first release lays the foundation for TPU support on vLLM-Omni. vLLM-Omni's pipelines and schedulers now run unmodified on TPU v7x (Ironwood) without changes to the model code, with diffusion stage support for four key model families: FLUX, Qwen-Image, Wan, and LTX-2. Inference acceleration is driven by Pallas attention kernels, opt-in compilation, and parallel execution scalable up to 8 TPU v7x devices on a single host. You can install it with `pip` or pull the release image from Docker Hub.
 
