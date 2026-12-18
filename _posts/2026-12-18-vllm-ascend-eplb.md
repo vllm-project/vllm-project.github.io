@@ -2,7 +2,7 @@
 layout: post
 title: "Don't Let One NPU Stall Your MoE Cluster: Inside vLLM Ascend's Async EPLB"
 author: "Fuwei Tian"
-date: 2026-12-16
+date: 2026-12-18
 summary: "How vLLM Ascend tackles MoE load imbalance with STAIR scheduling, HIXL native FRACTAL_NZ transfers, ACL Graph fusion, and Atlas A3 / 8× A5 benchmarks."
 image: /assets/figures/vllm-ascend-eplb/fig1_eplb_overview.png
 social_image: /assets/figures/vllm-ascend-eplb/fig1_eplb_overview.png
