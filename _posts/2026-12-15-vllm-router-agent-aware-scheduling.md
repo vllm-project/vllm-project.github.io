@@ -193,7 +193,7 @@ To match an incoming request, the scheduler queries the index using the engine's
 
 **Deployment and parallelism.** We followed the [vLLM Recipes](https://recipes.vllm.ai/deepseek-ai/DeepSeek-V4.1-Flash). On H20-3e, each node used TP4 × DP2. Both nodes handled prefill and decode in colocated serving. In disaggregated serving, we dedicated one node to each stage. On Ascend 910C, we tested only colocated serving, with DP4 × TP4 per node.
 
-**Workload.** We replayed AgentX 256k traces, preserving inter-turn gaps and subagent dependencies. We held each system's deployment settings fixed and varied the number of concurrent sessions (C). On H20-3e, we used the [InferenceX AgentX Harness 1.0.14](https://github.com/SemiAnalysisAI/agentx-harness/tree/agentx-v1.0.14) to send streaming HTTP requests, comparing vLLM-Router with the three baselines below at C8, C32, C64, and C128. Each measurement window lasted one hour. On Ascend 910C, the comparison focuses on vLLM-Router, vLLM-Router 0.1.15, and SMG at C16, C32, C64, and C96.
+**Workload.** We replayed AgentX 256k traces, preserving inter-turn gaps and subagent dependencies. On both platforms, we compared vLLM-Router with vLLM-Router 0.1.15, Dynamo, and SMG. We held each system's deployment settings fixed and varied the number of concurrent sessions (C). On H20-3e, we used the [InferenceX AgentX Harness 1.0.14](https://github.com/SemiAnalysisAI/agentx-harness/tree/agentx-v1.0.14) to send streaming HTTP requests at C8, C32, C64, and C128, with a one-hour measurement window at each level. On Ascend 910C, we tested C16, C32, C64, and C96.
 
 | System | Worker | Features enabled |
 | --- | --- | --- |
@@ -208,7 +208,7 @@ To match an incoming request, the scheduler queries the index using the engine's
 
 ### 2. Colocated prefill and decode
 
-Across all eight colocated tests, **vLLM-Router led in both output throughput and mean E2E** against all three baselines on H20-3e and against vLLM-Router 0.1.15 and SMG on Ascend 910C.
+**vLLM-Router delivered the highest output throughput and the lowest mean E2E in seven of the eight colocated tests.** It led at all four concurrency levels on H20-3e and at C16, C32, and C96 on Ascend 910C. Dynamo led on both metrics at C64 on Ascend 910C.
 
 On H20-3e at C64, vLLM-Router delivered **1,788.05 output tokens/s**, up 5.51% over vLLM-Router 0.1.15, 12.41% over Dynamo, and 1.50% over SMG. At C128, throughput exceeded Dynamo's by 3.32% and SMG's by 3.45%. Compared with vLLM-Router 0.1.15, it completed 140 more requests in the hour, with about 16 fewer output tokens per request on average.
 
@@ -218,7 +218,7 @@ On H20-3e at C64, vLLM-Router delivered **1,788.05 output tokens/s**, up 5.51% o
   <em>Figure 9a. Colocated output throughput on H20-3e.</em>
 </p>
 
-On Ascend 910C, output throughput peaked at C64 for all three systems in this comparison. vLLM-Router delivered 904.52 tokens/s, up from 792.93 tokens/s with vLLM-Router 0.1.15, **a 14.07% gain**. At the same concurrency, SMG delivered 829.68 tokens/s, giving vLLM-Router a 9.02% lead. Throughput fell for all three at C96, where vLLM-Router led vLLM-Router 0.1.15 by 4.75% and SMG by 7.72%.
+On Ascend 910C, all four systems reached peak throughput at C64. vLLM-Router delivered **904.52 tokens/s**, 14.07% above vLLM-Router 0.1.15 (792.93 tokens/s) and 9.02% above SMG (829.68 tokens/s), but 3.74% below Dynamo (939.67 tokens/s). Throughput fell for all four systems at C96. vLLM-Router led at **572.67 tokens/s**, ahead of vLLM-Router 0.1.15, Dynamo, and SMG by 4.75%, 3.78%, and 7.72%, respectively.
 
 <p align="center">
   <a href="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-910c-throughput.png"><img src="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-910c-throughput.png" alt="Colocated Ascend 910C output throughput peaks at C64. Dynamo reaches 939.67 tokens/s and vLLM-Router reaches 904.52 tokens/s." width="100%" loading="lazy"></a>
@@ -234,15 +234,15 @@ On H20-3e at C128, **vLLM-Router's mean E2E was 69.47 seconds**, down 1.71%, 6.0
   <em>Figure 10a. Colocated E2E on H20-3e.</em>
 </p>
 
-On Ascend 910C at C64, **mean E2E fell 12.66% and P99 fell 17.18%** compared with vLLM-Router 0.1.15. Of the 6.60 seconds saved per request, 5.90 seconds came from the decode phase after the first token. Compared with SMG, vLLM-Router reduced mean E2E by 3.87%, from 47.33 to 45.50 seconds, while P99 increased by 6.24%, from 325.13 to 345.41 seconds.
+On Ascend 910C at C64, **vLLM-Router reduced mean E2E by 12.66% and P99 by 17.18%** relative to vLLM-Router 0.1.15. Of the 6.60 seconds saved per request, 5.90 seconds came from decoding after the first token. Mean E2E was 45.50 seconds for vLLM-Router, 43.75 for Dynamo, and 47.33 for SMG. Compared with SMG, vLLM-Router reduced mean E2E by 3.87%, but P99 rose by 6.24%, from 325.13 to 345.41 seconds. Dynamo had the lowest P99 at 315.47 seconds.
 
 <p align="center">
-  <a href="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-910c-e2e.png"><img src="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-910c-e2e.png" alt="Mean, P50, P95, and P99 request latency on Ascend 910C. At C64, vLLM-Router has lower mean latency but higher P99 than SMG." width="100%" loading="lazy"></a>
+  <a href="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-910c-e2e.png"><img src="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-910c-e2e.png" alt="Colocated request latency on Ascend 910C. At C64, Dynamo has the lowest mean E2E and P99. vLLM-Router has the lowest mean at C16, C32, and C96." width="100%" loading="lazy"></a>
   <br>
   <em>Figure 10b. Colocated E2E on Ascend 910C.</em>
 </p>
 
-On H20-3e at C128, **mean TTFT fell from 21.23 seconds with vLLM-Router 0.1.15 to 15.65 seconds**, a 26.26% reduction. During that hour, the L1 tokenizer cache reused token IDs for about 704 million input tokens. On Ascend 910C, mean TTFT fell by 12.00%–21.73% relative to vLLM-Router 0.1.15 across the four concurrency levels. Compared with SMG, vLLM-Router's mean TTFT was 7.11% higher at C16 and 0.86%, 13.15%, and 11.92% lower at C32, C64, and C96, respectively.
+On H20-3e at C128, **mean TTFT fell from 21.23 seconds with vLLM-Router 0.1.15 to 15.65 seconds**, a 26.26% reduction. During that hour, the L1 tokenizer cache reused token IDs for about 704 million input tokens. On Ascend 910C, **vLLM-Router reduced mean TTFT at all four concurrency levels** by 12.00%–21.73% relative to vLLM-Router 0.1.15 and 1.63%–21.15% relative to Dynamo. Compared with SMG, its mean TTFT was 7.11% higher at C16 and 0.86%, 13.15%, and 11.92% lower at C32, C64, and C96, respectively.
 
 <p align="center">
   <a href="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-h20-ttft.png"><img src="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-h20-ttft.png" alt="Colocated H20-3e TTFT in seconds and percentage reductions relative to vLLM-Router 0.1.15 for the mean, P50, P95, and P99." width="100%" loading="lazy"></a>
@@ -251,12 +251,14 @@ On H20-3e at C128, **mean TTFT fell from 21.23 seconds with vLLM-Router 0.1.15 t
 </p>
 
 <p align="center">
-  <a href="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-910c-ttft.png"><img src="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-910c-ttft.png" alt="Mean, P50, P95, and P99 TTFT on Ascend 910C. Mean TTFT is lower with vLLM-Router than with SMG at C32, C64, and C96." width="100%" loading="lazy"></a>
+  <a href="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-910c-ttft.png"><img src="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-910c-ttft.png" alt="Colocated TTFT on Ascend 910C. vLLM-Router has the lowest mean at C32, C64, and C96. SMG leads at C16." width="100%" loading="lazy"></a>
   <br>
   <em>Figure 11b. Colocated TTFT on Ascend 910C.</em>
 </p>
 
-At C64 on Ascend 910C, vLLM-Router's mean TPOT was 75.21 ms, 17.92% lower than with vLLM-Router 0.1.15 and 6.33% lower than with SMG. On H20-3e at C64, vLLM-Router had the lowest mean TPOT of the four systems. At C128 on H20-3e, more sequences decoded concurrently and mean TPOT rose to 65.31 ms, compared with 57.86 ms for vLLM-Router 0.1.15. The first token arrived 5.58 seconds sooner, offsetting 4.37 additional seconds spent generating the remaining tokens. **Mean E2E fell by 1.21 seconds overall.**
+At C64 on Ascend 910C, vLLM-Router's mean TPOT was 75.21 ms, 17.92% lower than with vLLM-Router 0.1.15 and 6.33% lower than with SMG, but slightly higher than Dynamo's 74.87 ms. Compared with Dynamo, vLLM-Router returned the first token 41.62 ms sooner on average, but spent 1.79 seconds longer generating the remaining tokens, more than offsetting the TTFT gain.
+
+On H20-3e at C64, vLLM-Router had the lowest mean TPOT of the four systems. At C128 on H20-3e, more sequences decoded concurrently and mean TPOT rose to 65.31 ms, compared with 57.86 ms for vLLM-Router 0.1.15. The first token arrived 5.58 seconds sooner, offsetting 4.37 additional seconds spent generating the remaining tokens. **Mean E2E fell by 1.21 seconds overall.**
 
 <p align="center">
   <a href="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-h20-tpot.png"><img src="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-h20-tpot.png" alt="Colocated H20-3e TPOT in milliseconds and percentage reductions relative to vLLM-Router 0.1.15 for the mean, P50, P95, and P99." width="100%" loading="lazy"></a>
@@ -265,7 +267,7 @@ At C64 on Ascend 910C, vLLM-Router's mean TPOT was 75.21 ms, 17.92% lower than w
 </p>
 
 <p align="center">
-  <a href="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-910c-tpot.png"><img src="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-910c-tpot.png" alt="Colocated TPOT on Ascend 910C at four concurrency levels. At C64, vLLM-Router reduces mean TPOT by 17.92% relative to vLLM-Router 0.1.15." width="100%" loading="lazy"></a>
+  <a href="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-910c-tpot.png"><img src="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-910c-tpot.png" alt="Colocated TPOT on Ascend 910C. Mean TPOT at C64 is 74.87 ms for Dynamo and 75.21 ms for vLLM-Router." width="100%" loading="lazy"></a>
   <br>
   <em>Figure 12b. Colocated TPOT on Ascend 910C.</em>
 </p>
