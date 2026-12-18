@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tokens share channels</title>
+<style>
+/* figkit.css — shared look for vLLM blog figures.
+   Every figure page links this file; build.py inlines it. Do not restyle these
+   tokens in a page: add a role here so all figures change together.
+
+   Design: Swiss-style grid and type (flush left, one grotesk, uppercase mono
+   for meta labels), a Morandi palette in the vLLM logo hues (greyed sky blue,
+   greyed amber), 1.2px hairlines, square corners, no shadows (cf. zero-to-vllm). */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap");
+
+:root {
+  color-scheme: light;
+  --font: Inter, -apple-system, system-ui, "Segoe UI", Helvetica, Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --hair: 1.2px;
+
+  /* surfaces and text: warm greys */
+  --bg: #ffffff;
+  --card: #f7f5f2;          /* player panel */
+  --ink: #23201e;
+  --muted: #605b56;
+  --faint: #8e8881;   /* still >= 3:1 on white: faint text must stay readable */
+  --rule: #e6e1da;          /* hairlines, gridlines */
+  --line: #8f8a84;          /* arrows, connectors */
+
+  /* Morandi line colors in the vLLM hues; fills are tints of the same line */
+  --blue-line: #4d7ba6;     /* vLLM sky blue, greyed: global KV, long-lived state */
+  --gold-line: #b5873a;     /* vLLM amber, greyed: the concept the figure introduces */
+  --green-line: #6a8a5e;    /* sage: third category (side stream) */
+  --stone-line: #9a958f;    /* ordinary work */
+  --blue-text: #3e6890;
+  --gold-text: #8a6420;
+  --green-text: #4f6b45;
+
+  /* data-chart series (dataviz validator: CVD + normal-vision separation pass) */
+  --series-blue: #5a87b3;
+  --series-gold: #c99a45;
+
+  --ease: cubic-bezier(.4, 0, .2, 1);
+  --dur: 520ms;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --bg: #18181a; --card: #201f1e;
+    --ink: #f1eeea; --muted: #b3ada6; --faint: #8a847d; --rule: #34312e; --line: #7d7872;
+    --blue-line: #8fb2d3; --gold-line: #d6b06a; --green-line: #9cb48f; --stone-line: #7f7a74;
+    --blue-text: #a3c1dd; --gold-text: #e0c084; --green-text: #a9c09d;
+    --series-blue: #6b93bb; --series-gold: #b08a45;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #18181a; --card: #201f1e;
+  --ink: #f1eeea; --muted: #b3ada6; --faint: #8a847d; --rule: #34312e; --line: #7d7872;
+  --blue-line: #8fb2d3; --gold-line: #d6b06a; --green-line: #9cb48f; --stone-line: #7f7a74;
+  --blue-text: #a3c1dd; --gold-text: #e0c084; --green-text: #a9c09d;
+  --series-blue: #6b93bb; --series-gold: #b08a45;
+}
+
+/* derived tints: soft (-t) for areas, main (-m) for emphasis, stroke (-ts) half strength */
+:root {
+  --blue-t: color-mix(in srgb, var(--blue-line) 13%, var(--bg));
+  --blue-ts: color-mix(in srgb, var(--blue-line) 50%, var(--bg));
+  --blue-m: color-mix(in srgb, var(--blue-line) 30%, var(--bg));
+  --blue-ms: var(--blue-line);
+  --gold-t: color-mix(in srgb, var(--gold-line) 14%, var(--bg));
+  --gold-ts: color-mix(in srgb, var(--gold-line) 50%, var(--bg));
+  --gold-m: color-mix(in srgb, var(--gold-line) 34%, var(--bg));
+  --gold-ms: var(--gold-line);
+  --green-t: color-mix(in srgb, var(--green-line) 15%, var(--bg));
+  --green-ts: color-mix(in srgb, var(--green-line) 55%, var(--bg));
+  --green-m: color-mix(in srgb, var(--green-line) 32%, var(--bg));
+  --green-ms: var(--green-line);
+  --slate-t: color-mix(in srgb, var(--stone-line) 11%, var(--bg));
+  --slate: color-mix(in srgb, var(--stone-line) 60%, var(--bg));
+  --hatch-bg: var(--bg);
+  --hatch-line: color-mix(in srgb, var(--stone-line) 30%, var(--bg));
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    --blue-t: color-mix(in srgb, var(--blue-line) 16%, var(--bg));
+    --gold-t: color-mix(in srgb, var(--gold-line) 16%, var(--bg));
+    --gold-m: color-mix(in srgb, var(--gold-line) 36%, var(--bg));
+    --hatch-line: color-mix(in srgb, var(--stone-line) 40%, var(--bg));
+  }
+}
+:root[data-theme="dark"] {
+  --blue-t: color-mix(in srgb, var(--blue-line) 16%, var(--bg));
+  --gold-t: color-mix(in srgb, var(--gold-line) 16%, var(--bg));
+  --gold-m: color-mix(in srgb, var(--gold-line) 36%, var(--bg));
+  --hatch-line: color-mix(in srgb, var(--stone-line) 40%, var(--bg));
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); }
+body {
+  font: 400 15px/1.5 var(--font);
+  /* no global "tnum": in Inter it also widens hyphens ("V4.1-Flash"); numbers opt in via .tnum / .t-num */
+  -webkit-font-smoothing: antialiased;
+  padding: 4px 0 8px;
+}
+.fig { max-width: 760px; margin: 0 auto; }
+
+/* header: an uppercase mono kicker (optional), a sentence-case title, a muted subtitle */
+.fig-kicker { font: 500 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+.fig-title { font-size: 20px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.3; margin: 0; }
+.fig-sub { font-size: 14px; color: var(--muted); margin: 4px 0 0; }
+.fig-head { margin-bottom: 16px; }
+.fig-head-row { display: flex; gap: 12px; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; }
+
+/* the drawing; SVG text uses these classes, never inline font sizes */
+.fig-stage { width: 100%; display: block; overflow: visible; }
+.fig-stage text { font-family: var(--font); fill: var(--ink); }
+.t-lab { font-size: 13px; fill: var(--ink); }
+.t-lab-b { font-size: 13px; font-weight: 600; fill: var(--ink); }
+.t-head { font-family: var(--mono) !important; font-size: 12px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; fill: var(--muted) !important; }
+.t-mut { font-size: 13px; fill: var(--muted); }
+.t-faint { font-size: 13px; fill: var(--faint); }
+.t-blue { font-size: 13px; fill: var(--blue-text); font-weight: 500; }
+.t-gold { font-size: 13px; fill: var(--gold-text); font-weight: 600; }
+.t-mono { font-family: var(--mono) !important; font-size: 12px; font-weight: 500; }
+/* ellipses: draw them with FK.dots (filled circles); a text "…" / "⋮" glyph is too thin to see */
+.fk-dots { fill: var(--muted); stroke: none; }
+.t-num { font-size: 13px; font-weight: 600; fill: var(--ink); }
+.t-num, .tnum, /* grouped steps: a mono group label over its segments; step labels move to the explanation */
+.fig-pills.grouped { gap: 12px; }
+.fig-pgroup { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.fig-pglabel { font: 500 11.5px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--faint);
+  background: none; border: 0; padding: 0; text-align: left; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fig-pgroup.on .fig-pglabel { color: var(--ink); }
+.fig-pgpills { display: flex; gap: 4px; }
+.fig-pills.grouped .fig-pill { height: 10px; }
+.fig-pills.grouped .fig-pill .lbl { display: none; }
+.fig-count { font-variant-numeric: tabular-nums; }
+
+/* marks by role (fill + hairline stroke). Square corners everywhere. */
+.fig-stage rect { rx: 0; ry: 0; }
+.fig-stage rect, .fig-stage path, .fig-stage line, .fig-stage polyline { stroke-width: var(--hair); }
+.m-global     { fill: var(--blue-t);  stroke: var(--blue-ts); }
+.m-global-new { fill: var(--blue-m);  stroke: var(--blue-ms); }
+.m-window     { fill: var(--gold-t);  stroke: var(--gold-ts); }
+.m-accent     { fill: var(--gold-m);  stroke: var(--gold-ms); }
+.m-green      { fill: var(--green-t); stroke: var(--green-ts); }
+.m-green-strong { fill: var(--green-m); stroke: var(--green-ms); }
+.m-computed   { fill: var(--slate-t); stroke: var(--slate); }
+.m-skipped    { fill: url(#fk-hatch); stroke: var(--rule); }
+.m-empty      { fill: var(--bg); stroke: var(--slate); stroke-dasharray: 3 2; }
+.m-ghost      { fill: none; stroke: var(--faint); stroke-dasharray: 4 3; }
+.m-focus      { fill: none; stroke: var(--gold-ms); stroke-width: 2 !important; }
+.m-rule       { stroke: var(--rule); fill: none; }
+.m-line       { stroke: var(--line); fill: none; }
+.fig-stage rect, .fig-stage path, .fig-stage line, .fig-stage text, .fig-stage g {
+  transition: opacity var(--dur) var(--ease), fill var(--dur) var(--ease), stroke var(--dur) var(--ease);
+}
+.fade-out { opacity: 0; }
+.dim { opacity: .28; }
+
+/* legend: square swatches, sentence case */
+.fig-legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 14px 0 0; font-size: 13px; color: var(--muted); }
+.fig-legend span, .fig-legend button { display: inline-flex; align-items: center; gap: 8px; }
+.fig-legend i { width: 14px; height: 10px; border: var(--hair) solid; display: inline-block; }
+.fig-legend i.m-global     { background: var(--blue-t);  border-color: var(--blue-ts); }
+.fig-legend i.m-global-new { background: var(--blue-m);  border-color: var(--blue-ms); }
+.fig-legend i.m-window     { background: var(--gold-t);  border-color: var(--gold-ts); }
+.fig-legend i.m-accent     { background: var(--gold-m);  border-color: var(--gold-ms); }
+.fig-legend i.m-green      { background: var(--green-t); border-color: var(--green-ts); }
+.fig-legend i.m-green-strong { background: var(--green-m); border-color: var(--green-ms); }
+.fig-legend i.m-computed   { background: var(--slate-t); border-color: var(--slate); }
+.fig-legend i.m-empty      { background: var(--bg); border: var(--hair) dashed var(--slate); }
+.fig-legend i.m-ghost      { background: none; border: var(--hair) dashed var(--faint); }
+.fig-legend i.m-skipped    { border-color: var(--rule);
+  background: repeating-linear-gradient(-45deg, var(--hatch-bg) 0 3px, var(--hatch-line) 3px 4.5px); }
+.fig-legend i.s-blue { background: var(--series-blue); border-color: transparent; }
+.fig-legend i.s-gold { background: var(--series-gold); border-color: transparent; }
+.fig-legend i.ref-line { width: 18px; height: 0; border: 0; border-top: var(--hair) dashed var(--line); }
+
+/* step player: hairline panel, square controls, segmented progress */
+.fig-player { background: var(--card); border: var(--hair) solid var(--rule); padding: 14px 16px 16px; margin-top: 14px; }
+.fig-controls { display: flex; align-items: center; gap: 6px; }
+.fig-btn {
+  font: 500 11.5px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink);
+  background: var(--bg); border: var(--hair) solid var(--rule); border-radius: 0;
+  height: 28px; min-width: 28px; padding: 0 10px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer;
+}
+.fig-btn:hover { border-color: var(--line); }
+.fig-btn:focus-visible, .fig-pill:focus-visible, .fig-seg button:focus-visible { outline: 2px solid var(--blue-line); outline-offset: 2px; }
+.fig-btn svg { width: 10px; height: 10px; fill: currentColor; }
+.fig-btn.play { min-width: 84px; }
+.fig-pills { display: flex; gap: 4px; flex: 1; min-width: 0; margin-left: 8px; }
+.fig-pill {
+  flex: 1; min-width: 0; position: relative; height: 28px; border: 0; padding: 0; background: none; cursor: pointer;
+  font: 500 12.5px/1 var(--font); color: var(--muted); text-align: left;
+}
+.fig-pill::before {  /* progress segment */
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--rule);
+}
+.fig-pill .fill { position: absolute; left: 0; top: 0; height: 2px; width: 0; background: var(--gold-line); }
+.fig-pill.done .fill { width: 100%; }
+.fig-pill .lbl { position: absolute; left: 0; right: 2px; top: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fig-pill.on .lbl { color: var(--ink); font-weight: 600; }
+.fig-count { font: 500 11.5px/1 var(--mono); letter-spacing: .06em; color: var(--muted); min-width: 44px; text-align: right; }
+.fig-explain { margin-top: 14px; min-height: 66px; }
+.fig-explain h3 { font-size: 15px; font-weight: 600; margin: 0 0 3px; letter-spacing: -0.005em; }
+.fig-explain p { font-size: 14px; color: var(--muted); margin: 0; max-width: 64ch; }
+.fig-explain b, .fig-explain strong { color: var(--ink); font-weight: 600; }
+.fig-explain .gold { color: var(--gold-text); font-weight: 600; }
+.fig-explain code, .fig-sub code { font-family: var(--mono); font-size: 12.5px; }
+
+/* segmented toggle */
+.fig-seg { display: inline-flex; border: var(--hair) solid var(--rule); }
+.fig-seg button {
+  font: 500 11.5px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+  background: var(--bg); border: 0; border-radius: 0; height: 28px; padding: 0 12px; cursor: pointer;
+}
+.fig-seg button + button { border-left: var(--hair) solid var(--rule); }
+.fig-seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+
+/* text button (e.g. "Show table") */
+.fig-link { font: 500 11.5px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+  background: none; border: var(--hair) solid var(--rule); border-radius: 0; height: 28px; padding: 0 10px; cursor: pointer; }
+
+/* tooltip */
+.fig-tip {
+  position: fixed; pointer-events: none; z-index: 10; background: var(--bg); color: var(--ink);
+  border: var(--hair) solid var(--line); padding: 8px 10px; font-size: 12.5px; line-height: 1.45;
+  opacity: 0; transition: opacity 120ms;
+}
+.fig-tip.show { opacity: 1; }
+
+@media (max-width: 560px) {
+  .fig-pill .lbl { display: none; }
+  .fig-pill { height: 12px; }
+  .fig-explain { min-height: 88px; }
+  .fig-btn.play { min-width: 28px; }
+  .fig-btn.play .t { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur: 0ms; }
+}
+
+/* ---- motion.js (zero-to-vllm) support ---------------------------------- */
+/* tone classes that motion.js creates (merge/split/ripple/glow/flow), mapped to our roles */
+.tone-gold, .tone-oat  { fill: var(--gold-m);  stroke: var(--gold-ms); }
+.tone-mist, .tone-blue { fill: var(--blue-t);  stroke: var(--blue-ts); }
+.tone-sage, .tone-green { fill: var(--green-t); stroke: var(--green-ts); }
+.tone-stone { fill: var(--slate-t); stroke: var(--slate); }
+.line-gold, .line-oat { stroke: var(--gold-ms); fill: none; }
+.line-mist, .line-blue { stroke: var(--blue-ms); fill: none; }
+.line-sage, .line-green { stroke: var(--green-ms); fill: none; }
+.line-rose { stroke: var(--gold-ms); fill: none; }
+.fill-gold { fill: var(--gold-ms); } .fill-mist, .fill-blue { fill: var(--blue-ms); } .fill-sage { fill: var(--green-ms); }
+/* highlight(): hovering a [data-link] mark lights its group and dims the rest */
+[data-link] { cursor: pointer; transition: opacity 320ms cubic-bezier(.16, 1, .3, 1); }
+[data-link]:focus { outline: none; }
+.mo-dim { opacity: .2; }
+.mo-flow, .mo-flow-guide, .mo-ripple { pointer-events: none; }
+
+/* ---- canvas frame: L-shaped corner marks around the drawing (cf. zero-to-vllm) ---- */
+.fig-frame { position: relative; padding: 14px 12px 10px; }
+.fig-frame::before, .fig-frame::after, .fig-frame > .fig-corners::before, .fig-frame > .fig-corners::after {
+  content: ""; position: absolute; width: 9px; height: 9px; border: 0 solid var(--line); pointer-events: none;
+}
+.fig-frame::before { left: 0; top: 0; border-left-width: var(--hair); border-top-width: var(--hair); }
+.fig-frame::after { right: 0; top: 0; border-right-width: var(--hair); border-top-width: var(--hair); }
+.fig-frame > .fig-corners::before { left: 0; bottom: 0; border-left-width: var(--hair); border-bottom-width: var(--hair); }
+.fig-frame > .fig-corners::after { right: 0; bottom: 0; border-right-width: var(--hair); border-bottom-width: var(--hair); }
+.fig-note { font: 400 12px/1.45 var(--mono); color: var(--muted); margin: 8px 0 0; }   /* footnote inside the frame */
+</style>
+<script>
+/* figkit.js — shared helpers for vLLM blog figures.
+   FK.svg / FK.text   build SVG nodes with role classes from figkit.css
+   FK.defs            hatch pattern (#fk-hatch) and arrow marker (#fk-arrow)
+   FK.tween           animate numeric SVG attributes (x, y, width, ...)
+   FK.player          step player: autoplay when visible, Play/Pause, prev/next,
+                      clickable step pills, per-step title + explanation
+   Embedding: posts the content height to the parent ('vllm-embed-resize'). */
+(function () {
+  "use strict";
+  const NS = "http://www.w3.org/2000/svg";
+  const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function svg(tag, attrs, parent) {
+    const n = document.createElementNS(NS, tag);
+    for (const k in attrs || {}) {
+      if (attrs[k] == null) continue;
+      if (k === "class") n.setAttribute("class", attrs[k]);
+      else n.setAttribute(k, attrs[k]);
+    }
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+
+  function text(parent, x, y, str, cls, attrs) {
+    const t = svg("text", Object.assign({ x, y, class: cls || "t-lab" }, attrs || {}), parent);
+    t.textContent = str;
+    return t;
+  }
+
+  /* Three dots for an ellipsis ("…" when horizontal, "⋮" when vertical), centered on
+     (cx, cy). Glyph ellipses render too thin at 13px; dots stay visible. */
+  function dots(parent, cx, cy, vertical, gap) {
+    gap = gap || 6;
+    const g = svg("g", { class: "fk-dots" }, parent);
+    for (let k = -1; k <= 1; k++)
+      svg("circle", { cx: vertical ? cx : cx + k * gap, cy: vertical ? cy + k * gap : cy, r: 1.7 }, g);
+    return g;
+  }
+
+  function defs(root) {
+    const d = svg("defs", {}, root);
+    const p = svg("pattern", { id: "fk-hatch", width: 6, height: 6, patternUnits: "userSpaceOnUse",
+      patternTransform: "rotate(45)" }, d);
+    svg("rect", { width: 6, height: 6, style: "fill: var(--hatch-bg)" }, p);
+    svg("line", { x1: 0, y1: 0, x2: 0, y2: 6, style: "stroke: var(--hatch-line); stroke-width: 2" }, p);
+    const m = svg("marker", { id: "fk-arrow", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7,
+      markerHeight: 7, orient: "auto-start-reverse" }, d);
+    svg("path", { d: "M0,1 L9,5 L0,9 z", style: "fill: var(--line)" }, m);
+    const g = svg("marker", { id: "fk-arrow-gold", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7,
+      markerHeight: 7, orient: "auto-start-reverse" }, d);
+    svg("path", { d: "M0,1 L9,5 L0,9 z", style: "fill: var(--gold-ms)" }, g);
+    return d;
+  }
+
+  const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+  /* Animate numeric attributes of one element; resolves when done. A new tween on
+     the same element cancels the old one, so rapid step clicks never fight. */
+  function tween(el, to, ms) {
+    ms = reduced() ? 0 : ms == null ? 520 : ms;
+    if (el._fkRaf) cancelAnimationFrame(el._fkRaf);
+    const from = {};
+    for (const k in to) from[k] = parseFloat(el.getAttribute(k)) || 0;
+    return new Promise((res) => {
+      if (!ms) { for (const k in to) el.setAttribute(k, to[k]); return res(); }
+      const t0 = performance.now();
+      const tick = (now) => {
+        const t = Math.max(0, Math.min(1, (now - t0) / ms)), e = ease(t); // the first frame time can be earlier than t0
+        for (const k in to) el.setAttribute(k, from[k] + (to[k] - from[k]) * e);
+        if (t < 1) el._fkRaf = requestAnimationFrame(tick); else { el._fkRaf = 0; res(); }
+      };
+      el._fkRaf = requestAnimationFrame(tick);
+    });
+  }
+
+  function measure(str, cls) {
+    measure.svg = measure.svg || svg("svg", { width: 0, height: 0, style: "position:absolute;visibility:hidden" }, document.body);
+    measure.svg.setAttribute("class", "fig-stage");
+    const t = text(measure.svg, 0, 0, str, cls);
+    const w = t.getComputedTextLength();
+    t.remove();
+    return w;
+  }
+
+  const ICON_PLAY = '<svg viewBox="0 0 12 12"><path d="M2 1.2v9.6L10.4 6z"/></svg>';
+  const ICON_PAUSE = '<svg viewBox="0 0 12 12"><path d="M2 1h3v10H2zM7 1h3v10H7z"/></svg>';
+  const ICON_PREV = '<svg viewBox="0 0 12 12"><path d="M8.5 1.5 3.5 6l5 4.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
+  const ICON_NEXT = '<svg viewBox="0 0 12 12"><path d="M3.5 1.5 8.5 6l-5 4.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
+
+  /* steps: [{label, title, text (HTML), ms?}]; render(i, prev) draws step i.
+     opts.autoplay=false builds a paused player (e.g. after a regime toggle).
+     Autoplay starts when the figure is half visible and stops for good once the
+     reader takes control (prev/next/pill); Play resumes it. */
+  function player(host, opts) {
+    const steps = opts.steps, n = steps.length;
+    const dwell = (i) => steps[i].ms || opts.ms || 4200;
+    host.classList.add("fig-player");
+    host.innerHTML =
+      '<div class="fig-controls">' +
+      '<button class="fig-btn play" type="button"></button>' +
+      '<button class="fig-btn prev" type="button" aria-label="Previous step">' + ICON_PREV + "</button>" +
+      '<button class="fig-btn next" type="button" aria-label="Next step">' + ICON_NEXT + "</button>" +
+      '<div class="fig-pills" role="tablist"></div><span class="fig-count"></span></div>' +
+      '<div class="fig-explain" aria-live="polite"><h3></h3><p></p></div>';
+    const $ = (s) => host.querySelector(s);
+    // Steps may carry a `group` (e.g. a regime). Grouped pills sit under a visible group
+    // label, so every group is in view even while another one plays.
+    const grouped = steps.some((s) => s.group);
+    const groups = {};
+    if (grouped) $(".fig-pills").classList.add("grouped");
+    const pills = steps.map((s, i) => {
+      const b = document.createElement("button");
+      b.className = "fig-pill"; b.type = "button"; b.setAttribute("role", "tab");
+      b.setAttribute("aria-label", (s.group ? s.group + ", " : "") + "step " + (i + 1) + ": " + s.label);
+      b.innerHTML = '<span class="fill"></span><span class="lbl">' + s.label + "</span>";
+      b.onclick = () => { stop(); go(i); };
+      let parent = $(".fig-pills");
+      if (grouped) {
+        const key = s.group || "";
+        if (!groups[key]) {
+          const g = document.createElement("div");
+          g.className = "fig-pgroup";
+          g.innerHTML = '<button type="button" class="fig-pglabel"></button><div class="fig-pgpills"></div>';
+          g.querySelector(".fig-pglabel").textContent = key;
+          g.querySelector(".fig-pglabel").onclick = () => { stop(); go(i); };
+          $(".fig-pills").appendChild(g);
+          groups[key] = { el: g, n: 0 };
+        }
+        groups[key].n++;
+        groups[key].el.style.flex = String(groups[key].n);
+        parent = groups[key].el.querySelector(".fig-pgpills");
+      }
+      parent.appendChild(b);
+      return b;
+    });
+    let cur = -1, playing = false, timer = 0, visible = false, started = false, io = null;
+
+    function setPlayBtn() {
+      $(".play").innerHTML = playing ? ICON_PAUSE + '<span class="t">Pause</span>'
+        : ICON_PLAY + '<span class="t">' + (cur === n - 1 ? "Replay" : "Play") + "</span>";
+      $(".play").setAttribute("aria-label", playing ? "Pause" : "Play");
+    }
+    function go(i) {
+      const prev = cur;
+      cur = (i + n) % n;
+      pills.forEach((p, k) => {
+        p.classList.toggle("on", k === cur);
+        p.classList.toggle("done", k < cur);
+        p.setAttribute("aria-selected", k === cur);
+        const f = p.querySelector(".fill");
+        f.style.transition = "none";
+        f.style.width = k < cur ? "100%" : "0";
+      });
+      if (grouped) for (const k in groups) groups[k].el.classList.toggle("on", k === (steps[cur].group || ""));
+      $(".fig-explain h3").innerHTML = steps[cur].title;
+      $(".fig-explain p").innerHTML = steps[cur].text;
+      const pad = (k) => String(k).padStart(2, "0");
+      $(".fig-count").textContent = pad(cur + 1) + " / " + pad(n);
+      opts.render(cur, prev);
+      if (playing) schedule();
+      setPlayBtn();
+    }
+    function schedule() {
+      clearTimeout(timer);
+      const f = pills[cur].querySelector(".fill");
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        f.style.transition = "width " + dwell(cur) + "ms linear";
+        f.style.width = "100%";
+      }));
+      timer = setTimeout(() => {
+        if (cur === n - 1) { playing = false; setPlayBtn(); return; }  // stop on the last step
+        go(cur + 1);
+      }, dwell(cur));
+    }
+    function play() {
+      playing = true; started = true;
+      if (cur === n - 1) go(0); else { schedule(); setPlayBtn(); }
+    }
+    function stop() {
+      playing = false; clearTimeout(timer);
+      const f = pills[cur] && pills[cur].querySelector(".fill");
+      if (f) { f.style.transition = "none"; f.style.width = "0"; }
+      setPlayBtn();
+    }
+    $(".play").onclick = () => (playing ? stop() : play());
+    $(".prev").onclick = () => { stop(); go(Math.max(0, cur - 1)); };
+    $(".next").onclick = () => { stop(); go(Math.min(n - 1, cur + 1)); };
+    host.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") { stop(); go(Math.min(n - 1, cur + 1)); }
+      if (e.key === "ArrowLeft") { stop(); go(Math.max(0, cur - 1)); }
+    });
+
+    go(0);
+    const auto = opts.autoplay !== false && !reduced() && !/[?&]static\b/.test(location.search);
+    if ("IntersectionObserver" in window) {
+      io = new IntersectionObserver((es) => {
+        visible = es[0].isIntersecting;
+        if (visible && auto && !started) play();
+        if (!visible && playing) { stop(); started = false; }
+      }, { threshold: 0.5 });
+      io.observe(host.parentElement || host);
+    } else if (auto) play();
+    // ?step=N opens a given step (for screenshots and deep links)
+    const m = /[?&]step=(\d+)/.exec(location.search);
+    if (m) { stop(); go(Math.min(n - 1, +m[1])); started = true; }
+    // dispose() before building a new player in the same host (e.g. a regime toggle)
+    const dispose = () => { stop(); if (io) io.disconnect(); };
+    return { go, play, stop, dispose, get step() { return cur; } };
+  }
+
+  function reportHeight() {
+    if (window.self === window.top) return;
+    document.documentElement.style.overflow = "hidden";
+    let last = 0;
+    const report = () => {
+      const h = Math.ceil(document.documentElement.getBoundingClientRect().height);
+      if (h && h !== last) { last = h; window.parent.postMessage({ type: "vllm-embed-resize", height: h }, "*"); }
+    };
+    if (window.ResizeObserver) new ResizeObserver(report).observe(document.body);
+    window.addEventListener("load", report);
+    window.addEventListener("resize", report);
+    setTimeout(report, 300); setTimeout(report, 1500);
+    report();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", reportHeight);
+  else reportHeight();
+
+  window.FK = { svg, text, dots, defs, tween, measure, player, reduced };
+})();
+</script>
+</head>
+<body>
+<div class="fig" id="fig">
+  <div class="fig-head">
+    <p class="fig-kicker">W2 rows read per expert</p>
+    <div class="fig-seg" role="group" aria-label="Layer" id="lay" style="margin-top:12px"></div>
+  </div>
+  <div class="fig-frame"><span class="fig-corners"></span>
+    <svg class="fig-stage" id="stage" role="img" aria-label="Two panels. Left: W2 rows a routed expert reads versus routes on it, measured routes need far fewer rows than random routes. Right: W2 rows read versus batch size, the shared expert reads far more than a routed expert at every batch."></svg>
+    <p class="fig-note">(a) pools all batch sizes and omits route counts seen fewer than 30 times. (b) counts shared-expert rows per GPU (1,024 of its 8,192 channels).</p>
+  </div>
+  <div class="fig-legend">
+    <span><i class="s-gold"></i>routed expert</span>
+    <span><i style="background:color-mix(in srgb, var(--ink) 55%, var(--bg));border-color:transparent"></i>random routes from any expert</span>
+    <span><i class="s-blue"></i>shared expert</span>
+    <span><i style="background:color-mix(in srgb,var(--series-gold) 18%,var(--bg))"></i>rows saved because tokens share channels</span>
+  </div>
+</div>
+<div class="fig-tip" id="tip"></div>
+<script>
+(function () {
+  const S = document.getElementById("stage");
+  const D = {"layers": [1, 8, 16, 24, 32, 40, 48, 56, 63], "batches": [1, 4, 16, 64, 128], "widths": [1, 2, 4, 8, 16, 32, 64, 128], "nbins": [1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128], "cells": {"1_1": {"nz": 0.0272, "skip": [0.973, 0.9468, 0.8968, 0.8058, 0.6541, 0.4386, 0.21, 0.0569]}, "1_8": {"nz": 0.067, "skip": [0.9326, 0.8704, 0.7593, 0.5814, 0.3497, 0.1415, 0.0343, 0.0063]}, "1_16": {"nz": 0.1301, "skip": [0.8604, 0.7431, 0.5604, 0.3315, 0.1295, 0.0305, 0.006, 0.0029]}, "1_24": {"nz": 0.1476, "skip": [0.8573, 0.7401, 0.5603, 0.3428, 0.153, 0.048, 0.0132, 0.0022]}, "1_32": {"nz": 0.1457, "skip": [0.8543, 0.7322, 0.5432, 0.3073, 0.1106, 0.0181, 0.0012, 0.0]}, "1_40": {"nz": 0.1405, "skip": [0.8589, 0.7401, 0.553, 0.3188, 0.1191, 0.0225, 0.0013, 0.0]}, "1_48": {"nz": 0.1108, "skip": [0.8861, 0.7871, 0.6249, 0.4005, 0.1779, 0.0426, 0.0038, 0.0]}, "1_56": {"nz": 0.1072, "skip": [0.8927, 0.798, 0.6387, 0.4143, 0.1791, 0.0383, 0.0021, 0.0]}, "1_63": {"nz": 0.1349, "skip": [0.863, 0.7535, 0.5902, 0.3907, 0.2033, 0.072, 0.0139, 0.0022]}, "4_1": {"nz": 0.0258, "skip": [0.9719, 0.9446, 0.8931, 0.7999, 0.647, 0.4317, 0.2066, 0.0593]}, "4_8": {"nz": 0.0703, "skip": [0.9207, 0.8489, 0.7247, 0.5365, 0.3098, 0.1224, 0.0293, 0.005]}, "4_16": {"nz": 0.129, "skip": [0.8587, 0.7423, 0.5632, 0.3436, 0.1503, 0.0432, 0.0085, 0.0013]}, "4_24": {"nz": 0.1554, "skip": [0.8117, 0.6709, 0.4755, 0.2647, 0.1043, 0.0295, 0.0058, 0.0007]}, "4_32": {"nz": 0.1653, "skip": [0.8057, 0.6595, 0.4577, 0.2402, 0.0821, 0.016, 0.002, 0.0]}, "4_40": {"nz": 0.15, "skip": [0.8102, 0.6667, 0.4652, 0.2473, 0.0846, 0.0157, 0.001, 0.0]}, "4_48": {"nz": 0.1126, "skip": [0.8629, 0.7522, 0.5826, 0.3666, 0.1644, 0.0428, 0.0052, 0.0002]}, "4_56": {"nz": 0.1125, "skip": [0.867, 0.7553, 0.5801, 0.3543, 0.1478, 0.0331, 0.0043, 0.0004]}, "4_63": {"nz": 0.1339, "skip": [0.8478, 0.728, 0.555, 0.355, 0.1821, 0.0685, 0.0171, 0.0026]}, "16_1": {"nz": 0.0265, "skip": [0.9663, 0.9341, 0.8741, 0.7692, 0.6044, 0.3899, 0.1792, 0.0489]}, "16_8": {"nz": 0.0679, "skip": [0.9047, 0.8214, 0.6838, 0.4875, 0.2695, 0.1005, 0.0246, 0.0049]}, "16_16": {"nz": 0.1277, "skip": [0.8271, 0.6947, 0.507, 0.2968, 0.1262, 0.0354, 0.0064, 0.0012]}, "16_24": {"nz": 0.145, "skip": [0.7853, 0.6391, 0.4492, 0.2528, 0.1055, 0.0308, 0.0064, 0.001]}, "16_32": {"nz": 0.1559, "skip": [0.7646, 0.6033, 0.3987, 0.1987, 0.0653, 0.0126, 0.0018, 0.0001]}, "16_40": {"nz": 0.1422, "skip": [0.7827, 0.63, 0.4292, 0.2244, 0.0762, 0.0133, 0.001, 0.0]}, "16_48": {"nz": 0.1085, "skip": [0.8364, 0.712, 0.5357, 0.3308, 0.1519, 0.0455, 0.0076, 0.0007]}, "16_56": {"nz": 0.1088, "skip": [0.8375, 0.7106, 0.527, 0.3137, 0.1333, 0.0352, 0.0051, 0.0005]}, "16_63": {"nz": 0.1342, "skip": [0.8098, 0.6705, 0.4836, 0.2863, 0.1317, 0.0441, 0.0102, 0.0012]}, "64_1": {"nz": 0.0264, "skip": [0.9558, 0.9145, 0.8395, 0.7137, 0.5309, 0.3152, 0.1294, 0.0307]}, "64_8": {"nz": 0.0683, "skip": [0.8707, 0.7657, 0.6061, 0.4056, 0.2133, 0.0833, 0.0236, 0.0062]}, "64_16": {"nz": 0.1299, "skip": [0.7701, 0.6159, 0.4236, 0.2364, 0.1011, 0.0315, 0.0071, 0.0018]}, "64_24": {"nz": 0.1519, "skip": [0.7125, 0.5477, 0.3605, 0.1926, 0.0778, 0.0229, 0.0052, 0.001]}, "64_32": {"nz": 0.1608, "skip": [0.6517, 0.4644, 0.2726, 0.1234, 0.0392, 0.0078, 0.001, 0.0001]}, "64_40": {"nz": 0.1523, "skip": [0.6935, 0.5224, 0.333, 0.1651, 0.0549, 0.0097, 0.0007, 0.0001]}, "64_48": {"nz": 0.1174, "skip": [0.7562, 0.6078, 0.4291, 0.2505, 0.1099, 0.0316, 0.0054, 0.0006]}, "64_56": {"nz": 0.1125, "skip": [0.7441, 0.5854, 0.3979, 0.2203, 0.0902, 0.0241, 0.0037, 0.0004]}, "64_63": {"nz": 0.1264, "skip": [0.7235, 0.5534, 0.3605, 0.1919, 0.0808, 0.0272, 0.0071, 0.0013]}, "128_1": {"nz": 0.0264, "skip": [0.9473, 0.8988, 0.8121, 0.6716, 0.4771, 0.2661, 0.1023, 0.0238]}, "128_8": {"nz": 0.0672, "skip": [0.8528, 0.738, 0.5716, 0.3742, 0.1967, 0.0806, 0.0252, 0.0074]}, "128_16": {"nz": 0.1297, "skip": [0.7376, 0.5745, 0.3844, 0.2107, 0.089, 0.028, 0.007, 0.0016]}, "128_24": {"nz": 0.1512, "skip": [0.6877, 0.5209, 0.3382, 0.178, 0.0711, 0.021, 0.0047, 0.0007]}, "128_32": {"nz": 0.1608, "skip": [0.5907, 0.4006, 0.2256, 0.0999, 0.0312, 0.0062, 0.0008, 0.0001]}, "128_40": {"nz": 0.1521, "skip": [0.6455, 0.4692, 0.2885, 0.139, 0.0451, 0.0076, 0.0004, 0.0]}, "128_48": {"nz": 0.1172, "skip": [0.7075, 0.55, 0.3747, 0.211, 0.0891, 0.0243, 0.0033, 0.0002]}, "128_56": {"nz": 0.112, "skip": [0.6943, 0.5292, 0.3504, 0.1919, 0.0788, 0.0209, 0.0032, 0.0002]}, "128_63": {"nz": 0.128, "skip": [0.6711, 0.4914, 0.3046, 0.1527, 0.0594, 0.0177, 0.0036, 0.0005]}}, "agree": {"1": [[1.0, 0.025, 5165], [2.0, 0.038, 2221], [3.0, 0.0482, 1314], [4.405, 0.0578, 1441], [6.406, 0.0685, 763], [9.214, 0.0737, 632], [13.223, 0.0758, 269], [18.666, 0.0928, 308], [27.363, 0.1057, 146], [38.039, 0.1233, 127], [54.9, 0.116, 60], [78.476, 0.0947, 21], [121.0, 0.0526, 7]], "8": [[1.0, 0.0651, 4491], [2.0, 0.1064, 1855], [3.0, 0.1385, 1110], [4.409, 0.1677, 1124], [6.466, 0.1928, 668], [9.248, 0.2153, 693], [13.352, 0.2344, 295], [19.113, 0.2487, 282], [27.238, 0.2784, 147], [37.861, 0.2527, 129], [55.185, 0.2636, 65], [79.571, 0.2628, 49], [114.0, 0.1637, 13], [128.0, 0.2178, 1]], "16": [[1.0, 0.1157, 4069], [2.0, 0.1838, 1688], [3.0, 0.2357, 984], [4.454, 0.2886, 1035], [6.467, 0.3267, 610], [9.289, 0.3805, 651], [13.264, 0.4086, 348], [18.667, 0.4358, 333], [27.257, 0.4438, 171], [38.244, 0.4932, 160], [55.22, 0.4542, 50], [77.756, 0.4467, 45], [117.615, 0.2654, 13], [128.0, 0.3101, 1]], "24": [[1.0, 0.135, 3880], [2.0, 0.2255, 1564], [3.0, 0.2784, 920], [4.369, 0.3525, 935], [6.437, 0.4147, 519], [9.255, 0.4939, 509], [13.289, 0.5269, 315], [18.913, 0.5543, 231], [27.165, 0.5809, 121], [37.938, 0.6929, 144], [54.456, 0.7064, 92], [80.483, 0.7681, 58], [108.462, 0.7805, 52]], "32": [[1.0, 0.161, 3900], [2.0, 0.27, 1497], [3.0, 0.3396, 890], [4.432, 0.4248, 1077], [6.441, 0.5059, 653], [9.25, 0.563, 737], [13.341, 0.6153, 372], [18.8, 0.6586, 320], [27.268, 0.6733, 127], [37.706, 0.6689, 126], [56.922, 0.7927, 64], [76.6, 0.6691, 25], [116.237, 0.8493, 38]], "40": [[1.0, 0.1374, 4270], [2.0, 0.2324, 1738], [3.0, 0.3105, 967], [4.385, 0.3914, 1042], [6.428, 0.4831, 575], [9.217, 0.5683, 593], [13.315, 0.6168, 292], [18.884, 0.6717, 251], [27.412, 0.6912, 131], [38.844, 0.7805, 160], [55.0, 0.7486, 69], [78.576, 0.8087, 66], [113.958, 0.7125, 24]], "48": [[1.0, 0.0992, 4730], [2.0, 0.1758, 1839], [3.0, 0.2422, 993], [4.414, 0.3044, 1088], [6.416, 0.3882, 604], [9.248, 0.473, 610], [13.381, 0.5533, 349], [19.161, 0.6339, 354], [27.146, 0.6861, 157], [38.703, 0.7274, 165], [54.98, 0.712, 49], [73.485, 0.6797, 33], [114.5, 0.7127, 14]], "56": [[1.0, 0.1012, 4683], [2.0, 0.1815, 2012], [3.0, 0.243, 1096], [4.415, 0.322, 1242], [6.441, 0.3961, 649], [9.315, 0.4869, 747], [13.34, 0.5654, 374], [18.714, 0.6222, 374], [27.197, 0.6917, 183], [37.966, 0.7027, 119], [53.8, 0.6733, 40], [77.263, 0.659, 19], [115.429, 0.6608, 7]], "63": [[1.0, 0.152, 4344], [2.0, 0.2256, 1900], [3.0, 0.2791, 1171], [4.43, 0.3309, 1350], [6.436, 0.3817, 806], [9.268, 0.4383, 869], [13.274, 0.4707, 441], [18.543, 0.474, 350], [26.903, 0.4618, 155], [37.344, 0.4274, 90], [55.839, 0.4009, 31], [77.55, 0.404, 20], [123.0, 0.3387, 4]]}, "rand": {"1": [0.0229, 0.0554, 0.071, 0.0992, 0.1402, 0.1764, 0.2567, 0.3214, 0.4238, 0.5275, 0.6371, 0.7116, 0.7795, 0.8592], "8": [0.0713, 0.121, 0.1974, 0.248, 0.3451, 0.412, 0.5208, 0.6395, 0.7687, 0.8344, 0.932, 0.933, 0.9783, 0.9731], "16": [0.1417, 0.2471, 0.3263, 0.4452, 0.5651, 0.6643, 0.7775, 0.8736, 0.9333, 0.9622, 0.9849, 0.9897, 0.9911, 0.9862], "24": [0.1393, 0.2771, 0.3919, 0.4901, 0.6005, 0.6966, 0.8429, 0.9084, 0.9629, 0.9798, 0.9927, 0.9985, 0.999, 0.9998], "32": [0.1481, 0.2725, 0.3895, 0.5004, 0.6241, 0.7529, 0.8674, 0.9296, 0.9714, 0.9907, 0.9963, 0.9991, 1.0, 1.0], "40": [0.1476, 0.2962, 0.377, 0.48, 0.6198, 0.7272, 0.838, 0.906, 0.9652, 0.9868, 0.9966, 0.9991, 0.9995, 0.9997], "48": [0.1014, 0.2173, 0.319, 0.3954, 0.5291, 0.6325, 0.7497, 0.837, 0.9412, 0.9695, 0.992, 0.9979, 0.9994, 0.9999], "56": [0.1099, 0.2187, 0.3086, 0.3779, 0.5043, 0.6043, 0.7514, 0.8311, 0.9241, 0.9666, 0.9921, 0.9977, 0.9996, 1.0], "63": [0.1238, 0.2505, 0.3406, 0.3881, 0.5414, 0.656, 0.7904, 0.8867, 0.9505, 0.9787, 0.9953, 0.9972, 0.9994, 0.9999]}, "domains": {"sets": ["gsm8k", "gsm8k-late", "mixed", "mixed-late"], "labels": {"gsm8k": "GSM8K, steps 0\u201331", "gsm8k-late": "GSM8K, steps 96\u2013127", "mixed": "mixed, steps 0\u201331", "mixed-late": "mixed, steps 96\u2013127"}, "w2": {"1_1": {"gsm8k": 0.0272, "gsm8k-late": 0.0266, "mixed": 0.025, "mixed-late": 0.0229}, "1_8": {"gsm8k": 0.067, "gsm8k-late": 0.0683, "mixed": 0.0667, "mixed-late": 0.0729}, "1_16": {"gsm8k": 0.1301, "gsm8k-late": 0.1534, "mixed": 0.1399, "mixed-late": 0.1679}, "1_24": {"gsm8k": 0.1476, "gsm8k-late": 0.1859, "mixed": 0.1644, "mixed-late": 0.2066}, "1_32": {"gsm8k": 0.1457, "gsm8k-late": 0.1769, "mixed": 0.1639, "mixed-late": 0.1842}, "1_40": {"gsm8k": 0.1405, "gsm8k-late": 0.1541, "mixed": 0.133, "mixed-late": 0.1773}, "1_48": {"gsm8k": 0.1108, "gsm8k-late": 0.1161, "mixed": 0.0876, "mixed-late": 0.1166}, "1_56": {"gsm8k": 0.1072, "gsm8k-late": 0.1127, "mixed": 0.0982, "mixed-late": 0.1177}, "1_63": {"gsm8k": 0.1349, "gsm8k-late": 0.1282, "mixed": 0.1057, "mixed-late": 0.0961}, "4_1": {"gsm8k": 0.0279, "gsm8k-late": 0.0289, "mixed": 0.0281, "mixed-late": 0.0288}, "4_8": {"gsm8k": 0.08, "gsm8k-late": 0.081, "mixed": 0.0771, "mixed-late": 0.0736}, "4_16": {"gsm8k": 0.1432, "gsm8k-late": 0.1571, "mixed": 0.1635, "mixed-late": 0.1623}, "4_24": {"gsm8k": 0.1919, "gsm8k-late": 0.2126, "mixed": 0.1925, "mixed-late": 0.1788}, "4_32": {"gsm8k": 0.1945, "gsm8k-late": 0.2151, "mixed": 0.1839, "mixed-late": 0.176}, "4_40": {"gsm8k": 0.1888, "gsm8k-late": 0.178, "mixed": 0.1814, "mixed-late": 0.135}, "4_48": {"gsm8k": 0.1375, "gsm8k-late": 0.1252, "mixed": 0.1278, "mixed-late": 0.1025}, "4_56": {"gsm8k": 0.1307, "gsm8k-late": 0.1269, "mixed": 0.1291, "mixed-late": 0.1072}, "4_63": {"gsm8k": 0.1489, "gsm8k-late": 0.1581, "mixed": 0.1204, "mixed-late": 0.1352}, "16_1": {"gsm8k": 0.0337, "gsm8k-late": 0.0341, "mixed": 0.0337, "mixed-late": 0.033}, "16_8": {"gsm8k": 0.0944, "gsm8k-late": 0.0941, "mixed": 0.0946, "mixed-late": 0.0927}, "16_16": {"gsm8k": 0.1713, "gsm8k-late": 0.1889, "mixed": 0.1758, "mixed-late": 0.1723}, "16_24": {"gsm8k": 0.2158, "gsm8k-late": 0.2369, "mixed": 0.2125, "mixed-late": 0.2024}, "16_32": {"gsm8k": 0.2355, "gsm8k-late": 0.2716, "mixed": 0.2182, "mixed-late": 0.2097}, "16_40": {"gsm8k": 0.2188, "gsm8k-late": 0.2204, "mixed": 0.1886, "mixed-late": 0.1742}, "16_48": {"gsm8k": 0.1667, "gsm8k-late": 0.1628, "mixed": 0.143, "mixed-late": 0.1355}, "16_56": {"gsm8k": 0.1649, "gsm8k-late": 0.1554, "mixed": 0.1443, "mixed-late": 0.1357}, "16_63": {"gsm8k": 0.1901, "gsm8k-late": 0.2034, "mixed": 0.1742, "mixed-late": 0.1832}, "64_1": {"gsm8k": 0.043, "gsm8k-late": 0.0466, "mixed": 0.0459, "mixed-late": 0.047}, "64_8": {"gsm8k": 0.1232, "gsm8k-late": 0.1381, "mixed": 0.1289, "mixed-late": 0.1344}, "64_16": {"gsm8k": 0.2214, "gsm8k-late": 0.2569, "mixed": 0.2156, "mixed-late": 0.233}, "64_24": {"gsm8k": 0.2779, "gsm8k-late": 0.3204, "mixed": 0.2771, "mixed-late": 0.2916}, "64_32": {"gsm8k": 0.3398, "gsm8k-late": 0.3819, "mixed": 0.3146, "mixed-late": 0.3246}, "64_40": {"gsm8k": 0.3003, "gsm8k-late": 0.3245, "mixed": 0.2693, "mixed-late": 0.2738}, "64_48": {"gsm8k": 0.2443, "gsm8k-late": 0.251, "mixed": 0.2125, "mixed-late": 0.2084}, "64_56": {"gsm8k": 0.253, "gsm8k-late": 0.2519, "mixed": 0.2146, "mixed-late": 0.2102}, "64_63": {"gsm8k": 0.2693, "gsm8k-late": 0.2927, "mixed": 0.252, "mixed-late": 0.2724}, "128_1": {"gsm8k": 0.05, "gsm8k-late": 0.0584, "mixed": 0.056, "mixed-late": 0.063}, "128_8": {"gsm8k": 0.1414, "gsm8k-late": 0.1682, "mixed": 0.1602, "mixed-late": 0.1786}, "128_16": {"gsm8k": 0.249, "gsm8k-late": 0.2971, "mixed": 0.2612, "mixed-late": 0.2959}, "128_24": {"gsm8k": 0.306, "gsm8k-late": 0.369, "mixed": 0.3434, "mixed-late": 0.373}, "128_32": {"gsm8k": 0.3965, "gsm8k-late": 0.4454, "mixed": 0.3862, "mixed-late": 0.4164}, "128_40": {"gsm8k": 0.345, "gsm8k-late": 0.3806, "mixed": 0.3373, "mixed-late": 0.3658}, "128_48": {"gsm8k": 0.2888, "gsm8k-late": 0.3172, "mixed": 0.2754, "mixed-late": 0.2979}, "128_56": {"gsm8k": 0.3009, "gsm8k-late": 0.3267, "mixed": 0.2819, "mixed-late": 0.297}, "128_63": {"gsm8k": 0.3187, "gsm8k-late": 0.3577, "mixed": 0.3216, "mixed-late": 0.3503}}, "experts": {"1_1": {"gsm8k": 8.0, "gsm8k-late": 8.0, "mixed": 8.0, "mixed-late": 8.0}, "1_8": {"gsm8k": 8.0, "gsm8k-late": 8.0, "mixed": 8.0, "mixed-late": 8.0}, "1_16": {"gsm8k": 8.0, "gsm8k-late": 8.0, "mixed": 8.0, "mixed-late": 8.0}, "1_24": {"gsm8k": 8.0, "gsm8k-late": 8.0, "mixed": 8.0, "mixed-late": 8.0}, "1_32": {"gsm8k": 8.0, "gsm8k-late": 8.0, "mixed": 8.0, "mixed-late": 8.0}, "1_40": {"gsm8k": 8.0, "gsm8k-late": 8.0, "mixed": 8.0, "mixed-late": 8.0}, "1_48": {"gsm8k": 8.0, "gsm8k-late": 8.0, "mixed": 8.0, "mixed-late": 8.0}, "1_56": {"gsm8k": 8.0, "gsm8k-late": 8.0, "mixed": 8.0, "mixed-late": 8.0}, "1_63": {"gsm8k": 8.0, "gsm8k-late": 8.0, "mixed": 8.0, "mixed-late": 8.0}, "4_1": {"gsm8k": 26.9688, "gsm8k-late": 27.5625, "mixed": 26.7812, "mixed-late": 28.1562}, "4_8": {"gsm8k": 24.9062, "gsm8k-late": 26.9062, "mixed": 26.8438, "mixed-late": 29.4375}, "4_16": {"gsm8k": 25.2812, "gsm8k-late": 27.8438, "mixed": 23.5625, "mixed-late": 27.875}, "4_24": {"gsm8k": 21.375, "gsm8k-late": 24.5625, "mixed": 24.5, "mixed-late": 28.25}, "4_32": {"gsm8k": 24.0312, "gsm8k-late": 26.0625, "mixed": 27.8125, "mixed-late": 30.0}, "4_40": {"gsm8k": 22.6875, "gsm8k-late": 26.3125, "mixed": 26.125, "mixed-late": 30.1875}, "4_48": {"gsm8k": 24.4375, "gsm8k-late": 27.7812, "mixed": 27.4375, "mixed-late": 29.625}, "4_56": {"gsm8k": 25.9375, "gsm8k-late": 27.4062, "mixed": 27.0938, "mixed-late": 29.2188}, "4_63": {"gsm8k": 26.9375, "gsm8k-late": 28.75, "mixed": 27.3125, "mixed-late": 28.375}, "16_1": {"gsm8k": 70.9688, "gsm8k-late": 80.5938, "mixed": 76.25, "mixed-late": 86.125}, "16_8": {"gsm8k": 64.3125, "gsm8k-late": 74.8125, "mixed": 77.8438, "mixed-late": 88.0}, "16_16": {"gsm8k": 61.5312, "gsm8k-late": 69.875, "mixed": 71.1875, "mixed-late": 84.5625}, "16_24": {"gsm8k": 51.7812, "gsm8k-late": 61.3125, "mixed": 71.625, "mixed-late": 84.0}, "16_32": {"gsm8k": 58.6875, "gsm8k-late": 63.3438, "mixed": 79.8125, "mixed-late": 89.9375}, "16_40": {"gsm8k": 57.875, "gsm8k-late": 67.1562, "mixed": 80.9375, "mixed-late": 90.0625}, "16_48": {"gsm8k": 64.25, "gsm8k-late": 73.0625, "mixed": 79.4375, "mixed-late": 90.2812}, "16_56": {"gsm8k": 68.7812, "gsm8k-late": 78.0312, "mixed": 79.0, "mixed-late": 90.1875}, "16_63": {"gsm8k": 71.1562, "gsm8k-late": 77.0938, "mixed": 74.375, "mixed-late": 83.7812}, "64_1": {"gsm8k": 128.5312, "gsm8k-late": 165.3438, "mixed": 156.5, "mixed-late": 184.0}, "64_8": {"gsm8k": 112.2812, "gsm8k-late": 142.6562, "mixed": 155.1875, "mixed-late": 186.9062}, "64_16": {"gsm8k": 102.4688, "gsm8k-late": 128.7188, "mixed": 145.4062, "mixed-late": 176.2188}, "64_24": {"gsm8k": 93.5625, "gsm8k-late": 119.9375, "mixed": 148.5, "mixed-late": 176.3125}, "64_32": {"gsm8k": 98.7188, "gsm8k-late": 123.1562, "mixed": 153.5938, "mixed-late": 182.3438}, "64_40": {"gsm8k": 103.5, "gsm8k-late": 122.5938, "mixed": 156.2812, "mixed-late": 183.7812}, "64_48": {"gsm8k": 112.2812, "gsm8k-late": 139.5625, "mixed": 164.0, "mixed-late": 191.8438}, "64_56": {"gsm8k": 116.0625, "gsm8k-late": 148.6875, "mixed": 160.0312, "mixed-late": 185.5312}, "64_63": {"gsm8k": 114.6562, "gsm8k-late": 140.5938, "mixed": 147.2188, "mixed-late": 166.1562}, "128_1": {"gsm8k": 155.3438, "gsm8k-late": 202.9688, "mixed": 191.0625, "mixed-late": 220.0}, "128_8": {"gsm8k": 131.8125, "gsm8k-late": 171.0938, "mixed": 191.0312, "mixed-late": 223.4375}, "128_16": {"gsm8k": 120.1562, "gsm8k-late": 157.5312, "mixed": 177.5, "mixed-late": 211.0312}, "128_24": {"gsm8k": 117.1562, "gsm8k-late": 148.6562, "mixed": 181.2188, "mixed-late": 214.8438}, "128_32": {"gsm8k": 117.625, "gsm8k-late": 148.625, "mixed": 187.1875, "mixed-late": 219.7812}, "128_40": {"gsm8k": 126.0, "gsm8k-late": 155.0, "mixed": 189.4375, "mixed-late": 221.1562}, "128_48": {"gsm8k": 134.3125, "gsm8k-late": 170.125, "mixed": 199.0938, "mixed-late": 227.0312}, "128_56": {"gsm8k": 142.0, "gsm8k-late": 180.125, "mixed": 191.8125, "mixed-late": 219.3438}, "128_63": {"gsm8k": 139.5938, "gsm8k-late": 165.6562, "mixed": 175.5938, "mixed-late": 199.1562}}}};
+  const SB = {"1_1": {"zeros": 0.9349, "skip": 0.9349}, "1_8": {"zeros": 0.9349, "skip": 0.9349}, "1_16": {"zeros": 0.7867, "skip": 0.7867}, "1_24": {"zeros": 0.6101, "skip": 0.6101}, "1_32": {"zeros": 0.6382, "skip": 0.6382}, "1_40": {"zeros": 0.7902, "skip": 0.7902}, "1_48": {"zeros": 0.9268, "skip": 0.9268}, "1_56": {"zeros": 0.8975, "skip": 0.8975}, "1_63": {"zeros": 0.9413, "skip": 0.9413}, "4_1": {"zeros": 0.9377, "skip": 0.851}, "16_1": {"zeros": 0.9378, "skip": 0.725}, "64_1": {"zeros": 0.9378, "skip": 0.5993}, "128_1": {"zeros": 0.9378, "skip": 0.5459}, "4_8": {"zeros": 0.9366, "skip": 0.8584}, "16_8": {"zeros": 0.9366, "skip": 0.7759}, "64_8": {"zeros": 0.9367, "skip": 0.7204}, "128_8": {"zeros": 0.9367, "skip": 0.7013}, "4_16": {"zeros": 0.7874, "skip": 0.5652}, "16_16": {"zeros": 0.7875, "skip": 0.3864}, "64_16": {"zeros": 0.7875, "skip": 0.2875}, "128_16": {"zeros": 0.7876, "skip": 0.2569}, "4_24": {"zeros": 0.6045, "skip": 0.2881}, "16_24": {"zeros": 0.6053, "skip": 0.1118}, "64_24": {"zeros": 0.6049, "skip": 0.0533}, "128_24": {"zeros": 0.6049, "skip": 0.0416}, "4_32": {"zeros": 0.629, "skip": 0.3238}, "16_32": {"zeros": 0.6294, "skip": 0.1454}, "64_32": {"zeros": 0.6286, "skip": 0.0824}, "128_32": {"zeros": 0.6287, "skip": 0.0701}, "4_40": {"zeros": 0.7934, "skip": 0.5419}, "16_40": {"zeros": 0.7938, "skip": 0.2921}, "64_40": {"zeros": 0.7939, "skip": 0.1377}, "128_40": {"zeros": 0.794, "skip": 0.096}, "4_48": {"zeros": 0.9238, "skip": 0.8021}, "16_48": {"zeros": 0.9237, "skip": 0.6069}, "64_48": {"zeros": 0.9237, "skip": 0.3992}, "128_48": {"zeros": 0.9237, "skip": 0.3163}, "4_56": {"zeros": 0.8968, "skip": 0.778}, "16_56": {"zeros": 0.8969, "skip": 0.6065}, "64_56": {"zeros": 0.8967, "skip": 0.4103}, "128_56": {"zeros": 0.8967, "skip": 0.3254}, "4_63": {"zeros": 0.9419, "skip": 0.9017}, "16_63": {"zeros": 0.942, "skip": 0.8607}, "64_63": {"zeros": 0.9419, "skip": 0.8137}, "128_63": {"zeros": 0.9419, "skip": 0.7874}};
+  const LAYS = D.layers.filter((l) => D.agree[l]);
+  let L = LAYS.includes(32) ? 32 : LAYS[0], mode = null;
+  const seg = document.getElementById("lay");
+  LAYS.forEach((l) => { const e = document.createElement("button"); e.type = "button"; e.dataset.l = l; e.textContent = "L" + l; seg.appendChild(e); });
+  const lg = Math.log2, GOLD = "var(--series-gold)", BLUE = "var(--series-blue)", GRAY = "color-mix(in srgb, var(--ink) 55%, var(--bg))";
+  const FILL = "color-mix(in srgb,var(--series-gold) 18%,var(--bg))";
+  const interp = (pts, n) => { if (n <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (n <= pts[i][0]) { const [a, va] = pts[i - 1], [b, vb] = pts[i], f = (lg(n) - lg(a)) / (lg(b) - lg(a)); return va + f * (vb - va); } return null; };
+  const near = (pts, n) => pts.reduce((b, q) => (Math.abs(lg(q[0]) - lg(n)) < Math.abs(lg(b[0]) - lg(n)) ? q : b), pts[0]);
+  const routes = (B) => 8 * B / (256 * (1 - Math.pow(1 - 8 / 256, B)));  // routes per active expert
+  const pc = (v) => (v == null ? "–" : Math.round(100 * v) + "%");
+
+  // one panel: series = [[pts, color, width, dash, label]], gap = [upper, lower] shaded, tip(n) -> html
+  function panel(x0, y0, w, h, head, xlab, series, gap, ticks, tip) {
+    const st = mode, PL = 36, PR = st ? 58 : 76, PT = 34, PB = 40;
+    const X = (n) => x0 + PL + lg(n) / lg(128) * (w - PL - PR), Y = (v) => y0 + h - PB - v * (h - PT - PB);
+    FK.text(S, x0, y0 + 13, head, "t-lab-b", { style: "font-size:12.5px" });
+    for (const v of [0, 0.25, 0.5, 0.75, 1]) {
+      FK.svg("line", { x1: x0 + PL, x2: x0 + w - PR, y1: Y(v), y2: Y(v), class: "m-rule", style: v ? "opacity:.6" : "" }, S);
+      FK.text(S, x0 + PL - 6, Y(v) + 4, Math.round(v * 100) + "%", "t-faint", { "text-anchor": "end", style: "font-size:10.5px" });
+    }
+    ticks.forEach((n) => FK.text(S, X(n), y0 + h - PB + 15, String(n), "t-faint", { "text-anchor": "middle", style: "font-size:10.5px" }));
+    FK.text(S, x0 + (PL + w - PR) / 2, y0 + h - 8, xlab, "t-mut", { "text-anchor": "middle", style: "font-size:11px" });
+    if (gap) {
+      const [up, lo] = gap, top = lo.filter(([n]) => n <= up[up.length - 1][0] && n >= up[0][0]);
+      const poly = top.map(([n, v]) => `${X(n)},${Y(v)}`).concat(top.slice().reverse().map(([n]) => `${X(n)},${Y(interp(up, n))}`));
+      FK.svg("polygon", { points: poly.join(" "), style: `fill:${FILL};stroke:none` }, S);
+    }
+    series.forEach(([pts, col, sw, dash]) => FK.svg("polyline", { points: pts.map(([n, v]) => `${X(n)},${Y(v)}`).join(" "), style: `fill:none;stroke:${col};stroke-width:${sw};stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:${dash || ""}` }, S));
+    // direct labels in the right margin, nudged apart
+    const ends = series.map(([pts, col, , , name]) => [pts[pts.length - 1], col, name]).sort((a, b) => Y(a[0][1]) - Y(b[0][1]));
+    let last = -1e9; const lx = x0 + w - PR + 8;
+    ends.forEach(([[n, v], col, name]) => {
+      const y = Math.max(Y(v) + 4, last + 13); last = y;
+      FK.svg("circle", { cx: X(n), cy: Y(v), r: 3.5, style: `fill:${col};stroke:var(--bg);stroke-width:2` }, S);
+      if (X(n) < lx - 12) FK.svg("path", { d: `M${X(n) + 5},${Y(v)}L${lx - 4},${y - 4}`, style: `fill:none;stroke:${col};stroke-width:1;opacity:.6` }, S);
+      FK.text(S, lx, y, name, "t-lab-b", { style: `font-size:${st ? 10 : 11}px` });
+    });
+    // hover: crosshair at the nearest x of the first series
+    const gx = FK.svg("line", { x1: 0, x2: 0, y1: y0 + PT, y2: y0 + h - PB, style: "stroke:var(--ink);stroke-width:1;opacity:0" }, S);
+    const dots = series.map(([, col]) => FK.svg("circle", { r: 4, cx: 0, cy: 0, style: `fill:${col};stroke:var(--bg);stroke-width:2;opacity:0` }, S));
+    const hit = FK.svg("rect", { x: x0 + PL, y: y0 + PT, width: w - PL - PR, height: h - PT - PB, style: "fill:transparent" }, S);
+    hit.addEventListener("mousemove", (e) => {
+      const p = hit.getBoundingClientRect(), n = near(series[0][0], Math.pow(2, (e.clientX - p.left) / p.width * lg(128)))[0];
+      gx.setAttribute("x1", X(n)); gx.setAttribute("x2", X(n)); gx.style.opacity = 0.35;
+      series.forEach(([pts], i) => { const v = interp(pts, n); dots[i].style.opacity = v == null ? 0 : 1; if (v != null) { dots[i].setAttribute("cx", X(n)); dots[i].setAttribute("cy", Y(v)); } });
+      show(e, tip(n));
+    });
+    hit.addEventListener("mouseleave", () => { hide(); gx.style.opacity = 0; dots.forEach((d) => (d.style.opacity = 0)); });
+  }
+
+  function draw() {
+    while (S.lastChild) S.removeChild(S.lastChild);
+    const st = mode, W = st ? 360 : 736, PH = st ? 270 : 300, H = st ? 2 * PH + 18 : PH;
+    S.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const ag = D.agree[L].filter((r) => r[2] >= 30);  // drop route counts seen in < 30 expert-steps
+    const same = ag.map(([n, u]) => [n, u]);
+    const rnd = D.rand[L] ? D.nbins.map((n, i) => [n, D.rand[L][i]]).filter((p) => p[1] != null) : null;
+    const Bs = D.batches;
+    const rb = Bs.map((B) => [B, 1 - D.cells[`${B}_${L}`].skip[0]]);
+    const sb = SB[`1_${L}`] ? Bs.map((B) => [B, 1 - SB[`${B}_${L}`].skip]) : null;
+    const pw = st ? W : (W - 24) / 2;
+    const sa = [[same, GOLD, 2.8, "", "same expert"]]; if (rnd) sa.unshift([rnd, GRAY, 2, "5 4", st ? "random" : "random routes"]);
+    sa.reverse();
+    panel(0, 0, pw, PH, "(a) Routes on one expert share channels", "routes on one expert (log scale)", sa, rnd ? [rnd, same] : null, [1, 2, 4, 8, 16, 32, 64, 128],
+      (n) => `<b>layer ${L}, ${n.toFixed(n % 1 ? 1 : 0)} route${n > 1 ? "s" : ""} on one expert</b><br>same expert: ${pc(interp(same, n))}<br>random routes: ${pc(rnd && interp(rnd, n))}`);
+    const sbs = [[rb, GOLD, 2.8, "", st ? "routed" : "routed expert"]]; if (sb) sbs.push([sb, BLUE, 2.6, "", st ? "shared" : "shared expert"]);
+    panel(st ? 0 : pw + 24, st ? PH + 18 : 0, pw, PH, "(b) What one batch costs each expert", "batch size (log scale)", sbs, null, Bs,
+      (B) => `<b>layer ${L}, batch ${B}</b><br>routed expert (~${routes(B).toFixed(1)} routes): ${pc(interp(rb, B))}<br>shared expert (${B} tokens): ${pc(sb && interp(sb, B))}`);
+    seg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.l === L));
+  }
+  const tip = document.getElementById("tip");
+  function show(e, html) { tip.innerHTML = html; tip.classList.add("show"); const r = tip.getBoundingClientRect();
+    tip.style.left = Math.max(8, Math.min(e.clientX + 14, innerWidth - r.width - 8)) + "px"; tip.style.top = e.clientY + 16 + "px"; }
+  function hide() { tip.classList.remove("show"); }
+  seg.querySelectorAll("button").forEach((b) => (b.onclick = () => { L = +b.dataset.l; draw(); }));
+  const fit = () => { const s = document.getElementById("fig").clientWidth < 560; if (s !== mode) { mode = s; draw(); } };
+  new ResizeObserver(fit).observe(document.getElementById("fig"));
+  fit();
+})();
+</script>
+
+</body>
+</html>
