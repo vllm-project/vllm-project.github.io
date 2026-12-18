@@ -236,7 +236,7 @@ Ergo’s ReLU² activations leave most routed-expert inputs at exactly zero. Tur
 
 The experimental sparse path is off by default in the proposed [vLLM implementation](https://github.com/vllm-project/vllm/pull/73735), with Hopper kernels in [Humming](https://github.com/vllm-project/humming/pull/281). Related work is bringing activation sparsity to ROCm through [vLLM](https://github.com/vllm-project/vllm/pull/75278) and [amd-kernels](https://github.com/Inferact/amd-kernels/pull/49).
 
-As follow-up work, we are investigating whether the same approach can accelerate [Mistral 5 (NemoChonk)](https://mistral.ai/news/mistral-5/).
+Early signs seem to indicate that a similar approach could accelerate [Mistral 5](https://mistral.ai/news/mistral-5/). We are looking into this as a follow-up.
 
 ## References
 
