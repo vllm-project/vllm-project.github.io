@@ -13,11 +13,17 @@ tags:
   - performance
 ---
 
-**How can we reuse cached prefixes across turns while balancing load across the cluster?**
+*Optimizing throughput and latency for multi-turn agent inference by balancing cluster load and reusing cached prefixes across turns.*
 
-As coding agents become more widely used, multi-turn sessions are becoming a major source of traffic for inference clusters. A developer submits a task, and the agent calls tools between rounds of inference, adding retrieved code and test results to the context as it goes.
+**With a 95% prefix cache hit rate, why do requests still spend nearly 20 seconds in the queue?**
 
-Consecutive turns often share a long input prefix. Returning to the same replica gives the agent a chance to reuse the previous turn's key-value (KV) cache. If the first turns are distributed unevenly, however, the same sessions can end up competing for one replica's resources on every turn. [vLLM-Router](https://github.com/vllm-project/router) combines admission control, load balancing, and session affinity to spread work across replicas while preserving opportunities for reuse.
+We replayed AgentX Full traces on 16 NVIDIA H20-3e GPUs. With 128 concurrent sessions and colocated prefill and decode, both vLLM-Router 0.1.15 and the new vLLM-Router achieved a prefix cache hit rate of about 95%. The new scheduler cut mean engine queueing time from 19.58 seconds to 8.52 seconds, **a 56.5% reduction**.
+
+A coding session in AgentX typically spans many model calls. After the first turn, the agent uses the model's output to look up code or run tests, appends the tool results to the context, and calls the model again. Consecutive turns share much of their input, so later requests usually return to the same replica to reuse its key-value (KV) cache.
+
+**That first placement shapes the distribution of work for many turns to come.** When several sessions return to the same replica after their tools finish, every request can hit the cache and still have to queue there while other replicas have compute to spare.
+
+How can we reuse computation across turns while balancing load across the cluster? [vLLM-Router](https://github.com/vllm-project/router) schedules entire multi-turn programs as well as individual requests to improve throughput and reduce request latency.
 
 ## 1. Scheduling challenges for multi-turn agents
 
@@ -35,17 +41,17 @@ Before inference, the tokenizer splits the text into tokens on the CPU and maps 
 
 ### 2. Tool calls and competition between sessions
 
-Tool calls between inference steps make each session's demand for compute intermittent. When a model request finishes, the task may be complete or the agent may simply be waiting for a tool. In AgentX 256k, 79.3% of inter-turn gaps lasted at most 10 seconds, so agents often resumed quickly. Gaps longer than one minute accounted for just 12.3% of intervals but 89.2% of the time between turns (Figure 2).
+Tool calls between rounds of inference make each session's demand for compute intermittent. When a model request finishes, the task may be complete or the agent may simply be waiting for a tool. Of the 28,051 inter-turn gaps in AgentX 256k, 79.3% lasted at most 10 seconds. Gaps longer than a minute accounted for just 12.3% of intervals but 89.2% of the total time between turns (Figure 2).
 
 <p align="center">
   <a href="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/agentx-turn-gaps.png"><img src="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/agentx-turn-gaps.png" alt="Short intervals dominate the count, while intervals over a minute account for most elapsed time." width="100%" loading="lazy"></a>
   <br>
-  <em>Figure 2. The 393 sessions in AgentX 256k contain 28,051 inter-turn gaps, including tool execution and time spent waiting for user input. We used the trace's think_time field, capped at 600 seconds per gap.</em>
+  <em>Figure 2. The 28,444 top-level requests across 393 AgentX 256k sessions yielded 28,051 inter-turn gaps. We used <code>think_time</code> between consecutive top-level requests in the same session, including zero-length gaps. The median was 2.40 seconds. We capped each gap at 600 seconds when summing durations. Gaps can include tool execution and time spent waiting for user input.</em>
 </p>
 
 When many sessions run concurrently, **scheduling each request independently can hide the future demand of unfinished tasks.** If a replica takes on many new tasks during short tool calls, returning agents compete with them for compute and memory bandwidth. Even with a full prefix hit, repeated queueing delays the first token. Under memory pressure, the engine may evict KV blocks and have to recompute the prefix. Reserving capacity throughout long tool calls, however, can delay new tasks and leave resources idle.
 
-**vLLM-Router extends scheduling from individual requests to multi-turn programs.** Agent-Aware admission control uses execution progress, inter-turn gaps, and replica state to decide when to admit, continue, pause, or resume a program. This helps ongoing sessions make progress while leaving compute and KV capacity available for other work.
+**vLLM-Router extends scheduling from individual requests to multi-turn programs.** Agent-Aware admission control uses program progress, inter-turn gaps, and replica resource availability to decide when to admit, continue, pause, or resume a program. This keeps ongoing tasks moving while making efficient use of limited compute and KV capacity.
 
 ### 3. Prefix reuse versus replica load
 
@@ -103,7 +109,7 @@ To isolate frontend costs from variations in inference time, we used two mock Ru
 
 ### 2. Agent-Aware admission control
 
-**Agent-Aware admission control uses a [Program](https://github.com/vllm-project/router/tree/main/docs/program_scheduling) as its unit of admission.** vLLM-Router uses a Program ID to link requests across turns of the same agent so they share admission state. A main agent and its subagents can use distinct Program IDs and apply for admission independently (Figure 7).
+**Agent-Aware admission control operates at the level of a [Program](https://github.com/vllm-project/router/tree/main/docs/program_scheduling).** vLLM-Router uses a Program ID to link requests across turns of the same agent so they share admission state. Within a single user task, the main agent and its subagents can use distinct Program IDs and apply for admission independently (Figure 7).
 
 <p align="center">
   <a href="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/program-admission.png"><img src="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/program-admission.png" alt="Program admission and a timeline in which two sessions interleave inference with tool calls, then a third is admitted." width="100%" loading="lazy"></a>
@@ -174,8 +180,8 @@ To match an incoming request, the scheduler queries the index using the engine's
 
 **Disaggregated P/D.** On the first turn, vLLM-Router favors the D replica with the smallest projected context footprint. Local KV hits add no new occupancy and can also be skipped during incremental transfer. Before dispatching each turn, it evaluates whether to use P or compute the missing suffix locally on D.
 
-- **Prefill progress.** vLLM-Router estimates each request's prefill work at dispatch. The worker reports the remaining token count over gRPC. Each update replaces the previous estimate, accounting for finished work or revising the load upward when a cache hit is smaller than expected. The scheduler adds queued work and the new request's uncached tokens, then favors the P with the least total work.
-- **Prefill bypass.** When D is idle and holds a matching prefix, vLLM-Router also evaluates local prefill. A small uncached fraction or a busy P can trigger local prefill and decode on D, avoiding queueing on P and transferring KV. If D finds that the work exceeds its local limit, the request goes back to P for prefill.
+- **Prefill Progress.** vLLM-Router estimates each request's prefill work at dispatch. The P worker streams the remaining token count over gRPC. These updates let the scheduler subtract completed work and revise the estimate upward when fewer tokens hit the cache than expected. On each turn, the scheduler adds up the remaining in-flight work, queued work, and tokens to recompute for the new request on each P. It favors the P with the least total work.
+- **Local prefill on D (Prefill Bypass).** If D supports local prefill, is idle, and can reuse a cached prefix, vLLM-Router can bypass P when the uncached fraction of the input is small or the candidate P is busy. D rechecks the recomputation budget before execution. If the work fits, D computes the missing suffix and decodes locally, avoiding both the queue on P and the KV transfer. Otherwise, P handles prefill.
 
 ### 4. Session affinity
 
@@ -189,28 +195,32 @@ To match an incoming request, the scheduler queries the index using the engine's
 
 **Model and engine.** We ran DeepSeek-V4.1-Flash-1017 with DSpark speculative decoding. On NVIDIA H20-3e, we used vLLM 0.32.0 with prefix caching, up to 32 concurrent sequences and 8,192 batched tokens per data-parallel (DP) rank. On Ascend 910C, we used W4A8 quantization.
 
+**Worker dependencies.** For disaggregated serving on H20-3e, vLLM-Router used vLLM 0.32.0 workers with experimental patches. We enabled prefill progress reporting on P and short-suffix bypass on D. The colocated tests did not use this configuration. We submitted the changes for upstream review, covering [prefill progress reporting](https://github.com/vllm-project/vllm/pull/68044) in vLLM and [progress feedback](https://github.com/vllm-project/router/pull/469) and [prefill bypass](https://github.com/vllm-project/router/pull/579) in vLLM-Router.
+
 **Hardware.** Both clusters had two servers. Each NVIDIA H20-3e server had 8 GPUs with 140 GB per GPU. Each Ascend 910C server had 16 dies with 64 GB per die.
 
 **Deployment and parallelism.** We followed the [vLLM Recipes](https://recipes.vllm.ai/deepseek-ai/DeepSeek-V4.1-Flash). On H20-3e, each node used TP4 × DP2. Both nodes handled prefill and decode in colocated serving. In disaggregated serving, we dedicated one node to each stage. On Ascend 910C, we tested only colocated serving, with DP4 × TP4 per node.
 
-**Workload.** We replayed AgentX 256k traces, preserving inter-turn gaps and subagent dependencies. On both platforms, we compared vLLM-Router with vLLM-Router 0.1.15, Dynamo, and SMG. We held each system's deployment settings fixed and varied the number of concurrent sessions (C). On H20-3e, we used the [InferenceX AgentX Harness 1.0.14](https://github.com/SemiAnalysisAI/agentx-harness/tree/agentx-v1.0.14) to send streaming HTTP requests at C8, C32, C64, and C128, with a one-hour measurement window at each level. On Ascend 910C, we tested C16, C32, C64, and C96.
+**Workload.** For the H20-3e benchmarks, we used AgentX Full (`semianalysis_cc_traces_weka_062126`), which contains 393 source sessions and 98,827 model requests. The [InferenceX AgentX Harness 1.0.14](https://github.com/SemiAnalysisAI/agentx-harness/tree/agentx-v1.0.14) sent streaming HTTP requests in the original turn order, preserving subagent dependencies. When a trace and all its subtasks were idle, the harness capped the gap at 300 seconds. When the entire replay was idle, it capped the gap at 10 seconds.
 
-| System | Worker | Features enabled |
+We kept each system's deployment settings fixed and varied only the number of concurrent sessions (C). On H20-3e, we tested C8, C32, C64, and C128. Each data point comes from a single one-hour measurement run with random seed 42. On Ascend 910C, we tested C16, C32, C64, and C96. Both platforms compared vLLM-Router, vLLM-Router 0.1.15, Dynamo, and SMG.
+
+| H20-3e system | Router-to-worker protocol | Features enabled |
 | --- | --- | --- |
-| vLLM-Router | gRPC | As described in Section 2 |
+| [vLLM-Router](https://github.com/vllm-project/router/tree/feat/agent-multi-turn-blog) | gRPC | Tokenizer cache, Agent-Aware admission control, KV-aware load balancing, session affinity |
 | [vLLM-Router 0.1.15](https://github.com/vllm-project/router/tree/v0.1.15) | HTTP | Consistent hashing |
 | Dynamo v1.7.0 | gRPC | Tokenizer cache, KV-aware routing, session affinity, ThunderAgent admission |
 | SMG v1.15.0 | gRPC | Tokenizer cache, KV-aware routing, session affinity, global priority admission with one request class |
 
 **Metrics.** We counted successful requests that started and finished within the measurement window. Output throughput is the number of output tokens divided by the window length in seconds. We report the mean, P50, P95, and P99 for time to first token (TTFT), time per output token (TPOT), and end-to-end request latency (E2E).
 
-**Reading the charts.** In the dual-axis performance charts below, bars show measured values on the left axis. Lines use the right axis to show the percentage increase in throughput or reduction in latency relative to vLLM-Router 0.1.15 at the same concurrency. Higher is better. Values below the dashed blue line at 0% indicate a regression.
+**Reading the charts.** Both vertical axes use linear scales. Bars show measured values on the left axis. Lines on the right axis show the percentage increase in throughput or reduction in latency relative to vLLM-Router 0.1.15 at the same concurrency. The dashed blue line marks 0%. Positive values indicate an improvement and negative values a regression.
 
 ### 2. Colocated prefill and decode
 
-**vLLM-Router delivered the highest output throughput and the lowest mean E2E in seven of the eight colocated tests.** It led at all four concurrency levels on H20-3e and at C16, C32, and C96 on Ascend 910C. Dynamo led on both metrics at C64 on Ascend 910C.
+We tested colocated serving at four concurrency levels on H20-3e and four on Ascend 910C. **Across all eight tests, vLLM-Router achieved the highest output throughput and the lowest mean E2E of the four systems.**
 
-On H20-3e at C64, vLLM-Router delivered **1,788.05 output tokens/s**, up 5.51% over vLLM-Router 0.1.15, 12.41% over Dynamo, and 1.50% over SMG. At C128, throughput exceeded Dynamo's by 3.32% and SMG's by 3.45%. Compared with vLLM-Router 0.1.15, it completed 140 more requests in the hour, with about 16 fewer output tokens per request on average.
+On H20-3e at C64, vLLM-Router delivered **1,788.05 output tokens/s**, up 5.51% over vLLM-Router 0.1.15, 12.41% over Dynamo, and 1.50% over SMG. At C128, throughput exceeded Dynamo's by 3.32% and SMG's by 3.45%. **At C128, vLLM-Router and version 0.1.15 delivered nearly identical throughput** (1,854.10 vs. 1,851.55 tokens/s, a 0.14% difference). vLLM-Router completed 140 more requests in the hour, with about 16 fewer output tokens per request on average.
 
 <p align="center">
   <a href="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-h20-throughput.png"><img src="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-h20-throughput.png" alt="Colocated H20-3e output throughput and gains over vLLM-Router 0.1.15 at 8, 32, 64, and 128 concurrent sessions." width="100%" loading="lazy"></a>
@@ -218,10 +228,10 @@ On H20-3e at C64, vLLM-Router delivered **1,788.05 output tokens/s**, up 5.51% o
   <em>Figure 9a. Colocated output throughput on H20-3e.</em>
 </p>
 
-On Ascend 910C, all four systems reached peak throughput at C64. vLLM-Router delivered **904.52 tokens/s**, 14.07% above vLLM-Router 0.1.15 (792.93 tokens/s) and 9.02% above SMG (829.68 tokens/s), but 3.74% below Dynamo (939.67 tokens/s). Throughput fell for all four systems at C96. vLLM-Router led at **572.67 tokens/s**, ahead of vLLM-Router 0.1.15, Dynamo, and SMG by 4.75%, 3.78%, and 7.72%, respectively.
+On Ascend 910C, all four systems reached peak throughput at C64. At C64, output throughput rose from 792.93 tokens/s with vLLM-Router 0.1.15 to **994.85 tokens/s with vLLM-Router, a gain of 25.47%**. vLLM-Router outperformed Dynamo (939.67 tokens/s) by 5.87% and SMG (829.68 tokens/s) by 19.91%. At C16 and C32, vLLM-Router delivered 533.45 and 768.38 tokens/s, respectively, ahead of SMG by 2.13% and 0.58%. Throughput fell for all four systems at C96, where vLLM-Router still led at 572.67 tokens/s.
 
 <p align="center">
-  <a href="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-910c-throughput.png"><img src="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-910c-throughput.png" alt="Colocated Ascend 910C output throughput peaks at C64. Dynamo reaches 939.67 tokens/s and vLLM-Router reaches 904.52 tokens/s." width="100%" loading="lazy"></a>
+  <a href="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-910c-throughput.png"><img src="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-910c-throughput.png" alt="Colocated output throughput on Ascend 910C peaks at C64 for all four systems. vLLM-Router leads with 994.85 tokens/s, followed by Dynamo at 939.67 tokens/s." width="100%" loading="lazy"></a>
   <br>
   <em>Figure 9b. Colocated output throughput on Ascend 910C.</em>
 </p>
@@ -234,15 +244,15 @@ On H20-3e at C128, **vLLM-Router's mean E2E was 69.47 seconds**, down 1.71%, 6.0
   <em>Figure 10a. Colocated E2E on H20-3e.</em>
 </p>
 
-On Ascend 910C at C64, **vLLM-Router reduced mean E2E by 12.66% and P99 by 17.18%** relative to vLLM-Router 0.1.15. Of the 6.60 seconds saved per request, 5.90 seconds came from decoding after the first token. Mean E2E was 45.50 seconds for vLLM-Router, 43.75 for Dynamo, and 47.33 for SMG. Compared with SMG, vLLM-Router reduced mean E2E by 3.87%, but P99 rose by 6.24%, from 325.13 to 345.41 seconds. Dynamo had the lowest P99 at 315.47 seconds.
+On Ascend 910C at C64, **vLLM-Router reduced mean E2E by 26.45% and P99 by 33.39%** relative to vLLM-Router 0.1.15. Mean E2E fell from 52.09 to 38.31 seconds. Of the 13.78 seconds saved, 12.71 came from generating the tokens after the first. Mean E2E was 12.43% lower than Dynamo's and 19.05% lower than SMG's. P99 was also lower at 277.81 seconds, compared with 315.47 seconds for Dynamo and 325.13 for SMG.
 
 <p align="center">
-  <a href="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-910c-e2e.png"><img src="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-910c-e2e.png" alt="Colocated request latency on Ascend 910C. At C64, Dynamo has the lowest mean E2E and P99. vLLM-Router has the lowest mean at C16, C32, and C96." width="100%" loading="lazy"></a>
+  <a href="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-910c-e2e.png"><img src="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-910c-e2e.png" alt="Colocated request latency on Ascend 910C. At C64, vLLM-Router has a mean E2E of 38.31 seconds and a P99 of 277.81 seconds, both the lowest among the four systems." width="100%" loading="lazy"></a>
   <br>
   <em>Figure 10b. Colocated E2E on Ascend 910C.</em>
 </p>
 
-On H20-3e at C128, **mean TTFT fell from 21.23 seconds with vLLM-Router 0.1.15 to 15.65 seconds**, a 26.26% reduction. During that hour, the L1 tokenizer cache reused token IDs for about 704 million input tokens. On Ascend 910C, **vLLM-Router reduced mean TTFT at all four concurrency levels** by 12.00%–21.73% relative to vLLM-Router 0.1.15 and 1.63%–21.15% relative to Dynamo. Compared with SMG, its mean TTFT was 7.11% higher at C16 and 0.86%, 13.15%, and 11.92% lower at C32, C64, and C96, respectively.
+On H20-3e at C128, **mean TTFT fell from 21.23 seconds with vLLM-Router 0.1.15 to 15.65 seconds**, a 26.26% reduction. During that hour, vLLM-Router reused the tokenization results for about 704 million tokens through the L1 cache. On Ascend 910C, vLLM-Router reduced mean TTFT by 12.00%–33.35% relative to version 0.1.15 across the four concurrency levels. At C64, mean TTFT fell from 3.21 to 2.14 seconds, 16.23% lower than Dynamo's and 26.04% lower than SMG's. At C16, SMG had the lowest mean TTFT (914 ms), with vLLM-Router 2.67% higher at 938 ms.
 
 <p align="center">
   <a href="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-h20-ttft.png"><img src="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-h20-ttft.png" alt="Colocated H20-3e TTFT in seconds and percentage reductions relative to vLLM-Router 0.1.15 for the mean, P50, P95, and P99." width="100%" loading="lazy"></a>
@@ -256,9 +266,7 @@ On H20-3e at C128, **mean TTFT fell from 21.23 seconds with vLLM-Router 0.1.15 t
   <em>Figure 11b. Colocated TTFT on Ascend 910C.</em>
 </p>
 
-At C64 on Ascend 910C, vLLM-Router's mean TPOT was 75.21 ms, 17.92% lower than with vLLM-Router 0.1.15 and 6.33% lower than with SMG, but slightly higher than Dynamo's 74.87 ms. Compared with Dynamo, vLLM-Router returned the first token 41.62 ms sooner on average, but spent 1.79 seconds longer generating the remaining tokens, more than offsetting the TTFT gain.
-
-On H20-3e at C64, vLLM-Router had the lowest mean TPOT of the four systems. At C128 on H20-3e, more sequences decoded concurrently and mean TPOT rose to 65.31 ms, compared with 57.86 ms for vLLM-Router 0.1.15. The first token arrived 5.58 seconds sooner, offsetting 4.37 additional seconds spent generating the remaining tokens. **Mean E2E fell by 1.21 seconds overall.**
+At C64 on Ascend 910C, vLLM-Router's mean TPOT was **63.72 ms**, 30.46% lower than with version 0.1.15, 14.89% lower than with Dynamo, and 20.64% lower than with SMG. At C64 on H20-3e, vLLM-Router also had the lowest mean TPOT of the four systems. At C128 on H20-3e, more sequences decoded concurrently and mean TPOT was higher than with version 0.1.15 (65.31 vs. 57.86 ms). The first token arrived 5.58 seconds sooner, offsetting 4.37 additional seconds spent generating the remaining tokens. **Mean E2E fell by 1.21 seconds overall.**
 
 <p align="center">
   <a href="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-h20-tpot.png"><img src="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-h20-tpot.png" alt="Colocated H20-3e TPOT in milliseconds and percentage reductions relative to vLLM-Router 0.1.15 for the mean, P50, P95, and P99." width="100%" loading="lazy"></a>
@@ -267,26 +275,28 @@ On H20-3e at C64, vLLM-Router had the lowest mean TPOT of the four systems. At C
 </p>
 
 <p align="center">
-  <a href="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-910c-tpot.png"><img src="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-910c-tpot.png" alt="Colocated TPOT on Ascend 910C. Mean TPOT at C64 is 74.87 ms for Dynamo and 75.21 ms for vLLM-Router." width="100%" loading="lazy"></a>
+  <a href="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-910c-tpot.png"><img src="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-910c-tpot.png" alt="Colocated TPOT on Ascend 910C. At C64, vLLM-Router records a mean of 63.72 ms, down 30.46% from vLLM-Router 0.1.15." width="100%" loading="lazy"></a>
   <br>
   <em>Figure 12b. Colocated TPOT on Ascend 910C.</em>
 </p>
 
-At C128 on H20-3e, we split the 6,727 matched requests into first turns and follow-ups, counting turns separately for each main agent and subagent. **vLLM-Router had the lowest mean TTFT on both first turns and follow-ups.**
+Figure 11a includes all requests each system successfully completed within the measurement window. To compare TTFT for the same model calls, Figure 13 includes only requests that all four systems completed at C128. We matched requests by source trace (`source_trace_id`), agent session (`conversation_id`), and turn (`turn_index`). We excluded cancellations, errors, requests skipped for exceeding the context limit, and requests that did not finish within the window. Of 6,728 matches, one had differing output lengths across systems, leaving **6,727 matched requests**.
+
+We counted turns separately for the main agent and each subagent, giving every matched request equal weight. Across 1,232 first turns, vLLM-Router had the lowest TTFT for all four statistics, with a mean of 14.54 seconds, P50 of 9.58, P95 of 44.18, and P99 of 65.00. Across 5,495 follow-ups, vLLM-Router had the lowest mean (17.40 seconds) and P99 (85.10 seconds). Dynamo had the lowest P50 (6.19 seconds), and SMG had the lowest P95 (44.47 seconds).
 
 <p align="center">
-  <a href="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-h20-by-turn.png"><img src="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-h20-by-turn.png" alt="Mean TTFT per conversation for first turns and follow-ups. The two right groups show main agents returning within 10 seconds and after more than a minute." width="100%" loading="lazy"></a>
+  <a href="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-h20-by-turn.png"><img src="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/colocated-h20-by-turn.png" alt="Mean, P50, P95, and P99 TTFT for matched first turns and follow-ups, then for main-agent follow-ups after gaps of at most 10 seconds or over 60 seconds." width="100%" loading="lazy"></a>
   <br>
-  <em>Figure 13. Mean TTFT by conversation for colocated serving on H20-3e at C128. The right panel includes only main-agent follow-ups.</em>
+  <em>Figure 13. TTFT for colocated serving on H20-3e at C128, with equal weight for each matched request.</em>
 </p>
 
-For main agents, all four systems had lower mean TTFT after gaps of 10 seconds or less than after gaps longer than a minute.
+For main-agent follow-ups, we compared 1,502 requests after gaps of 10 seconds or less with 228 requests after gaps longer than 60 seconds. All four systems had lower mean TTFT in the short-gap group. Dynamo had the lowest mean TTFT after short gaps (15.56 seconds), compared with 17.72 seconds for vLLM-Router. After long gaps, vLLM-Router had the lowest mean (24.27 seconds). The two groups contain different requests, so this comparison cannot isolate the effect of gap duration on TTFT.
 
-**Compared with vLLM-Router 0.1.15, vLLM-Router distributed first turns more evenly and reduced queueing across turns.** Consistent hashing keeps sending a session to the replica chosen by its ID. Before binding a program, vLLM-Router checks active programs, engine queue depth, and KV capacity, then compares outstanding work and the new request's uncached tokens. At C128 on H20-3e, both builds achieved prefix hit rates near 95%. Across four replicas, the mean number of running sequences rose from 107.03 to 118.73, while mean engine queue time fell from 19.58 to 8.52 seconds, **a 56.5% reduction**.
+**Compared with vLLM-Router 0.1.15, vLLM-Router distributed first turns more evenly and reduced queueing on later turns.** Version 0.1.15 uses consistent hashing on the session ID to select a replica and sends follow-ups to that same replica. Before binding a program, vLLM-Router checks active programs, engine queue depth, and KV capacity, then compares outstanding work and the new request's uncached tokens. At C128 on H20-3e, both builds achieved prefix hit rates near 95%. Across four replicas, the mean number of running sequences rose from 107.03 to 118.73, while mean engine queue time fell from 19.58 to 8.52 seconds, **a 56.5% reduction**.
 
 **Compared with Dynamo, vLLM-Router separates program admission from placement so it can balance live inference load across eligible replicas.** In our configuration, [ThunderAgent](https://github.com/ai-dynamo/dynamo/blob/v1.7.0/lib/router-plugins/builtin/src/thunderagent/request_classifier/scheduler.rs) preferred the eligible replica with the fewest tokens assigned to active programs. Dynamo's [KV selector](https://github.com/ai-dynamo/dynamo/blob/v1.7.0/lib/kv-router/src/scheduling/queue.rs#L137-L160) honored that choice while the replica remained eligible. vLLM-Router compared concurrency, remaining prefill work, and potential prefix reuse. Mean first-turn TTFT was 14.54 seconds with vLLM-Router and 37.85 seconds with Dynamo, **a reduction of 23.31 seconds (61.6%)**.
 
-**Compared with SMG, vLLM-Router lets one admission cover multiple turns of the same program.** SMG admits each request separately. Once its global in-flight limit is reached, follow-up requests must also wait. vLLM-Router keeps a program admitted for a dynamic TTL so the next turn can skip readmission if the tool returns quickly. Mean follow-up TTFT was 17.56 seconds with vLLM-Router and 20.79 seconds with SMG, **a reduction of 3.23 seconds (15.5%)**.
+**Compared with SMG, vLLM-Router lets one admission cover multiple turns of the same program.** SMG admits each request separately. Once its global in-flight limit is reached, follow-up requests must also wait. vLLM-Router can keep a program admitted for a dynamic TTL during a tool call. A follow-up that arrives within that period can continue without readmission. For the matched follow-ups at C128, mean TTFT was 17.40 seconds with vLLM-Router and 20.26 seconds with SMG, **a reduction of 2.87 seconds (14.14%)**.
 
 ### 3. Disaggregated prefill and decode
 
@@ -324,7 +334,7 @@ Mean TPOT at C128 was 20.65 ms, down from 21.73 ms with vLLM-Router 0.1.15 but a
   <em>Figure 17. Disaggregated TPOT on H20-3e.</em>
 </p>
 
-**Compared with vLLM-Router 0.1.15, vLLM-Router balanced prefill work more evenly while preserving cross-turn KV reuse on D.** vLLM-Router 0.1.15 uses consistent hashing to bind each session to a fixed pair of P and D replicas. vLLM-Router combines session affinity on D with per-turn selection of P based on each P replica's remaining work and the number of tokens it would need to recompute. At C128, both versions had P-side prefix hit rates near 95%. The mean absolute gap between the two P queue lengths fell from 29.22 to 9.33 requests, **a 68.1% reduction**. Mean engine queue time fell from 29.27 to 14.88 seconds on P and from 6.98 to 1.58 seconds on D. Including gateway waits, **matched requests finished 6.88 seconds sooner on average**.
+**Compared with vLLM-Router 0.1.15, vLLM-Router balanced prefill work more evenly while preserving cross-turn KV reuse on D.** vLLM-Router 0.1.15 uses consistent hashing to bind each session to a fixed pair of P and D replicas. vLLM-Router combines session affinity on D with per-turn selection of P based on each P replica's remaining work and the number of tokens it would need to recompute. At C128, both versions had P-side prefix hit rates near 95%. The mean absolute gap between the two P queue lengths fell from 29.22 to 9.33 requests, **a 68.1% reduction**. Mean engine queue time fell from 29.27 to 14.88 seconds on P and from 6.98 to 1.58 seconds on D. Using the same source trace, agent session, and turn keys as in Figure 13, we matched 7,252 requests that all four systems completed within the measurement window with identical output lengths. Including gateway waits, mean E2E for this subset fell from 62.978 seconds with vLLM-Router 0.1.15 to 56.095 seconds with vLLM-Router, **a reduction of 6.88 seconds**.
 
 <p align="center">
   <a href="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/disaggregated-load.png"><img src="/assets/figures/2026-12-15-vllm-router-agent-aware-scheduling/disaggregated-load.png" alt="Average absolute gap between prefill queue lengths and average total running decode sequences at C128." width="100%" loading="lazy"></a>
@@ -332,12 +342,43 @@ Mean TPOT at C128 was 20.65 ms, down from 21.73 ms with vLLM-Router 0.1.15 but a
   <em>Figure 18. Disaggregated serving at C128, sampled about every 15 seconds. The left panel shows the mean absolute difference between the two P queue lengths. Smaller values indicate more evenly distributed queues. The right panel shows the mean number of sequences running across both D replicas.</em>
 </p>
 
-**Compared with Dynamo, vLLM-Router used live prefill progress to weigh prefix reuse against the load on each P.** With [soft affinity on P](https://github.com/ai-dynamo/dynamo/blob/v1.7.0/lib/llm/src/kv_router/prefill_router/activation.rs#L378-L392) enabled, Dynamo kept the same P across turns in all 6,093 consecutive request pairs we could trace. vLLM-Router used worker progress reports to compare remaining prefill work, queued work, and the current turn's recomputation cost when selecting P on every turn. The mean gap between P queue lengths was **40.8% smaller** than Dynamo's (Figure 18, left). **On D, vLLM-Router managed in-flight requests to overlap prefill and decode.** Each D replica could run up to 32 sequences and have up to 48 requests in flight, allowing prefill for later requests to proceed during decode. Across both D replicas, the mean number of running sequences rose from 37.91 with Dynamo to 43.80 with vLLM-Router, **a 15.5% increase** (Figure 18, right).
+**Dynamo and vLLM-Router differ in how they select prefill replicas.** With [soft affinity on P](https://github.com/ai-dynamo/dynamo/blob/v1.7.0/lib/llm/src/kv_router/prefill_router/activation.rs#L378-L392) enabled, Dynamo kept the same P across all 6,093 pairs of consecutive requests. vLLM-Router used progress reports from P workers to weigh remaining computation, queued work, and the current turn's recomputation cost when selecting P on each turn. The mean gap between the two P queue lengths was **40.8% smaller** than Dynamo's (Figure 18, left). Over the same measurement window, the two D replicas ran an average of 43.80 sequences concurrently with vLLM-Router, **15.5% more** than Dynamo's 37.91 (Figure 18, right).
 
-**Compared with SMG, vLLM-Router keeps programs admitted across turns through Agent-Aware admission control and schedules each dispatch based on D capacity and prefill cost.** SMG admits each request separately. vLLM-Router binds a program to D on its first turn and releases the request's in-flight slot when the turn ends. A program can continue within its TTL. On expiry, it frees admission capacity while keeping its original D binding. When dispatching to P, the scheduler favors requests that need less prefill work. Requests that reach the wait threshold take priority so that longer requests do not keep yielding to shorter ones.
+**SMG admits individual requests. vLLM-Router manages admission across turns at the program level.** SMG admits requests up to a global limit and queues both first turns and follow-ups in arrival order. vLLM-Router binds the program to D on the first turn and releases each request's in-flight slot at the end of the turn. The program can continue within its retention period. When that period expires, it releases admission capacity but keeps its D binding. When multiple requests wait for the same D, vLLM-Router prioritizes those that need less recomputation while preventing long requests from repeatedly giving way. During the C128 measurement window, the counter for dispatches prioritized by recomputation cost increased by 5,262 and the counter for dispatches prioritized by wait time increased by 1,593. Compared with SMG, vLLM-Router reduced mean TTFT from 44.17 to 37.64 seconds and **mean E2E by 9.24%**.
 
-## Takeaways
+## Summary and outlook
 
 **Multi-turn agent inference opens up new opportunities for cluster scheduling.** Requests from the same task share much of their context, and tool calls make the demand for inference intermittent. Improving performance means reusing prior computation while keeping the cluster's compute resources busy.
 
 vLLM-Router extends scheduling from individual requests to multi-turn programs. A two-level tokenizer cache avoids repeated encoding. Agent-Aware admission control, KV-aware load balancing, and session affinity work together to manage program concurrency, distribute work, and reuse cached state. With disaggregated serving, we can redistribute prefill work on each turn while keeping the session close to its cached KV on the decode replica.
+
+**Reinforcement learning (RL).** In multi-turn rollouts, a few long trajectories can delay an entire batch. We plan to explore scheduling at the trajectory level, using each trajectory's progress and replica load to place subsequent inference requests and shorten the time to complete the batch.
+
+**Online tuning through recursive self-improvement (RSI).** The best scheduling parameters can change as context lengths, tool runtimes, and session concurrency vary. We plan to use feedback on queueing delays, cache reuse, and throughput to adjust admission limits, retention periods, and placement weights online and continuously evaluate the effects.
+
+## Quick start
+
+Follow the [vLLM-Router quick start](https://github.com/vllm-project/router#quick-start) to deploy the service. Add `--enable-program-scheduling` at startup and send the same Program ID on every turn of a given agent.
+
+```json
+{
+  "vllm_xargs": {
+    "agentic_context": {
+      "program_id": "task-1:agent-1"
+    }
+  }
+}
+```
+
+See the [program scheduling guide](https://github.com/vllm-project/router/blob/main/docs/program_scheduling/program-scheduling.md#launch-the-router) for the full launch command. The prefill progress reporting and short-suffix bypass used in our disaggregated tests also require experimental patches.
+
+## Acknowledgments
+
+The vLLM-Router community worked together to improve scheduling for multi-turn agents. We especially thank the following teams and individuals.
+
+- The **Inferact team** supported the development and continued evolution of vLLM-Router.
+- At **InferMatrix**, Hongsheng Liu, Hang Wu, Haichuan Hu, Tengwen Liang, Hero Tai, Mingjue Zhu, Yu Wang, Bingyu Liu, Jianjuan Yang, and Weiqing Chen worked together to design and implement scheduling policies for multi-turn agents.
+- **Yanchang Niu** contributed an early implementation of program scheduling.
+- Xuxiong Chen and colleagues on the **China Merchants Bank development team** provided technical support to improve the reliability of KV events.
+
+We also thank all the other open source contributors who submitted code, reviewed changes, reported issues, and shared their experience with vLLM-Router.
