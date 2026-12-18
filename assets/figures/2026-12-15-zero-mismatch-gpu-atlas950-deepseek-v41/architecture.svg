@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 470" width="1160" height="470" role="img" aria-label="Cross-vendor DeepSeek-V4.1-Flash RL loop: NVIDIA GPU vLLM rollout aligned bit-for-bit with standalone pure-PyTorch Atlas 950 40-layer LoRA GRPO trainer">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#b45309"/>
+    </marker>
+    <style>
+      .title { font: 700 17px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #0f172a; }
+      .subtitle { font: 500 12.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #475569; }
+      .cluster-hdr { font: 700 13.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+      .box-title { font: 700 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #0f172a; }
+      .box-sub { font: 400 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #334155; }
+      .mono { font: 600 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #0f766e; }
+      .edge-lbl { font: 600 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #334155; }
+      .edge-lbl-amber { font: 600 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #b45309; }
+    </style>
+  </defs>
+
+  <!-- Canvas background -->
+  <rect x="0" y="0" width="1160" height="470" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="28" y="34" class="title">Heterogeneous Zero-Mismatch RL Loop: DeepSeek-V4.1-Flash-1017</text>
+  <text x="28" y="54" class="subtitle">Bitwise FP32 log-probability identity (NVIDIA GPU vLLM rollout == Atlas 950 pure-PyTorch 40-layer GRPO trainer forward, ratio == 1.0)</text>
+
+  <!-- NVIDIA GPU Cluster Container -->
+  <rect x="24" y="74" width="296" height="270" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+  <text x="40" y="98" class="cluster-hdr" fill="#15803d">Rollout: NVIDIA GPUs (4x CUDA GPUs)</text>
+
+  <!-- Node A: GPU vLLM Rollout -->
+  <rect x="40" y="116" width="264" height="106" rx="9" fill="#ffffff" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="54" y="138" class="box-title">vLLM 0.31.0 Rollout Engine</text>
+  <text x="54" y="157" class="box-sub">Canonical Forward (Packed FP4/FP8)</text>
+  <text x="54" y="174" class="box-sub">B=16 (4x4) · max_new_tokens=2,048</text>
+  <text x="54" y="191" class="box-sub">Zero-FMA Triton Ozaki-I · mmap Engram</text>
+  <text x="54" y="210" class="mono">outputs: token_ids, raw rollout_lp</text>
+
+  <!-- Node A2: GPU Hot Reload -->
+  <rect x="40" y="250" width="264" height="76" rx="9" fill="#ffffff" stroke="#86efac" stroke-width="1.4" stroke-dasharray="5 3"/>
+  <text x="54" y="274" class="box-title">Live 40-Layer LoRA Hot Reload</text>
+  <text x="54" y="293" class="box-sub">All 40 layers (0..39 · r=4 · 160 pairs)</text>
+  <text x="54" y="311" class="mono">weights_sha256 checked at Step t+1</text>
+
+  <!-- Atlas 950 Cluster Container -->
+  <rect x="362" y="74" width="774" height="270" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+  <text x="380" y="98" class="cluster-hdr" fill="#1d4ed8">Training: Atlas 950 (8x NPUs · Standalone Pure PyTorch)</text>
+
+  <!-- Node B: Pure-PyTorch 40L Canonical Forward -->
+  <rect x="380" y="116" width="340" height="106" rx="9" fill="#ffffff" stroke="#2563eb" stroke-width="1.8"/>
+  <text x="396" y="138" class="box-title">Pure-PyTorch 40-Layer Canonical Forward</text>
+  <text x="396" y="157" class="box-sub">Single pass L0..39 + head (micro_batch=8, no_grad)</text>
+  <text x="396" y="174" class="box-sub">Live 160-pair LoRA · CPU activation checkpointing</text>
+  <text x="396" y="191" class="box-sub">torch 2.10.0+cpu + torch_npu 2.10.0.post7</text>
+  <text x="396" y="210" class="mono">outputs: train_new_lp + per-layer CPU inputs</text>
+
+  <!-- Node C: Explicit Single-NPU Reverse Backward -->
+  <rect x="758" y="116" width="358" height="106" rx="9" fill="#ffffff" stroke="#6366f1" stroke-width="1.5"/>
+  <text x="774" y="138" class="box-title">Single-NPU Reverse-Order Backward (L39 -&gt; L0)</text>
+  <text x="774" y="157" class="box-sub">GRPO surrogate loss vs. raw rollout_lp (ratio == 1.0)</text>
+  <text x="774" y="174" class="box-sub">Chunked 128-tok head + sequential set_device(dev)</text>
+  <text x="774" y="191" class="box-sub">Native-BF16 recompute (compress_ratio=0/2/1 + Engram)</text>
+  <text x="774" y="210" class="mono">40 / 40 layers receive non-zero LoRA grads</text>
+
+  <!-- Node D: Train-Inference Parity Gate -->
+  <rect x="380" y="250" width="468" height="76" rx="9" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.8"/>
+  <text x="396" y="273" class="box-title" fill="#0f766e">Train-Inference Bitwise Parity Gate (Asserted Before Step)</text>
+  <text x="396" y="292" class="mono">train_new_lp == rollout_lp  (0 / 3,466 FP32 bit diffs)</text>
+  <text x="396" y="311" class="box-sub">logp_max_abs_diff = 0.0 · ratio_max_err = 0.0 · clip_frac = 0.0 · ppo_kl = 0.0</text>
+
+  <!-- Node E: Per-Device FP32 AdamW + Export -->
+  <rect x="884" y="250" width="232" height="76" rx="9" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="900" y="274" class="box-title">Per-Device FP32 AdamW</text>
+  <text x="900" y="293" class="box-sub">Grad clip 0.5 · 4,935,680 FP32 params</text>
+  <text x="900" y="311" class="mono">lora_step_t.safetensors (9.9MB)</text>
+
+  <!-- Bottom Cross-Cluster Relay Box -->
+  <rect x="240" y="376" width="680" height="68" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+  <text x="260" y="400" class="box-title" fill="#92400e">Atomic SHA-256 Cross-Cluster Relay</text>
+  <text x="260" y="420" class="box-sub">Transfers rollout JSON (GPU -&gt; Atlas 950) and updated 9.90 MB BF16 40-layer LoRA safetensors (Atlas 950 -&gt; GPU)</text>
+  <text x="260" y="436" class="edge-lbl-amber">Verified live weight chain: 943da167... -&gt; 694b2b3d... (Step 0 -&gt; Step 1) -&gt; f0dea2df...</text>
+
+  <!-- Edges -->
+  <!-- A -> B -->
+  <line x1="304" y1="168" x2="378" y2="168" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="313" y="158" class="edge-lbl">tokens</text>
+  <text x="313" y="182" class="edge-lbl">rollout_lp</text>
+
+  <!-- B -> C -->
+  <line x1="720" y1="168" x2="756" y2="168" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <!-- A -> D (raw rollout_lp) -->
+  <path d="M 304 198 L 340 198 L 340 286 L 378 286" fill="none" stroke="#0f766e" stroke-width="1.6" marker-end="url(#arrow-green)"/>
+
+  <!-- B -> D (train_new_lp) -->
+  <line x1="550" y1="222" x2="550" y2="248" stroke="#0f766e" stroke-width="1.6" marker-end="url(#arrow-green)"/>
+
+  <!-- C -> E (LoRA gradients) -->
+  <line x1="1000" y1="222" x2="1000" y2="248" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <!-- D -> E (Assert gate) -->
+  <line x1="848" y1="288" x2="882" y2="288" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arrow-green)"/>
+
+  <!-- E -> Relay -> A2 (LoRA Sync to GPU) -->
+  <path d="M 1000 326 L 1000 410 L 922 410" fill="none" stroke="#b45309" stroke-width="1.8" marker-end="url(#arrow-amber)"/>
+  <path d="M 240 410 L 172 410 L 172 328" fill="none" stroke="#b45309" stroke-width="1.8" marker-end="url(#arrow-amber)"/>
+  <text x="180" y="400" class="edge-lbl-amber">Step t+1</text>
+
+  <!-- A2 -> A -->
+  <line x1="172" y1="250" x2="172" y2="224" stroke="#15803d" stroke-width="1.6" marker-end="url(#arrow-green)"/>
+</svg>
