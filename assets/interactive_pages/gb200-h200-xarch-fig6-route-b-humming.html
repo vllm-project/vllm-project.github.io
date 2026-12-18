@@ -526,7 +526,7 @@ body {
   </div>
   <div class="fig-frame"><span class="fig-corners"></span>
     <svg class="fig-stage" id="stage" viewBox="0 0 736 458" role="img"
-      aria-label="K256 standalone kernel drops from 56.15 to 19.04 us closing 76.7% of the gap to UTCMMA; Layer-6 single-shard replay with real weights and synthetic Gaussian activations reaches 17.88 ms on prefill against the 12.8 ms F2I silicon floor."></svg>
+      aria-label="K256 standalone kernel drops from baseline corrected32 (48.95 us) to 19.04 us closing 76.7% of the gap to UTCMMA (9.93 us); Layer-6 single-shard replay with real weights and synthetic Gaussian activations reaches 17.88 ms on prefill against the 12.8 ms F2I silicon floor."></svg>
     <p class="fig-note">Scope: real Layer-6 weights + synthetic Gaussian activations + 1 EP shard (48/384 experts) · 17×10 reps · K256 32t 10.32→5.29 µs · 0/8.58M diff</p>
   </div>
   <div class="fig-legend">
@@ -559,10 +559,10 @@ body {
   const AX0 = 152, ASCALE = 6.0;
   const kRows = [
     { name: "integer_packed",   v: 56.15, cls: "m-computed",     note: "56.15 µs" },
-    { name: "PR#3 corrected32", v: 48.95, cls: "m-computed",     note: "48.95 µs" },
+    { name: "baseline corrected32", v: 48.95, cls: "m-computed", note: "48.95 µs (base)" },
     { name: "utcmma_sub2_r32",  v: 44.06, cls: "m-global",       note: "44.06 µs" },
-    { name: "int_wt8x4_r16",    v: 22.57, cls: "m-green",        note: "22.57 µs (−67.6%)" },
-    { name: "fp32_f2i_hw_lb5",  v: 19.04, cls: "m-accent",       note: "19.04 µs (76.7% closed)" },
+    { name: "int_wt8x4_r16",    v: 22.57, cls: "m-green",        note: "22.57 µs (67.6% closed)" },
+    { name: "fp32_f2i_hw_lb5",  v: 19.04, cls: "m-accent",       note: "19.04 µs (76.7% closed vs 48.95)" },
     { name: "native UTCMMA",    v: 9.93,  cls: "m-green-strong", note: "9.93 µs (HW floor)" },
   ];
   const natX = AX0 + 9.93 * ASCALE;

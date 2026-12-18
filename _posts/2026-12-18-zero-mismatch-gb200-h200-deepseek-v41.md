@@ -4,6 +4,7 @@ title: "Toward Zero-Mismatch RL on Any Mix of NVIDIA GPUs"
 author: "Zhen Guo (NVIDIA), Qiaorui Chen (NVIDIA), Yan Bai (NVIDIA), and Ao Shen (Inferact)"
 date: 2026-12-18 09:00:00 +0000
 summary: "We map Tensor Core and SFU bitwise parity across 8 GPUs and 8 SM architectures, evaluate GB200 ↔ H200 and H20-3e ↔ H200 on 552B DeepSeek-V4.1-Flash, and test 6.33× lossless delta weight sync."
+description: "We map Tensor Core and SFU bitwise parity across 8 GPUs and 8 SM architectures, evaluate GB200 ↔ H200 and H20-3e ↔ H200 on 552B DeepSeek-V4.1-Flash, and test 6.33× lossless delta weight sync."
 image: /assets/figures/2026-12-18-zero-mismatch-gb200-h200-deepseek-v41/hero.png
 social_image: /assets/figures/2026-12-18-zero-mismatch-gb200-h200-deepseek-v41/hero.png
 tags:
@@ -15,7 +16,7 @@ tags:
 
 Large-scale reinforcement learning (RL) is heavily bottlenecked by GPU capacity—especially rollout generation, which dominates wall-clock time. In real production clusters, teams rarely have an unlimited homogeneous pool of a single latest-generation GPU. The practical move is to **pool every available GPU you have**: run policy training on Blackwell (**GB200**) while putting abundant Hopper (**H200** / **H20-3e**) capacity to work on rollout.
 
-Until now, teams have shied away from heterogeneous RL out of a valid fear of **numerical precision and train-inference mismatch**. In disaggregated RL, **weight lag** creates smooth drift that ordinary importance sampling handles easily, whereas **kernel mismatch** across GPUs or operator backends creates spiky divergence that destabilizes policy-gradient updates. Different GPU generations and SKUs vary in Tensor Core rounding, special function units, and reduction order—so even identical weights can quietly produce different token probabilities.
+Until now, teams have shied away from heterogeneous RL out of a valid fear of **numerical precision and train-inference mismatch**. In disaggregated RL, **weight lag** creates smooth drift that ordinary importance sampling handles easily, whereas **kernel mismatch** across GPUs or operator backends creates spiky divergence that destabilizes policy-gradient updates. Different GPU generations and SKUs vary in Tensor Core rounding and reduction order (and are widely suspected to differ in special function units as well)—so even identical weights can quietly produce different token probabilities.
 
 Our goal is to remove that numerical barrier: **extend strict `0 bit diff` forward alignment across mixed NVIDIA GPU fleets so teams can safely pool heterogeneous hardware without sacrificing precision**, while solving cross-cluster weight transfer with lossless delta compression. Using the full **552B DeepSeek-V4.1-Flash** checkpoint, this post walks through our hardware ground-truth measurements across 8 shipping GPUs and 8 SM architectures, two cross-generation routes on GB200 ↔ H200, same-generation H20-3e ↔ H200 validation, and cross-cluster delta weight sync.
 
@@ -98,7 +99,7 @@ A tempting alternative is to **leave H200 untouched on full-speed production `hu
 
 Mixing **different SKUs from the same GPU generation** is much simpler. We validated full 552B parity between **143 GB HBM3e H20-3e** and **141 GB H200** *(note: standard **96 GB H20** native-batch validation remains in progress; H20-3e does not substitute for standard H20 sign-off)*:
 
-- **Parity**: Under native batched `TP8/EP8` and `DP8 ↔ PCP8`, **as long as both SKUs run the same build, mode, and operator backend, outputs match bit-for-bit**—`101/101` operator digests match, all `3,072/3,072` selected positions match in each of the three tested modes, and all **`600/600` full-vocab (129,280-dim) capture files** match H200 by SHA-256. Mixing modes or backends immediately diverges on all `3,072` positions.
+- **Parity**: Under native batched `TP8/EP8` and `DP8 ↔ PCP8`, **as long as both SKUs run the same build, mode, and operator backend, outputs match bit-for-bit**—`101/101` operator digests match, all `3,072/3,072` selected positions match in each of the three tested modes, and all **`600/600` full-vocab (129,280-dim) capture files under `CROSS_ARCH=1` (`DP8 ↔ PCP8`)** match H200 by SHA-256. Mixing modes or backends immediately diverges on all `3,072` positions.
 - **Serving cost**: On the current cross-arch build at `8K→1K (agg=64)`, measured E2E output throughput moves from `2,318.0` to `687.5 tok/s` (`-70.3%`) on H20-3e and from `3,849.2` to `1,215.5 tok/s` (`-68.4%`) on H200; see [Appendix B](#appendix-b-methodology-attribution-details-and-full-tables) for the full 3-arm breakdown and steady-window rates.
 
 ---
