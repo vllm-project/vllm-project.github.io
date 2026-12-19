@@ -205,7 +205,7 @@ To match an incoming request, the scheduler queries the index using the engine's
 
 We kept each system's deployment settings fixed and varied only the number of concurrent sessions (C). On H20-3e, we tested C8, C32, C64, and C128. Each data point comes from a single one-hour measurement run with random seed 42. On Ascend 910C, we tested C16, C32, C64, and C96. Both platforms compared vLLM-Router, vLLM-Router 0.1.15, Dynamo, and SMG.
 
-| H20-3e system | Router-to-worker protocol | Features enabled |
+| System | Router-to-worker protocol | Features enabled |
 | --- | --- | --- |
 | [vLLM-Router](https://github.com/vllm-project/router/tree/feat/agent-multi-turn-blog) | gRPC | Tokenizer cache, Agent-Aware admission control, KV-aware load balancing, session affinity |
 | [vLLM-Router 0.1.15](https://github.com/vllm-project/router/tree/v0.1.15) | HTTP | Consistent hashing |
