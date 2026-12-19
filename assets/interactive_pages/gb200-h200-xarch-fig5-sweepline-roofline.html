@@ -525,7 +525,7 @@ body {
   <div class="fig-frame"><span class="fig-corners"></span>
     <svg class="fig-stage" id="stage" viewBox="0 0 736 336" role="img"
       aria-label="H200 DP7 single-rank step grows from 32.24 to 55.99 ms with MoE, Dense, and EP explaining 92.5%; GB200 8-rank step grows from 14.08 to 35.40 ms with 17.91 ms GEMM and 17.49 ms non-GEMM."></svg>
-    <p class="fig-note">Same-trace 40-layer exclusive traces (no microbenchmark mixing): H200 DP7 11/12-step window; GB200 8-rank mean 14/12-step window; 100% closed.</p>
+    <p class="fig-note">Same-trace 40-layer exclusive traces (no microbenchmark mixing): H200 rank 7 of DP8/EP8 (11 BI=0 / 12 BI=1 decode steps); GB200 8-rank mean (14 BI=0 / 12 BI=1 decode steps); GB200 mHC/Norm/Q/Aux (4.37 ms) = mHC/Norm/Engram (2.42 ms) + Quant/Aux (1.95 ms); 100% closed.</p>
   </div>
   <div class="fig-legend">
     <span><i class="m-accent"></i>MoE GEMM</span>
@@ -574,7 +574,7 @@ body {
     FK.text(S, x + 8, y + 18, total.toFixed(2) + " ms", "t-num");
   }
 
-  FK.text(S, 0, 16, "A · H200 DP7 SINGLE-RANK SWEEP-LINE (11/12 DECODE STEPS, 100% CLOSED)", "t-head");
+  FK.text(S, 0, 16, "A · H200 RANK 7 (OF DP8/EP8) SWEEP-LINE (11 BI=0 / 12 BI=1 STEPS, 100% CLOSED)", "t-head");
   const h0 = [
     { name: "MoE GEMM",        v: 9.71, cls: "m-accent",     lbl: "9.7" },
     { name: "Dense GEMM",      v: 4.26, cls: "m-window",     lbl: "4.3" },

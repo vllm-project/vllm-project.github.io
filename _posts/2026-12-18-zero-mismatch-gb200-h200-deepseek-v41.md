@@ -3,8 +3,8 @@ layout: post
 title: "Toward Zero-Mismatch RL on Any Mix of NVIDIA GPUs"
 author: "Zhen Guo (NVIDIA), Qiaorui Chen (NVIDIA), Yan Bai (NVIDIA), and Ao Shen (Inferact)"
 date: 2026-12-18 09:00:00 +0000
-summary: "We map Tensor Core and SFU bitwise parity across 8 GPUs and 8 SM architectures, evaluate GB200 ↔ H200 and H20-3e ↔ H200 on 552B DeepSeek-V4.1-Flash, and test 6.33× lossless delta weight sync."
-description: "We map Tensor Core and SFU bitwise parity across 8 GPUs and 8 SM architectures, evaluate GB200 ↔ H200 and H20-3e ↔ H200 on 552B DeepSeek-V4.1-Flash, and test 6.33× lossless delta weight sync."
+summary: "We map Tensor Core (8 GPUs, 7 SM archs) and SFU (8 SM archs) bitwise parity, evaluate GB200 ↔ H200 and H20-3e ↔ H200 on 552B DeepSeek-V4.1-Flash, and test 6.33× lossless delta payload compression."
+description: "We map Tensor Core (8 GPUs, 7 SM archs) and SFU (8 SM archs) bitwise parity, evaluate GB200 ↔ H200 and H20-3e ↔ H200 on 552B DeepSeek-V4.1-Flash, and test 6.33× lossless delta payload compression."
 image: /assets/figures/2026-12-18-zero-mismatch-gb200-h200-deepseek-v41/hero.png
 social_image: /assets/figures/2026-12-18-zero-mismatch-gb200-h200-deepseek-v41/hero.png
 tags:
@@ -18,11 +18,11 @@ Large-scale reinforcement learning (RL) is heavily bottlenecked by GPU capacity�
 
 Until now, teams have shied away from heterogeneous RL out of a valid fear of **numerical precision and train-inference mismatch**. In disaggregated RL, **weight lag** creates smooth drift that ordinary importance sampling handles easily, whereas **kernel mismatch** across GPUs or operator backends creates spiky divergence that destabilizes policy-gradient updates. Different GPU generations and SKUs vary in Tensor Core rounding and reduction order (and are widely suspected to differ in special function units as well)—so even identical weights can quietly produce different token probabilities.
 
-Our goal is to remove that numerical barrier: **extend strict `0 bit diff` forward alignment across mixed NVIDIA GPU fleets so teams can safely pool heterogeneous hardware without sacrificing precision**, while solving cross-cluster weight transfer with lossless delta compression. Using the full **552B DeepSeek-V4.1-Flash** checkpoint, this post walks through our hardware ground-truth measurements across 8 shipping GPUs and 8 SM architectures, two cross-generation routes on GB200 ↔ H200, same-generation H20-3e ↔ H200 validation, and cross-cluster delta weight sync.
+Our goal is to remove that numerical barrier: **extend strict `0 bit diff` forward alignment across mixed NVIDIA GPU fleets so teams can safely pool heterogeneous hardware without sacrificing precision**, while solving cross-cluster weight transfer with lossless delta compression. Using the full **552B DeepSeek-V4.1-Flash** checkpoint, this post walks through our hardware ground-truth measurements (Tensor Core parity across 8 shipping GPUs spanning 7 SM architectures, plus SFU parity across 8 SM architectures), two cross-generation routes on GB200 ↔ H200, same-generation H20-3e ↔ H200 validation, and hardware-agnostic cross-cluster delta weight sync.
 
 <iframe class="vllm-embed" src="/assets/interactive_pages/gb200-h200-xarch-fig1-rl-loop.html" title="Decoupled Heterogeneous Zero-Mismatch RL Verification" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 750px; border: 0; overflow: hidden;"></iframe>
 
-*Figure 1: Decoupled heterogeneous RL verification overview — forward bitwise parity (`0/240` positions, `0/480` full-vocab tensors) is verified on 8× H200 `DP8` ↔ 8× GB200 `PCP8`; `sparse_disk/2` (`6.33×`) delta weight sync is validated independently on a decoupled 552B 40-layer RL checkpoint step ([open full-screen](/assets/interactive_pages/gb200-h200-xarch-fig1-rl-loop.html)).*
+*Figure 1: Decoupled heterogeneous RL verification overview — forward bitwise parity (`0/240` positions, `0/480` full-vocab tensors) is verified on 8× H200 `DP8` ↔ 8× GB200 `PCP8`; hardware-agnostic `sparse_disk/2` (`6.33×` changed-tensor payload compression) is validated independently on a separate 552B 40-layer 2-step RL checkpoint ([open full-screen](/assets/interactive_pages/gb200-h200-xarch-fig1-rl-loop.html)).*
 
 ---
 
@@ -32,11 +32,11 @@ Before trying to align two different GPUs bit-for-bit, you cannot guess—you ha
 
 ### 1.1 Why Two GPUs Disagree on the Same Matmul: The `(G, F)` Model
 
-Why does the same matrix multiply often differ by 1 bit across GPU architectures? Because Tensor Core accumulation is not infinite-precision: hardware groups every `G` exact products together, aligns their exponents with accumulator `C`, **keeps only `F` fractional bits and truncates the rest toward zero**, sums them as integers, and writes back to `C`. Across **8 shipping data-center GPUs** (**A100 / A10 / L40S / H100 / H200 / B200 / B300 / RTX PRO 6000**, ~15.15M bitwise output comparisons), every Tensor Core instruction fits this single `(G, F)` rule: instructions with the same `(G, F)` match bit-for-bit; if either differs, outputs can diverge.
+Why does the same matrix multiply often differ by 1 bit across GPU architectures? Because Tensor Core accumulation is not infinite-precision: hardware groups every `G` exact products together, aligns their exponents with accumulator `C`, **keeps only `F` fractional bits and truncates the rest toward zero**, sums them as integers, and writes back to `C`. Across **8 shipping data-center GPUs spanning 7 SM architectures** (**A100 `SM80` / A10 `SM86` / L40S `SM89` / H100 & H200 `SM90` / B200 `SM100` / B300 `SM103` / RTX PRO 6000 `SM120`**, ~15.15M bitwise output comparisons), every Tensor Core instruction fits this single `(G, F)` rule: instructions with the same `(G, F)` match bit-for-bit; if either differs, outputs can diverge.
 
 <iframe class="vllm-embed" src="/assets/interactive_pages/gb200-h200-xarch-fig2-tensor-core.html" title="Tensor Core Bitwise Equivalence Map and (G, F) Model" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 670px; border: 0; overflow: hidden;"></iframe>
 
-*Figure 2: Tensor Core bitwise equivalence classes across 8 shipping GPUs (`SM80–SM120`) and the unified `(G, F)` block fixed-point model ([open full-screen](/assets/interactive_pages/gb200-h200-xarch-fig2-tensor-core.html)).*
+*Figure 2: Tensor Core bitwise equivalence classes across 8 shipping GPUs / 7 SM architectures (`SM80–SM120`, with H100 and H200 sharing `SM90`) and the unified `(G, F)` block fixed-point model ([open full-screen](/assets/interactive_pages/gb200-h200-xarch-fig2-tensor-core.html)).*
 
 Two immediate hardware consequences follow:
 - **Same-family Blackwell (`B200 / B300 / SM120`)**: Hardware shares the same equivalence classes—once K-tiling, reduction order, and instruction `kind` are locked, native FP8 / MXFP8 / MXFP4 matches bit-for-bit at full speed.
@@ -44,15 +44,15 @@ Two immediate hardware consequences follow:
 
 ### 1.2 Myth-Busting SFU / MUFU: Identical Across 8 SM Architectures
 
-Cross-GPU drift is often blamed on hardware Special Function Units (**SFU**, called **MUFU** in NVIDIA SASS) for `exp / rsqrt / sin / cos / tanh`. Exhaustively testing every single `2^32` FP32 and `2^16` FP16/BF16 bit pattern (including NaNs) across **8 public SM architectures (`SM75` Turing through `SM120` Blackwell)** for **41 PTX `.approx` instructions and CUDA math functions** shows:
+Cross-GPU drift is often blamed on hardware Special Function Units (**SFU**, called **MUFU** in NVIDIA SASS) for `exp / rsqrt / sin / cos / tanh`. Exhaustively testing every single `2^32` FP32 and `2^16` FP16/BF16 bit pattern (including NaNs) across **8 public SM architectures (`SM75` Turing through `SM120` Blackwell)** for **41 PTX `.approx` hardware MUFU instructions, `rcp.f64`, and CUDA math library functions (`expf`/`logf`)** under a pinned CUDA/driver toolchain (`--fmad=false`, no `--use_fast_math`, fixed FTZ/rounding modes) shows:
 
 <iframe class="vllm-embed" src="/assets/interactive_pages/gb200-h200-xarch-fig3-sfu-parity.html" title="Exhaustive SFU / MUFU Bitwise Parity Across 8 Public SM Archs" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 620px; border: 0; overflow: hidden;"></iframe>
 
 *Figure 3: Exhaustive parity matrix across 8 public SM architectures (`SM75–SM120`) for 41 PTX `.approx` and math ops, plus the NVIDIA cross-gen vs. cross-vendor boundary ([open full-screen](/assets/interactive_pages/gb200-h200-xarch-fig3-sfu-parity.html)).*
 
-- **All 8 SM architectures produce bitwise-identical outputs on every input** (even where B300 packs `f16x2/bf16x2 ex2` into a single instruction).
+- **Every tested op produces bitwise-identical outputs on all inputs wherever that instruction is supported** across the 8 SM architectures (note that `ex2/tanh.bf16x2` is unavailable on `SM75–SM89`, and B300 `SM103` packs `f16x2/bf16x2 ex2` into one instruction while staying bit-identical). Hardware MUFU `.approx` ops match at the silicon level; library functions (`expf`/`logf`) and `rcp.f64` also match bit-for-bit when the CUDA toolkit, driver, and floating-point flags are pinned.
 - **SFU is not the culprit behind NVIDIA cross-gen drift**—non-deterministic reduction order (Stream-K / Split-K / atomics), Tensor Core accumulator precision, and backend dispatch are.
-- **Engineering boundary**: Because PTX leaves both SFU approximation and Tensor Core rounding officially *unspecified*, **NVIDIA cross-gen** stacks can safely reuse native MUFU (saving ~`1–2 ms`) guarded by a few-second exhaustive CI sweep. Across different GPU vendors, hardware SFU lookup tables differ, so 0-SFU software polynomials are still needed.
+- **Engineering boundary**: Because PTX leaves both SFU approximation and Tensor Core rounding officially *unspecified*, **NVIDIA cross-gen** stacks can safely reuse native MUFU guarded by a few-second exhaustive CI sweep on every CUDA/driver/SKU update. Across different GPU vendors, hardware SFU lookup tables differ, so 0-SFU software polynomials are still needed.
 
 ---
 
@@ -81,7 +81,7 @@ Because H200 and GB200 diverge when accumulating long FP8 reductions natively, R
 
 - **Where the time actually goes (two counterintuitive findings)**:
   - **H200 — apparent comm slowdown is really straggler skew** (`32.24 → 55.99 ms`, `+23.75 ms`): `MoE (+12.34 ms)` + `Dense (+5.79 ms)` + `EP (+3.84 ms)` account for **`92.5%`**. On the surface EP communication grew by 3.84 ms, but an 8-rank barrier control proves the fabric didn't slow down—slower MoE kernels widened rank-to-rank arrival skew (`+5.01 ms`), leaving faster ranks waiting on the slowest one.
-  - **GB200 — speeding up GEMM alone cannot hit `≤ 20%`** (`14.079 → 35.404 ms`, `+21.325 ms`): GEMM accounts for only half of the step (`17.91 ms`), while **non-GEMM alone already consumes `17.49 ms`** (`Attention/KV/Indexer 5.44 ms`, `EP/DP Comm 4.44 ms`, `mHC/Norm/Engram 2.42 ms`, etc.). Even if GEMM were free, the step still wouldn't clear `+20%`—and our 40-layer two-pass FP16 Dense microbenchmark actually ran slower due to scale/layout overhead (see Appendix B). Closing the gap requires co-optimizing both the unified GEMM layout and non-GEMM paths.
+  - **GB200 — speeding up GEMM alone cannot hit `≤ 20%`** (`14.079 → 35.404 ms`, `+21.325 ms`): GEMM accounts for only half of the step (`17.91 ms`), while **non-GEMM alone already consumes `17.49 ms`** (`Attention/KV/Indexer 5.44 ms`, `EP/DP Comm 4.44 ms`, `mHC/Norm/Q/Aux 4.37 ms`—of which `2.42 ms` is `mHC/Norm/Engram` and `1.95 ms` is `Quant/Aux`—plus `3.23 ms` `Other/Overlap/Idle`). Even if GEMM were free, the step still wouldn't clear `+20%`—and our 40-layer two-pass FP16 Dense microbenchmark actually ran slower due to scale/layout overhead (see Appendix B). Closing the gap requires co-optimizing both the unified GEMM layout and non-GEMM paths.
 
 ### Route B: Asymmetric Emulation (Keep H200 Fast, Make GB200 Imitate H200)
 
@@ -97,7 +97,7 @@ A tempting alternative is to **leave H200 untouched on full-speed production `hu
 
 ## 3. Same-Generation Hopper Cross-SKU: 8× H20-3e ↔ 8× H200
 
-Mixing **different SKUs from the same GPU generation** is much simpler. We validated full 552B parity between **143 GB HBM3e H20-3e** and **141 GB H200** *(note: standard **96 GB H20** native-batch validation remains in progress; H20-3e does not substitute for standard H20 sign-off)*:
+Mixing **different SKUs from the same GPU generation** is much simpler. We validated full 552B parity between **141 GB HBM3e H20-3e** and **141 GB H200** *(note: standard **96 GB H20** native-batch validation remains in progress; H20-3e does not substitute for standard H20 sign-off)*:
 
 - **Parity**: Under native batched `TP8/EP8` and `DP8 ↔ PCP8`, **as long as both SKUs run the same build, mode, and operator backend, outputs match bit-for-bit**—`101/101` operator digests match, all `3,072/3,072` selected positions match in each of the three tested modes, and all **`600/600` full-vocab (129,280-dim) capture files under `CROSS_ARCH=1` (`DP8 ↔ PCP8`)** match H200 by SHA-256. Mixing modes or backends immediately diverges on all `3,072` positions.
 - **Serving cost**: On the current cross-arch build at `8K→1K (agg=64)`, measured E2E output throughput moves from `2,318.0` to `687.5 tok/s` (`-70.3%`) on H20-3e and from `3,849.2` to `1,215.5 tok/s` (`-68.4%`) on H200; see [Appendix B](#appendix-b-methodology-attribution-details-and-full-tables) for the full 3-arm breakdown and steady-window rates.
@@ -106,14 +106,14 @@ Mixing **different SKUs from the same GPU generation** is much simpler. We valid
 
 ## 4. Cross-Cluster Delta Weight Sync: `sparse_disk/2`
 
-Heterogeneous or cross-cluster RL cannot share on-GPU CUDA IPC, and transferring a full 552B checkpoint every step stalls training. Fortunately, **after one RL step, nearly half of all model tensors do not change at all, and changed weights typically flip only their lowest bits**. We built **`sparse_disk/2`** in [aoshen02/vllm#373](https://github.com/aoshen02/vllm/pull/373) and validated its 4-stage pipeline independently on a **decoupled full 552B 40-layer RL checkpoint step** (separate from the GB200 ↔ H200 forward study above):
+Heterogeneous or cross-cluster RL cannot share on-GPU CUDA IPC, and transferring a full 552B checkpoint every step stalls training. Fortunately, **after one RL step, nearly half of all model tensors do not change at all, and changed weights typically flip only their lowest bits**. We built **`sparse_disk/2`** in [aoshen02/vllm#373](https://github.com/aoshen02/vllm/pull/373) as a **hardware-agnostic** byte-level delta format and validated its 4-stage pipeline independently on a **separate 552B 40-layer 2-step RL checkpoint** (decoupled from the GB200 ↔ H200 forward study above):
 
 <iframe class="vllm-embed" src="/assets/interactive_pages/gb200-h200-xarch-fig7-delta-weight-load.html" title="Cross-Cluster Delta Weight Sync sparse_disk/2 Pipeline and Compression" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 760px; border: 0; overflow: hidden;"></iframe>
 
-*Figure 7: `sparse_disk/2` four-stage pipeline, decoupled 552B 40-layer RL step compression (`48.81 → 7.71 GiB`, `6.33×`), and `8/8 EP` zero-SHA-mismatch gate ([open full-screen](/assets/interactive_pages/gb200-h200-xarch-fig7-delta-weight-load.html)).*
+*Figure 7: `sparse_disk/2` four-stage pipeline, aggregate changed-tensor payload compression across all 8 EP ranks on a decoupled 552B 40-layer RL step (`48.81 → 7.71 GiB`, `6.33×` lossless payload reduction), and `8/8 EP` zero-SHA-mismatch gate ([open full-screen](/assets/interactive_pages/gb200-h200-xarch-fig7-delta-weight-load.html)).*
 
-1. **Block-level Bitwise-XOR + adaptive `dense_fallback`**: Unchanged tensors are skipped (`7,328 / 15,590`, or `47.0%` of all model tensors). For changed tensors, XORing old and new weights turns nearly all high-order bytes to zero—sparse updates store 32B block coordinates, while dense updates fall back to whole-tensor XOR to avoid index bloat.
-2. **Lossless `SDZ1` (Zstd) streaming compression**: Streaming Zstd compresses the **`48.81 GiB`** raw size of the `8,262` changed tensors losslessly down to **`7.71 GiB` (`6.33×`**, `321` shards).
+1. **Block-level Bitwise-XOR + adaptive `dense_fallback`**: Unchanged tensors are skipped (`7,328 / 15,590`, or `47.0%` of all release tensors, alongside the frozen Engram table). For changed tensors, XORing old and new weights turns nearly all high-order bytes to zero—sparse updates store 32B block coordinates, while dense updates fall back to whole-tensor XOR to avoid index bloat.
+2. **Lossless `SDZ1` (Zstd) streaming compression**: Streaming Zstd compresses the **`48.81 GiB`** aggregate raw payload of the `8,262` changed tensors (across all 8 EP ranks) losslessly down to **`7.71 GiB`** (**`6.33×` changed-tensor payload compression**, `321` `.sdz` shards total across the 8 EP ranks).
 3. **Two-stage background staging (`stage_only` → `publish_diff`)**: Rollout workers decode incoming delta shards in the background and switch weights atomically at the step boundary.
 4. **Fail-closed triple SHA-256 gate**: Every reload verifies `base`, `target`, and `gpu_post_reload` SHA-256 digests across all `8/8` EP ranks with **0 SHA mismatches**.
 
@@ -155,7 +155,7 @@ In a constructed witness on real layer-0 `wq_a` weights with synthetic BF16 acti
 ### B.1 Methodology and Scope Disclosures
 - **Pure-default baselines**: All `BI=0` baselines run 100% vLLM defaults (`FULL_AND_PIECEWISE` Breakable CUDA Graphs, `kv=auto`, zero CLI overrides); `BI=1` and cross-arch modes toggle only environment flags. All `DP8` decode runs verified per-rank saturation at `pr=8/32/64` (`agg=64/256/512`) via server scheduling logs.
 - **GB200 ↔ H200 scope**: Validates forward parity only (`8× H200 DP8`, 51 default graphs/rank vs. `8× GB200 PCP8` teacher-forced prefill; `548` / `516` full-graph replays plus `0/12` CP8 reorder diffs). Independent Megatron backward and GB200 ↔ H200 weight sync have not yet been run.
-- **Attribution and microbenchmark details**: H200 Sweep-Line comes from a single-rank DP7 same-trace window (`11/12` decode steps; Attention ran `0.21 ms` faster, `7.22 → 7.01 ms`; H200 lacked hardware performance counter access, so the split is an empirical trace breakdown rather than a proven silicon floor). On GB200 40-layer expanded-scale Dense microbenchmarks (`pr=64`), a two-pass FP16 candidate (`D=0` then `D=1`) matching H200 took `14.73 / 16.13 ms` vs. `10.01 ms` for the current `K=32` path (while independent `D=0` halves diverged on `17,113/49,152` outputs). Route B's best kernel uses zero-spill streaming `f2i_stream` + off-diagonal `tcgen05` `HMNMX2` hybrid dispatch, reaching `71.6%` of GB200's `F2I.RZ` ceiling (`98B K32-slabs/s`).
+- **Attribution and microbenchmark details**: H200 Sweep-Line comes from a single-rank `DP7` (`rank 7` of the 8-rank `DP8/EP8` deployment) same-trace window (`11` `BI=0` / `12` `BI=1` decode steps; Attention ran `0.21 ms` faster, `7.22 → 7.01 ms`; H200 lacked hardware performance counter access, so the split is an empirical trace breakdown rather than a proven silicon floor); GB200 attribution averages all 8 ranks over `14` `BI=0` / `12` `BI=1` decode steps. On GB200 40-layer expanded-scale Dense microbenchmarks (`pr=64`), a two-pass FP16 candidate (`D=0` then `D=1`) matching H200 took `14.73 / 16.13 ms` vs. `10.01 ms` for the current `K=32` path (while independent `D=0` halves diverged on `17,113/49,152` outputs). Route B's best kernel uses zero-spill streaming `f2i_stream` + off-diagonal `tcgen05` `HMNMX2` hybrid dispatch, reaching `71.6%` of GB200's `F2I.RZ` ceiling (`98B K32-slabs/s`).
 - **H20-3e sub-scopes**: Within each SKU, same-engine autograd DAPO scoring verified `0 / 12,288` per mode (`0 / 36,864` total, `KL = 0.0`), validating scoring consistency rather than an external trainer. Earlier runtimes observed batched re-scoring drift on standard 96 GB H20; standard H20 native-batch validation remains in progress.
 
 ### B.2 Route A: Full 552B Pure-Default `DP8/EP8` Cross-Arch Overhead
@@ -179,12 +179,12 @@ In a constructed witness on real layer-0 `wq_a` weights with synthetic BF16 acti
 
 ### B.4 Hopper Cross-SKU: 8× H20-3e and 8× H200 Three-Arm Serving Cost (Pure-Default `DP8/EP8`)
 
-*(On `vllm/deepseek-v4.1-flash-xarch`, SM90 MoE runs `Block32Mxfp4GroupedExperts` and Dense runs `wgmma.f16`; the earlier `HummingIndexedExperts` same-gen native-BI path was not included in this 3-arm table. Note: on H200 `64→256 (agg=512)`, native BI regressed to `68.18 ms / 4,864 tok/s` vs. cross-arch BI at `52.25 ms / 8,662 tok/s`, so native BI should not be assumed universally faster across all concurrencies.)*
+*(On `vllm/deepseek-v4.1-flash-xarch`, SM90 MoE runs `Block32Mxfp4GroupedExperts` and Dense runs `wgmma.f16`; the earlier `HummingIndexedExperts` same-gen native-BI path was not included in this 3-arm table.)*
 
 | Cluster (Full 552B `DP8/EP8`) | Metric & Scope | `BI=0` Default | `BI=1` Native (`CROSS_ARCH=0`) | `BI=1 + CROSS_ARCH=1` |
 |---|---|---:|---:|---:|
-| **8× H20-3e** (143 GB) | Steady decode window `pr=64 (agg=512)` *(client `perf_counter` ÷ 40; derived window rate)* | `51.28 ms` *(9,985 tok/s)* | `80.45 ms` *(6,364 tok/s)* | `87.61 ms` *(5,844 tok/s)* |
-| **8× H20-3e** (143 GB) | **E2E `8K→1K (agg=64)` measured output throughput** | **`2,318.0 tok/s`** | **`750.3 tok/s`** (`-67.6%`) | **`687.5 tok/s`** (`-70.3%`) |
+| **8× H20-3e** (141 GB) | Steady decode window `pr=64 (agg=512)` *(client `perf_counter` ÷ 40; derived window rate)* | `51.28 ms` *(9,985 tok/s)* | `80.45 ms` *(6,364 tok/s)* | `87.61 ms` *(5,844 tok/s)* |
+| **8× H20-3e** (141 GB) | **E2E `8K→1K (agg=64)` measured output throughput** | **`2,318.0 tok/s`** | **`750.3 tok/s`** (`-67.6%`) | **`687.5 tok/s`** (`-70.3%`) |
 | **8× H200** (141 GB) | Steady decode window `pr=64 (agg=512)` *(client `perf_counter` ÷ 40; derived window rate)* | `30.55 ms` *(16,758 tok/s)* | `49.23 ms` *(10,400 tok/s)* | `54.44 ms` *(9,406 tok/s)* |
 | **8× H200** (141 GB) | **E2E `8K→1K (agg=64)` measured output throughput** | **`3,849.2 tok/s`** | **`1,391.6 tok/s`** (`-63.8%`) | **`1,215.5 tok/s`** (`-68.4%`) |
 

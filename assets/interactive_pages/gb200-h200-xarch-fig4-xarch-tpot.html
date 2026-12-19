@@ -1489,13 +1489,15 @@ window.MO = { reducedMotion, EASE, freezeMotion, unfreezeMotion, tickMotion, fmt
     { lbl: "pr=64",   sub: "agg 512",      h0: 28.54, h1: 52.71, hPct: "+84.7%",  hTps: "-44.0%", g0: 13.77, g1: 34.14, gPct: "+147.9%", gTps: "-58.9%" },
     { lbl: "1K/4K",   sub: "pr=8 (64)",    h0: 14.21, h1: 21.60, hPct: "+52.0%",  hTps: "-36.3%", g0: 9.27,  g1: 16.35, gPct: "+76.5%",  gTps: "-46.4%" },
     { lbl: "1K/4K",   sub: "pr=32 (256)",  h0: 23.79, h1: 37.60, hPct: "+58.0%",  hTps: "-39.6%", g0: 11.57, g1: 25.35, gPct: "+119.1%", gTps: "-57.5%" },
+    { lbl: "8K/1K",   sub: "pr=1 (8)",     h0: 11.03, h1: 16.62, hPct: "+50.7%",  hTps: "-45.7%", g0: 7.89,  g1: 13.78, gPct: "+74.7%",  gTps: "-52.6%" },
+    { lbl: "8K/1K",   sub: "pr=4 (32)",    h0: 12.68, h1: 22.34, hPct: "+76.2%",  hTps: "-59.6%", g0: 8.60,  g1: 17.67, gPct: "+105.5%", gTps: "-65.4%" },
     { lbl: "8K/1K",   sub: "pr=8 (64)",    h0: 15.02, h1: 35.16, hPct: "+134.1%", hTps: "-68.0%", g0: 9.42,  g1: 22.05, gPct: "+134.0%", gTps: "-71.6%" },
   ];
 
   const X0 = 48, X1 = 730, PT = 38, PH = 228, PB = PT + PH, VMAX = 285;
   const Y = (v) => PB - (v / VMAX) * PH;
   const slot = (X1 - X0) / ROWS.length;
-  const BW = 32, BG = 14, PITCH = BW + BG, GW = 2 * BW + BG, pad = (slot - GW) / 2;
+  const BW = 24, BG = 8, PITCH = BW + BG, GW = 2 * BW + BG, pad = (slot - GW) / 2;
 
   FK.text(S, 0, 18, "RELATIVE TPOT VS NATIVE BI=0 (100% = NO OVERHEAD)", "t-head");
   FK.text(S, X1, 18, "BI=0 = 100% BASELINE", "t-head", { "text-anchor": "end" });

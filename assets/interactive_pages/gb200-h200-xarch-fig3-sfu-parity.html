@@ -519,12 +519,12 @@ body {
   <div class="fig-head">
     <p class="fig-kicker">Figure 3 · Hardware Ground Truth (2/2) · 41 Ops × 8 SM Archs</p>
     <h1 class="fig-title">Exhaustive SFU / MUFU Bitwise Parity Across 8 Public SM Archs (SM75–SM120)</h1>
-    <p class="fig-sub">Sweeping all 2³² FP32 and 2¹⁶ FP16/BF16 bit patterns (including NaN): identical MD5 across all 8 SM archs; SFU is not the cause of NVIDIA cross-gen drift.</p>
+    <p class="fig-sub">Sweeping all 2³² FP32 and 2¹⁶ FP16/BF16 bit patterns (including NaN) under pinned CUDA/driver flags: identical MD5 wherever an op is supported across 8 SM archs.</p>
   </div>
   <div class="fig-frame"><span class="fig-corners"></span>
     <svg class="fig-stage" id="stage" viewBox="0 0 736 336" role="img"
-      aria-label="All 41 PTX .approx and CUDA math ops produce bitwise-identical outputs across 8 public SM architectures from SM75 Turing to SM120 Blackwell."></svg>
-    <p class="fig-note">Exhaustive MUFU/SFU audit (SM75–SM120 shipping GPUs) · Full sweep takes seconds/GPU · Cross-vendor GPU lookup tables differ; use 0-SFU software polynomials.</p>
+      aria-label="All 41 PTX .approx MUFU ops, rcp.f64, and CUDA math library ops produce bitwise-identical outputs wherever supported across 8 public SM architectures from SM75 Turing to SM120 Blackwell under pinned toolchain flags."></svg>
+    <p class="fig-note">Exhaustive audit (SM75–SM120, pinned CUDA/driver, --fmad=false, no --use_fast_math) · Full sweep takes seconds/GPU · Cross-vendor lookup tables differ; use 0-SFU polynomials.</p>
   </div>
   <div class="fig-legend">
     <span><i class="m-green"></i>Bitwise identical on all inputs (=)</span>
@@ -557,7 +557,7 @@ body {
     { op: "tanh.approx.f32 (2³²)",       st: [1,1,1,1,1,1,1,1] },
     { op: "ex2.approx.f16x2 (2¹⁶)",      st: [1,1,1,1,1,1,2,1] },
     { op: "ex2 / tanh.bf16x2 (2¹⁶)",     st: [0,0,0,0,1,1,2,1] },
-    { op: "expf / logf / rcp.f64",       st: [1,1,1,1,1,1,1,1] },
+    { op: "expf/logf (lib) & rcp.f64",   st: [1,1,1,1,1,1,1,1] },
   ];
 
   const Y0 = 40, RH = 24, RG = 6;
@@ -581,7 +581,7 @@ body {
 
   FK.svg("line", { x1: 6, y1: 286, x2: 730, y2: 286, class: "m-rule" }, S);
   FK.svg("rect", { x: 6,   y: 296, width: 356, height: 34, class: "m-green" }, S);
-  FK.text(S, 16, 317, "NVIDIA cross-gen: reuse MUFU (~1–2 ms) + CI", "t-lab-b");
+  FK.text(S, 16, 317, "NVIDIA cross-gen: reuse MUFU + CI sweep", "t-lab-b");
   FK.svg("rect", { x: 374, y: 296, width: 356, height: 34, class: "m-window" }, S);
   FK.text(S, 384, 317, "Cross-vendor GPUs: 0-SFU polynomials", "t-gold");
 

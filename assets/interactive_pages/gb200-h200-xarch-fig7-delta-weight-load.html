@@ -1436,13 +1436,13 @@ window.MO = { reducedMotion, EASE, freezeMotion, unfreezeMotion, tickMotion, fmt
 <div class="fig" id="fig">
   <div class="fig-head">
     <p class="fig-kicker">Figure 7 · Delta Weight Load · 552B RL Step (vllm#373)</p>
-    <h1 class="fig-title">Cross-Cluster Delta Weight Sync (sparse_disk/2): 6.33× Compression &amp; SHA Gate</h1>
-    <p class="fig-sub">Validated on a decoupled 552B 40-layer RL step: 32B Bitwise-XOR + dense_fallback + Zstd + two-stage reload.</p>
+    <h1 class="fig-title">Cross-Cluster Delta Weight Sync (sparse_disk/2): 6.33× Payload Compression &amp; SHA Gate</h1>
+    <p class="fig-sub">Hardware-agnostic byte-level delta format validated on a decoupled 552B 40-layer RL step across all 8 EP ranks.</p>
   </div>
   <div class="fig-frame"><span class="fig-corners"></span>
     <svg class="fig-stage" id="stage" viewBox="0 0 736 286" role="img"
-      aria-label="On a decoupled 552B 40-layer RL checkpoint step, sparse_disk/2 skips 7,328 of 15,590 tensors and compresses the 48.81 GiB raw size of 8,262 changed tensors to 7.71 GiB (6.33x), with 0 SHA mismatches across 8/8 EP ranks."></svg>
-    <p class="fig-note">Decoupled 552B 40-layer RL checkpoint step (vllm#373) · 48.81 GiB = raw size of 8,262 changed tensors</p>
+      aria-label="On a decoupled 552B 40-layer RL checkpoint step across all 8 EP ranks, sparse_disk/2 skips 7,328 of 15,590 release tensors and compresses the 48.81 GiB aggregate raw size of 8,262 changed tensors to 7.71 GiB across 321 .sdz shards (6.33x lossless payload compression), with 0 SHA mismatches across 8/8 EP ranks."></svg>
+    <p class="fig-note">Hardware-agnostic sparse_disk/2 (vllm#373) · Decoupled 552B 40-layer RL step · 48.81 → 7.71 GiB &amp; 321 .sdz shards are aggregate across all 8 EP ranks (excluding frozen Engram)</p>
   </div>
   <div class="fig-legend">
     <span><i class="m-skipped"></i>Unchanged skipped 7,328 (47.0%)</span>
@@ -1483,12 +1483,12 @@ window.MO = { reducedMotion, EASE, freezeMotion, unfreezeMotion, tickMotion, fmt
   const TX = 128, TW = 602;
   FK.text(S, 6, 146, "Changed raw", "t-lab-b");
   FK.svg("rect", { x: TX, y: 130, width: TW, height: 22, class: "m-computed" }, S);
-  FK.text(S, TX + TW / 2, 145, "48.81 GiB (raw size of 8,262 changed tensors · 1.00×)", "t-num", { "text-anchor": "middle" });
+  FK.text(S, TX + TW / 2, 145, "48.81 GiB (aggregate raw size of 8,262 changed tensors · 8 EP ranks)", "t-num", { "text-anchor": "middle" });
 
   FK.text(S, 6, 178, "sparse_disk/2", "t-lab-b");
   const barComp = FK.svg("rect", { x: TX, y: 162, width: TW, height: 22, class: "m-accent" }, S);
   const compW = TW * (7.71 / 48.81);
-  const compLbl = FK.text(S, TX + compW + 10, 177, "7.71 GiB (321 .sdz) → 6.33× lossless compression", "t-gold");
+  const compLbl = FK.text(S, TX + compW + 10, 177, "7.71 GiB (321 .sdz total) → 6.33× lossless payload compression", "t-gold");
 
   FK.text(S, 6, 212, "15,590 RELEASE TENSORS COMPOSITION", "t-head");
   const wSkip = TW * (7328 / 15590);
