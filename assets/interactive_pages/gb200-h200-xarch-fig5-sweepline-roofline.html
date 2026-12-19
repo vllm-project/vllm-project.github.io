@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>H200 DP7 and GB200 8-Rank Non-Overlapping Step Attribution</title>
+<title>H200 Rank 7 and GB200 8-Rank Non-Overlapping Step Attribution</title>
 <style>
 /* figkit.css — shared look for vLLM blog figures.
    Every figure page links this file; build.py inlines it. Do not restyle these
@@ -519,12 +519,12 @@ body {
 <div class="fig" id="fig">
   <div class="fig-head">
     <p class="fig-kicker">Figure 5 · Non-Overlapping Step Attribution · pr=64 (agg=512)</p>
-    <h1 class="fig-title">Where Does Step Latency Go? H200 DP7 &amp; GB200 8-Rank Exclusive Traces</h1>
+    <h1 class="fig-title">Where Does Step Latency Go? H200 Rank 7 &amp; GB200 8-Rank Exclusive Traces</h1>
     <p class="fig-sub">40-layer same-trace attribution: H200 delta is 92.5% MoE/Dense/EP; GB200 non-GEMM is already 17.49 ms, so GEMM-only changes cannot hit ≤20%.</p>
   </div>
   <div class="fig-frame"><span class="fig-corners"></span>
     <svg class="fig-stage" id="stage" viewBox="0 0 736 336" role="img"
-      aria-label="H200 DP7 single-rank step grows from 32.24 to 55.99 ms with MoE, Dense, and EP explaining 92.5%; GB200 8-rank step grows from 14.08 to 35.40 ms with 17.91 ms GEMM and 17.49 ms non-GEMM."></svg>
+      aria-label="H200 rank 7 (of DP8/EP8) step grows from 32.24 to 55.99 ms with MoE, Dense, and EP explaining 92.5%; GB200 8-rank step grows from 14.08 to 35.40 ms with 17.91 ms GEMM and 17.49 ms non-GEMM."></svg>
     <p class="fig-note">Same-trace 40-layer exclusive traces (no microbenchmark mixing): H200 rank 7 of DP8/EP8 (11 BI=0 / 12 BI=1 decode steps); GB200 8-rank mean (14 BI=0 / 12 BI=1 decode steps); GB200 mHC/Norm/Q/Aux (4.37 ms) = mHC/Norm/Engram (2.42 ms) + Quant/Aux (1.95 ms); 100% closed.</p>
   </div>
   <div class="fig-legend">

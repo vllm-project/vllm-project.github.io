@@ -1541,10 +1541,10 @@ window.MO = { reducedMotion, EASE, freezeMotion, unfreezeMotion, tickMotion, fmt
       }, S);
       bars.push({ el: r, y: yTop, h });
 
-      const lblY = (gi === 5 && si === 0) ? yTop - 24 : yTop - 7;
+      const lblY = (si === 0) ? yTop - 16 : yTop - 5;
       FK.text(S, x + BW / 2, lblY, se.pct,
         se.key === "gold" ? "plab t-num k-gold" : "plab t-mut k-blue",
-        { "text-anchor": "middle" });
+        { "text-anchor": "middle", style: "font-size: 9.5px" });
 
       const tipHtml = `<b>${row.lbl} (${row.sub}) · ${se.name}</b><br>TPOT: ${se.v0.toFixed(2)} → <b>${se.v1.toFixed(2)} ms</b> (${se.pct})<br>Measured output TPS: ${se.tps}`;
       const hit = FK.svg("rect", {
