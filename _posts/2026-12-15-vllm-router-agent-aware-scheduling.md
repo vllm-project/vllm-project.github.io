@@ -201,9 +201,9 @@ To match an incoming request, the scheduler queries the index using the engine's
 
 **Deployment and parallelism.** We followed the [vLLM Recipes](https://recipes.vllm.ai/deepseek-ai/DeepSeek-V4.1-Flash). On H20-3e, each node used TP4 × DP2. Both nodes handled prefill and decode in colocated serving. In disaggregated serving, we dedicated one node to each stage. On Ascend 910C, we tested only colocated serving, with DP4 × TP4 per node.
 
-**Workload.** We replayed AgentX Full (`semianalysis_cc_traces_weka_062126`) on both clusters. The dataset contains 393 source sessions and 98,827 model requests. The [InferenceX AgentX Harness 1.0.14](https://github.com/SemiAnalysisAI/agentx-harness/tree/agentx-v1.0.14) sent streaming HTTP requests in the original turn order, preserving subagent dependencies. When a trace and all its subtasks were idle, the harness capped the gap at 300 seconds. When the entire replay was idle, it capped the gap at 10 seconds.
+**Workload.** We replayed AgentX Full (`semianalysis_cc_traces_weka_062126`) on both clusters. The dataset contains 393 source sessions and 98,827 model requests. The [InferenceX AgentX Harness 1.0.14](https://github.com/SemiAnalysisAI/agentx-harness/tree/agentx-v1.0.14) sent streaming HTTP requests in the original turn order, preserving subagent dependencies. When a trace and all its subtasks were idle, the harness capped the gap at 300 seconds. When the entire replay was idle, it capped the gap at 10 seconds. On both platforms, each data point came from a single replay with a one-hour measurement window and random seed 42.
 
-We compared vLLM-Router, vLLM-Router 0.1.15, Dynamo, and SMG on both platforms. We kept each system's deployment settings fixed and varied only the number of concurrent sessions (C). On H20-3e, we tested C8, C32, C64, and C128, with a single one-hour measurement run per point and random seed 42. On Ascend 910C, we tested C16, C32, C64, and C96.
+We compared vLLM-Router, vLLM-Router 0.1.15, Dynamo, and SMG on both platforms. We kept each system's deployment settings fixed and varied only the number of concurrent sessions (C). We tested C8, C32, C64, and C128 on H20-3e and C16, C32, C64, and C96 on Ascend 910C.
 
 | System | Router-to-worker protocol | Features enabled |
 | --- | --- | --- |
