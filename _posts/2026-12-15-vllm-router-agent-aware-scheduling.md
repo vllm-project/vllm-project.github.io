@@ -193,17 +193,17 @@ To match an incoming request, the scheduler queries the index using the engine's
 
 ### 1. Experimental setup
 
-**Model and engine.** We ran DeepSeek-V4.1-Flash-1017 with DSpark speculative decoding. On NVIDIA H20-3e, we used vLLM 0.32.0 with prefix caching, up to 32 concurrent sequences and 8,192 batched tokens per data-parallel (DP) rank. On Ascend 910C, we used W4A8 quantization.
+**Model and engine.** We ran DeepSeek-V4.1-Flash-1017 with DSpark speculative decoding on both platforms. Our vLLM 0.32.0 configuration enabled prefix caching and limited each data-parallel (DP) rank to 32 concurrent sequences and 8,192 tokens per batch. On Ascend 910C, we used W4A8 quantization.
 
-**Worker dependencies.** For disaggregated serving on H20-3e, vLLM-Router used vLLM 0.32.0 workers with experimental patches. We enabled prefill progress reporting on P and short-suffix bypass on D. The colocated tests did not use this configuration. We submitted the changes for upstream review, covering [prefill progress reporting](https://github.com/vllm-project/vllm/pull/68044) in vLLM and [progress feedback](https://github.com/vllm-project/router/pull/469) and [prefill bypass](https://github.com/vllm-project/router/pull/579) in vLLM-Router.
+**Worker dependencies.** For disaggregated serving, vLLM-Router used vLLM 0.32.0 workers with experimental patches for prefill progress reporting on P and short-suffix bypass on D. The colocated tests did not use this configuration. We submitted the changes for upstream review, covering [prefill progress reporting](https://github.com/vllm-project/vllm/pull/68044) in vLLM and [progress feedback](https://github.com/vllm-project/router/pull/469) and [prefill bypass](https://github.com/vllm-project/router/pull/579) in vLLM-Router.
 
 **Hardware.** Both clusters had two servers. Each NVIDIA H20-3e server had 8 GPUs with 140 GB per GPU. Each Ascend 910C server had 16 dies with 64 GB per die.
 
 **Deployment and parallelism.** We followed the [vLLM Recipes](https://recipes.vllm.ai/deepseek-ai/DeepSeek-V4.1-Flash). On H20-3e, each node used TP4 × DP2. Both nodes handled prefill and decode in colocated serving. In disaggregated serving, we dedicated one node to each stage. On Ascend 910C, we tested only colocated serving, with DP4 × TP4 per node.
 
-**Workload.** For the H20-3e benchmarks, we used AgentX Full (`semianalysis_cc_traces_weka_062126`), which contains 393 source sessions and 98,827 model requests. The [InferenceX AgentX Harness 1.0.14](https://github.com/SemiAnalysisAI/agentx-harness/tree/agentx-v1.0.14) sent streaming HTTP requests in the original turn order, preserving subagent dependencies. When a trace and all its subtasks were idle, the harness capped the gap at 300 seconds. When the entire replay was idle, it capped the gap at 10 seconds.
+**Workload.** We replayed AgentX Full (`semianalysis_cc_traces_weka_062126`) on both clusters. The dataset contains 393 source sessions and 98,827 model requests. The [InferenceX AgentX Harness 1.0.14](https://github.com/SemiAnalysisAI/agentx-harness/tree/agentx-v1.0.14) sent streaming HTTP requests in the original turn order, preserving subagent dependencies. When a trace and all its subtasks were idle, the harness capped the gap at 300 seconds. When the entire replay was idle, it capped the gap at 10 seconds.
 
-We kept each system's deployment settings fixed and varied only the number of concurrent sessions (C). On H20-3e, we tested C8, C32, C64, and C128. Each data point comes from a single one-hour measurement run with random seed 42. On Ascend 910C, we tested C16, C32, C64, and C96. Both platforms compared vLLM-Router, vLLM-Router 0.1.15, Dynamo, and SMG.
+We compared vLLM-Router, vLLM-Router 0.1.15, Dynamo, and SMG on both platforms. We kept each system's deployment settings fixed and varied only the number of concurrent sessions (C). On H20-3e, we tested C8, C32, C64, and C128, with a single one-hour measurement run per point and random seed 42. On Ascend 910C, we tested C16, C32, C64, and C96.
 
 | System | Router-to-worker protocol | Features enabled |
 | --- | --- | --- |
