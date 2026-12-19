@@ -109,7 +109,7 @@ Mixing **different SKUs from the same GPU generation** is much simpler. We valid
 
 ## 4. Cross-Cluster Delta Weight Sync: `sparse_disk/2`
 
-Heterogeneous or cross-cluster RL cannot share on-GPU CUDA IPC, and transferring a full 552B checkpoint every step stalls training. Fortunately, **after one RL step, nearly half of all model tensors do not change at all, and changed weights typically flip only their lowest bits**. We built **`sparse_disk/2`** in [aoshen02/vllm#373](https://github.com/aoshen02/vllm/pull/373) as a **hardware-agnostic** byte-level delta format and validated its 4-stage pipeline independently in a **separate 8-GPU 552B 40-layer 2-step RL loop** (distinct from the GB200 ↔ H200 forward study above):
+Heterogeneous or cross-cluster RL cannot share on-GPU CUDA IPC, and transferring a full 552B checkpoint every step stalls training. Fortunately, **after one RL step, nearly half of all model tensors do not change at all, and changed weights typically flip only their lowest bits**. Inspired by Baseten's bitwise-XOR + Zstd delta weight sync design ([Optimizing Delta Weight Syncs for Managed Rollouts](https://www.baseten.co/blog/optimizing-delta-weight-syncs-for-managed-rollouts/), [The Fastest Delta Weight Syncs in the World](https://www.baseten.co/blog/the-fastest-delta-weight-syncs-in-the-world/)) and building directly on vLLM's upstream `sparse_disk` backend ([vllm#69112](https://github.com/vllm-project/vllm/pull/69112)), we implemented **`sparse_disk/2`** in [aoshen02/vllm#373](https://github.com/aoshen02/vllm/pull/373) as a **hardware-agnostic** byte-level delta format and validated its 4-stage pipeline independently in a **separate 8-GPU 552B 40-layer 2-step RL loop** (distinct from the GB200 ↔ H200 forward study above):
 
 <iframe class="vllm-embed" src="/assets/interactive_pages/gb200-h200-xarch-fig7-delta-weight-load.html" title="Cross-Cluster Delta Weight Sync sparse_disk/2 Pipeline and Compression" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 760px; border: 0; overflow: hidden;"></iframe>
 
@@ -141,7 +141,11 @@ Alongside the three-tier map in Figure 8, three practical pitfalls mattered most
 - **vLLM cross-arch (`SM90 ↔ SM100`) + Hopper BI + `sparse_disk/2`**: [vllm-project/zero-mismatch-rl@`vllm/deepseek-v4.1-flash-xarch`](https://github.com/vllm-project/zero-mismatch-rl/tree/vllm/deepseek-v4.1-flash-xarch) (pinned on `vllm-project/vllm@203b1554d0` / `vLLM 0.35.0rc1`)
 - **Route B standalone benchmark (K256 / Layer-6 replay)**: [vllm-project/zero-mismatch-rl@`perf/deepseek-v4.1-flash-humming-k256`](https://github.com/vllm-project/zero-mismatch-rl/tree/perf/deepseek-v4.1-flash-humming-k256)
 - **Case notes**: [vllm-project/zero-mismatch-rl `xarch-gb200-h200.md`](https://github.com/vllm-project/zero-mismatch-rl/blob/main/cases/deepseek-v4.1-flash/xarch-gb200-h200.md)
-- **Delta weight sync (`sparse_disk/2`) PR**: [aoshen02/vllm#373](https://github.com/aoshen02/vllm/pull/373)
+- **Delta weight sync (`sparse_disk/2`) PR**: [aoshen02/vllm#373](https://github.com/aoshen02/vllm/pull/373) (extending upstream `sparse_disk` in [vllm#69112](https://github.com/vllm-project/vllm/pull/69112))
+
+## Acknowledgements
+
+We thank the **Baseten** team for pioneering and sharing the bitwise-XOR + Zstd delta weight sync architecture for managed RL rollouts ([Optimizing Delta Weight Syncs for Managed Rollouts](https://www.baseten.co/blog/optimizing-delta-weight-syncs-for-managed-rollouts/), [The Fastest Delta Weight Syncs in the World](https://www.baseten.co/blog/the-fastest-delta-weight-syncs-in-the-world/)), which directly inspired the `sparse_disk/2` XOR + Zstd format in Section 4. We also thank **Shuolei Wang** (`@ShuoleiWang`) and **Aravind Kurapati** (`@AravindKurapati`) for designing and upstreaming vLLM's `sparse_disk` weight-transfer engine ([vllm#69112](https://github.com/vllm-project/vllm/pull/69112), [#61083](https://github.com/vllm-project/vllm/pull/61083)).
 
 ---
 
