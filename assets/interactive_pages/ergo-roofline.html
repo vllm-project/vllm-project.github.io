@@ -511,7 +511,6 @@ body {
 <div class="fig" id="fig">
   <div class="fig-head">
     <p class="fig-kicker">Roofline · GEMM2 stage, layer 32</p>
-    <h1 class="fig-title" id="title"></h1>
     <p class="fig-sub">Throughput against FLOPs per byte read, for the dense and the sparse GEMM2. Both count the FLOPs of the full dense product, so skipping rows moves a point right: same result, fewer bytes. Hover a point.</p>
     <div class="fig-seg" role="group" aria-label="GPU" id="gpu" style="margin-top:12px"><button type="button" data-v="h200" aria-pressed="true">Hopper · H200</button><button type="button" data-v="b300">Blackwell · B300</button></div>
   </div>
@@ -534,10 +533,9 @@ body {
   const NAME = { h200: "H200", b300: "B300" };
   const NOTE = {
     h200: "Whole stage (activation, prep and GEMM), CUDA graph, cold L2, 32 captured steps. Limits: 4.8 TB/s HBM (4.29 TB/s measured with a copy) and 989 TFLOP/s, the BF16 tensor-core peak, because both kernels compute in BF16.",
-    b300: "Whole stage (activation quantization or prep, and GEMM) outside TRT-LLM: DeepGEMM against our standalone sparse kernels, CUDA graph, warm L2, 32 captured steps. 4-bit rows: the exact MXFP4 kernel without the re-encode (sw13), reading only kept rows and the scales of their groups. With a warm L2 the small batches can reuse weights, so these points flatter both kernels slightly. Limits at maximum clock: 8.0 TB/s HBM (6.54 TB/s measured with a copy) and 4.9 PFLOP/s for MXFP8 × MXFP4.",
+    b300: "Whole stage (activation quantization or prep, and GEMM) outside TRT-LLM: DeepGEMM against our standalone sparse kernels, CUDA graph, warm L2, 32 captured steps. 4-bit rows: the exact MXFP4 kernel without the re-encode, reading only kept rows and the scales of their groups. With a warm L2 the small batches can reuse weights, so these points flatter both kernels slightly. Limits at maximum clock: 8.0 TB/s HBM (6.54 TB/s measured with a copy) and 4.9 PFLOP/s for MXFP8 × MXFP4.",
   };
   let G = "h200", mode = null;
-  const rng = (a) => { const v = a.map((p) => p.pct); return `${Math.min(...v)}–${Math.max(...v)}%`; };
   function draw() {
     while (S.lastChild) S.removeChild(S.lastChild);
     const st = mode, d = D[G], W = st ? 360 : 736, H = st ? 320 : 390, PL = st ? 44 : 58, PR = 18, PT = 16, PB = 44, lg = Math.log10;
@@ -566,9 +564,6 @@ body {
         hit.addEventListener("mouseleave", hide);
       });
     });
-    document.getElementById("title").textContent = G === "h200"
-      ? `On H200, skipping rows raises the bandwidth limit, but the sparse kernel reaches only ${rng(d.sparse)} of it; the dense one reaches ${rng(d.dense)} of its own.`
-      : `On B300, 4-bit sparse rows move furthest right but stay low, at ${rng(d.fp4)} of their limit; re-encoded 8-bit rows give up some of that move and reach ${rng(d.sparse)}, so they run faster.`;
     document.getElementById("lg4").style.display = G === "b300" ? "" : "none";
     document.getElementById("lgs").textContent = G === "b300" ? "sparse, 8-bit rows (shipped)" : "sparse GEMM2";
     document.getElementById("note").textContent = NOTE[G];
