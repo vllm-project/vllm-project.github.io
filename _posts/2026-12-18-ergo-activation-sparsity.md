@@ -16,8 +16,8 @@ tags:
 
 ## TL;DR
 
-- **Ergo’s zeros can save memory reads.** At batch size 16, 84–97% of its routed experts’ down-projection inputs are exactly zero. Specialized kernels skip the corresponding weight rows without pruning nonzero activations or fine-tuning the model.
-- **That makes decode up to 16% faster.** Across the tested concurrencies up to 64 requests, we measured 6–16% speedups on H200 and 9–16% on B200 and GB200. The kernels use different approaches to gather individual rows on Hopper and Blackwell.
+- **Ergo’s use of squared ReLU (ReLU²) generates exploitable activation sparsity.** At batch size 16, 84–97% of its routed experts’ down-projection inputs are exactly zero. Specialized kernels skip the corresponding weight rows without pruning nonzero activations or fine-tuning the model.
+- **Exploiting this sparsity can make decode up to 16% faster.** Across the tested concurrencies up to 64 requests, we measured 6–16% speedups on H200 and 9–16% on B200 and GB200. The kernels use different approaches to gather individual rows on Hopper and Blackwell.
 - **The benefit depends on the workload.** Sparse execution helps memory-bound decode. Larger steps favor dense execution, and keeping a second weight copy reduces KV-cache capacity. We explore a single-copy decode prototype for long-context agentic serving below.
 
 The experimental implementation is proposed in [vLLM](https://github.com/vllm-project/vllm/pull/73735) and [Humming](https://github.com/vllm-project/humming/pull/281).
