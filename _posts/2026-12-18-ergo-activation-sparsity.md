@@ -197,7 +197,7 @@ The 8-bit kernel can copy rows directly into the required layout and pack active
 *Figure 12. 4-bit against 8-bit sparse rows on B300. 4-bit rows read the fewest bytes, but the tensor core still gets almost every row, most of them zero. Re-encoded rows read more bytes and give it only the rows that matter.*
 
 > [!NOTE]
-> Fewer bytes are necessary but not enough: on Hopper the 4-bit decode limits the kernel, and on Blackwell the rest of the MoE stage sets the ceiling.
+> Fewer bytes are necessary but not enough: on Hopper the 4-bit decode limits the kernel, and on Blackwell the rest of the MoE stage (routing and GEMM1) sets the ceiling.
 
 ## End-to-End Evaluation
 

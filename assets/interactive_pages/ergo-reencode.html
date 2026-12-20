@@ -528,7 +528,7 @@ body {
     <span><i class="s-blue"></i>nonzero activation</span>
     <span><i class="s-gold"></i>needed W2 row</span>
     <span><i style="background:var(--stone-line)"></i>loaded, multiplied by zero</span>
-    <span><i style="background:var(--slate-t);border:1px solid var(--rule)"></i>zero, skipped</span>
+    <span><i style="background:var(--slate-t);border:1px solid var(--rule)"></i>zero or skipped</span>
     <span><i class="m-skipped"></i>padding (input 0)</span>
     <span>colored strips: which scale group a value's scale comes from; black: one scale for the whole block</span>
   </div>
@@ -546,7 +546,7 @@ body {
     ["Dense: each block of 32 channels is one scale group on both sides, so the tensor core gets one activation scale and one W2 scale per block, but reads all 128 rows.",
      "What TRT-LLM's dense GEMM2 does. GEMM1 writes the activations in MXFP8 with one scale per 32 channels (a–d), and W2 is MXFP4 with one scale per 32 rows (A–D); both line up with the tensor core's blocks. 112 of the 128 rows are multiplied by zero."],
     ["Packing the 16 listed channels into one block mixes four scale groups on each side, but the tensor core takes only one scale per block for each operand.",
-     "A 4-bit weight cannot take on another group's scale: E2M1 has only two exponent bits. GEMM1's activation scales also belong to its own groups. This is why gathering the stored 4-bit rows does not work on Blackwell."],
+     "A 4-bit weight cannot take on another group's scale: E2M1 has only two exponent bits. GEMM1's activation scales also belong to its own groups. This is why the stored 4-bit rows can't be packed together on Blackwell."],
     ["Once, at load time, W2 is re-encoded to 8 bits with one scale per output column. That scale is the same for every row, so the W2 side of any packed block has one scale.",
      "Each weight's group scale is folded into its E4M3 value, and every row of a column shares one scale. This conversion is exact for almost every weight. A row costs twice the bytes. The activations still carry four scales."],
     ["At every step, each token's packed block of activations gets one new scale. The activations stay MXFP8; only the 32 values that share a scale change. Both sides now have one scale per block, and the tensor core reads 32 rows instead of 128.",

@@ -514,7 +514,7 @@ body {
   </div>
   <div class="fig-frame"><span class="fig-corners"></span>
     <svg class="fig-stage" id="stage" role="img" aria-label="Layer 8 speedup of the sparse path against batch size. H200 GEMM2 stage: 1.66 to 2.11 times over Humming W4A8, 2.13 to 2.91 times over Marlin W4A16. B300 MoE stage: 1.24 to 1.30 times over TRT-LLM."></svg>
-    <p class="fig-note">The two panels use different scales. Times are for one of the 8 GPUs. On H200, the sparse and W4A8 times include ReLU² and the preparation of GEMM2's input; Marlin is timed without ReLU², so the speedup over it is slightly understated. On B300, the gain includes our faster finalizer. Hover for times in µs.</p>
+    <p class="fig-note">The two panels use different scales. On H200, the sparse and W4A8 times include ReLU² and the preparation of GEMM2's input; Marlin is timed without ReLU², so the speedup over it is slightly understated. On B300, the gain includes our faster finalizer. Hover for times in µs.</p>
   </div>
   <div class="fig-legend">
     <span><i class="s-gold"></i>vs Humming W4A8 (vLLM default)</span>
