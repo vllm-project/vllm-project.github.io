@@ -84,7 +84,7 @@ No single-request signal fixes these. Routing an agent well takes fluency in two
 
 ### 1. It Reads the Agent
 
-A harness speaks to the model through user turns, and most of them aren't the user's. The Router knows the harness behind each call (Claude Code, Codex, OpenCode, OpenClaw, DeepSeek Harness and Antigravity) and reads the newest user turn the way Claude Code, Codex, OpenCode and OpenClaw write it in their own code. Every response names the kind of turn in `x-vsr-turn-kind`, and Router Replay records it:
+A harness speaks to the model through user turns, and most of them aren't the user's. The Router knows the harness behind each call (Claude Code, Codex, OpenCode, OpenClaw, Antigravity, DeepSeek Harness and Pi) and reads the newest user turn the way Claude Code, Codex, OpenCode and OpenClaw write it in their own code. Every response names the kind of turn in `x-vsr-turn-kind`, and Router Replay records it:
 
 | Turn kind | What it is | For example |
 |---|---|---|
