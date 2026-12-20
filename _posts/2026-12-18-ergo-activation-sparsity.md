@@ -1,7 +1,7 @@
 ---
 layout: post
 title: "Exploiting Activation Sparsity in Amazon Ergo"
-author: "Roberto L. Castro"
+author: "Roberto L. Castro (Red Hat)"
 modern_tables: true
 math: true
 summary: "Ergo’s ReLU² activations let specialized vLLM kernels skip unused expert weights, speeding up memory-bound decode by up to 16% on Hopper and Blackwell GPUs."
