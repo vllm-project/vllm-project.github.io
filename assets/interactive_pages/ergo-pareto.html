@@ -570,8 +570,8 @@ body {
            "Per-user speed = aiperf output throughput per user (hover for TTFT: 0.30 s → 16.6 s at 32 sessions). KV cache: 18.8M tokens for main, 3.6M with the sparse path; the Blackwell copy is 8-bit, twice the size of the dense weights."],
   };
   let K = "h200", mode = null;
-  function draw(anim) {
-    if (K === "pd_agentx_why") return drawWhy(anim);
+  function draw() {
+    if (K === "pd_agentx_why") return drawWhy();
     while (S.lastChild) S.removeChild(S.lastChild);
     const st = mode, W = st ? 360 : 736, H = st ? 300 : 380, PL = st ? 48 : 62, PR = st ? 14 : 28, PT = 18, PB = 46;
     S.setAttribute("viewBox", `0 0 ${W} ${H}`);
@@ -598,11 +598,13 @@ body {
     });
     ser.forEach((s, si) => {
       const col = COL[s.kind], P = s.pts.map(([c, m, t, ex]) => [X(1000 / m), Y(t), c, m, t, ex]);
-      const pl = FK.svg("polyline", { points: P.map(([x]) => `${x},${Y(0)}`).join(" "), style: `fill:none;stroke:${col};stroke-width:2.2;stroke-dasharray:${DASH[s.kind]}` }, S);
-      pl.setAttribute("points", P.map(([x, y]) => `${x},${y}`).join(" "));
+      FK.svg("polyline", { points: P.map(([x, y]) => `${x},${y}`).join(" "), style: `fill:none;stroke:${col};stroke-width:2.2;stroke-dasharray:${DASH[s.kind]}` }, S);
       P.forEach(([x, y, c, m, t, ex]) => {
-        const mk = s.kind === "base" ? FK.svg("rect", { x: x - 4, y: Y(0) - 4, width: 8, height: 8, style: `fill:${col}` }, S) : FK.svg("circle", { cx: x, cy: Y(0), r: 4.5, style: `fill:${s.kind === "sparse2" || s.kind === "alt" ? "var(--bg)" : col};stroke:${col};stroke-width:1.8` }, S);
-        if (s.kind === "base") FK.tween(mk, { y: y - 4 }, anim ? 450 : 0); else FK.tween(mk, { cy: y }, anim ? 450 : 0);
+        if (s.kind === "base") {
+          FK.svg("rect", { x: x - 4, y: y - 4, width: 8, height: 8, style: `fill:${col}` }, S);
+        } else {
+          FK.svg("circle", { cx: x, cy: y, r: 4.5, style: `fill:${s.kind === "sparse2" || s.kind === "alt" ? "var(--bg)" : col};stroke:${col};stroke-width:1.8` }, S);
+        }
         const lab = s.kind === "alt" ? c === 256 : s.kind === "sparse2" ? [96, 128, 256].includes(c) : (!st || [1, 16, 64, 256].includes(c));
         if (gain) {
           const up = s.kind !== "base", g = gain[c], lf = up === (c === 32) && K !== "pd_agentx";   // sparse labels sit right of the point, except c32
@@ -627,7 +629,7 @@ body {
       : `<span><i style="background:${s.kind === "sparse2" || s.kind === "alt" ? "transparent" : COL[s.kind]};border:2px solid ${COL[s.kind]};border-radius:50%"></i>${s.name}</span>`).join("");
     document.querySelectorAll("#setup button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.k === K));
   }
-  function drawWhy(anim) {
+  function drawWhy() {
     while (S.lastChild) S.removeChild(S.lastChild);
     const st = mode, W = st ? 360 : 736, H = st ? 300 : 380, PL = st ? 54 : 70, PR = st ? 12 : 24, PT = 32, PB = 54;
     S.setAttribute("viewBox", `0 0 ${W} ${H}`);
@@ -667,8 +669,8 @@ body {
   function show(e, html) { tip.innerHTML = html; tip.classList.add("show"); const r = tip.getBoundingClientRect();
     tip.style.left = Math.max(8, Math.min(e.clientX + 14, innerWidth - r.width - 8)) + "px"; tip.style.top = e.clientY + 16 + "px"; }
   function hide() { tip.classList.remove("show"); }
-  document.querySelectorAll("#setup button").forEach((b) => (b.onclick = () => { K = b.dataset.k; draw(true); }));
-  const fit = () => { const s = document.getElementById("fig").clientWidth < 560; if (s !== mode) { mode = s; draw(false); } };
+  document.querySelectorAll("#setup button").forEach((b) => (b.onclick = () => { K = b.dataset.k; draw(); }));
+  const fit = () => { const s = document.getElementById("fig").clientWidth < 560; if (s !== mode) { mode = s; draw(); } };
   new ResizeObserver(fit).observe(document.getElementById("fig"));
   fit();
 })();
