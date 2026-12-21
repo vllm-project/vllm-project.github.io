@@ -513,15 +513,15 @@ body {
     <p class="fig-kicker">Amazon Ergo · the MoE block of layers 1–63</p>
   </div>
   <div class="fig-frame"><span class="fig-corners"></span>
-    <svg class="fig-stage" id="stage" role="img" aria-label="Ergo MoE block. The 8,192-wide hidden state goes to the shared expert, to the routed experts and to a sigmoid router that picks 8 of 256 and gives their weights. Each expert is GEMM1 with W1, a squared ReLU and GEMM2 with W2. A routed expert is 4,096 channels wide, MXFP4, 34 MiB; the shared expert is 8,192 channels wide, BF16, 256 MiB, split over 8 GPUs with 1,024 channels each. Each chosen expert's output is normalized with RMSNorm and a learned scale, weighted by its routing weight and summed; the normalized shared expert output is added. GEMM2 and the normalize and sum steps, the finalizer, are what this post speeds up."></svg>
-    <p class="fig-note">Width is the number of channels. 11 of the 256 routed experts are drawn, with the token's 8 in gold; which ones is illustrative. Hover a block for details.</p>
+    <svg class="fig-stage" id="stage" role="img" aria-label="The router picks 8 of 256 experts for one token. A shared expert also processes the token. Each expert applies ReLU² between GEMM1 and GEMM2. The layer combines the normalized outputs using the router's weights for the 8 selected experts."></svg>
+    <p class="fig-note">The 8 routed experts selected for this token are shown in gold. Each expert's width reflects its channel count.</p>
   </div>
   <div class="fig-legend">
     <span><i class="s-gold"></i>chosen routed expert</span>
     <span><i style="border:1.5px dashed var(--line)"></i>not chosen</span>
     <span><i class="s-blue"></i>shared expert: one GPU's slice</span>
     <span><i style="background:color-mix(in srgb,var(--series-blue) 22%,var(--bg))"></i>the other 7 slices</span>
-    <span><i style="border:1.5px dashed var(--series-gold)"></i>what this post speeds up, with GEMM2 (W2)</span>
+    <span><i style="border:1.5px dashed var(--series-gold)"></i>optimized steps</span>
     <span><i style="background:var(--ink)"></i>nonzero channel after ReLU²</span>
   </div>
 </div>
@@ -625,7 +625,7 @@ body {
     T(shX + shW / 2, eY - 5, "S", "t-lab-b", st ? 7.5 : 10.5, "middle", 700);
     T(shX, eY + eh + 13, st ? "BF16" : "8,192 channels · BF16", "t-mut", fs - .5);
     if (!st) T(shX, eY + eh + 26, "256 MiB · 1/8 per GPU", "t-mut", fs - .5);
-    // ---- normalize, weighted sum (the finalizer)
+    // ---- normalize, weighted sum
     const nY = eY + eh + (st ? 36 : 46), nX = eX0 - 4, nW = (st ? W - 16 : eX1 + 4) - nX;
     names.forEach((n, i) => { if (chosen.has(n)) down(slot(i) + w / 2, eY + eh + 16, nY); });
     box(nX, nY, nW, 32, "norm", [[st ? "normalize: g_e ⊙ RMSNorm(y_e)" : "normalize each chosen expert's output: g_e ⊙ RMSNorm(y_e)", "t-lab-b", st ? 10.5 : 11.5, 600]], GOLDBOX);
@@ -634,7 +634,6 @@ body {
     box(sX, sY, sW, 30, "sum", [["weighted sum over the 8: Σ p_e · (…)", "t-lab-b", st ? 10.5 : 11.5, 600]], GOLDBOX);
     // routing weights into the sum
     P(`M${lane},${mid}V${sY + 15}H${sX + sW + 5}`, "stroke-dasharray:3 3"); head(sX + sW, sY + 15, "l"); T(lane - 6, sY + 10, "p_e", "t-mut", 10.5, "end");
-    T(nX, nY - 7, "finalizer", "t-lab-b", st ? 9.5 : 10.5, null, 600);
     // ---- shared norm, sum, output
     const pY = sY + 30 + 30, pX = sX + sW / 2;
     const snY = nY + 6, snW = st ? 0 : shW;
