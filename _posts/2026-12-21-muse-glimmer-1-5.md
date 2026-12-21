@@ -28,7 +28,7 @@ vLLM serves Muse Glimmer 1.5 wherever you want to run it: locally on an NVIDIA D
 
 - **Local AI on DGX Spark and RTX 5090.** The NVFP4 checkpoint (17.4 GB) and its DFlash2 drafter (1.9 GB) fit on one 32 GB RTX 5090 with room for the KV cache. For a single user, vLLM decodes **413.5 tokens/s on an RTX 5090** and **64.7 tokens/s on a DGX Spark**.
 - **At scale on NVIDIA and AMD.** At 128 concurrent requests, one GPU serves **9,919 output tokens/s on GB300**, 8,805 on GB200 and **5,072 on AMD Instinct MI355X**.
-- **DFlash2 that adapts to load.** For a single user on GB300, Glimmer advances 4.37 tokens per verification step on average. As the batch grows, vLLM checks fewer draft tokens per request, going from 15 to 3.
+- **DFlash2 that adapts to load.** For a single user on GB300, Glimmer advances 4.7 tokens per verification step (median of 31 runs). As the batch grows, vLLM checks fewer draft tokens per request, going from 15 to 3.
 - **MXFP4 on AMD.** On MI355X, vLLM converts the NVFP4 checkpoint’s feed-forward layers to MXFP4 at load time, so AITER runs them in MXFP4.
 
 We provide Docker images with Muse Glimmer 1.5 support: `vllm/vllm-openai:muse-glimmer-15` for NVIDIA (x86_64 and arm64) and `vllm/vllm-openai-rocm:muse-glimmer-15` for AMD. On NVIDIA Blackwell datacenter GPUs:
