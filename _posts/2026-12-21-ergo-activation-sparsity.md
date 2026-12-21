@@ -28,7 +28,7 @@ Amazon Ergo [1] is a mixture-of-experts (MoE) model with one peculiarity: the ex
 ReLU² turns every negative value into exactly zero, so many of the values that enter each expert's second matrix multiplication, the down projection, are zeros.
 Figure 1 shows an illustration of this in one of Ergo's MoE layers.
 
-<iframe class="vllm-embed" src="/assets/figures/ergo-activation-sparsity/ergo-overview.html" title="One Ergo MoE layer in a real decode step: 16 tokens over 256 experts on 8 GPUs, and one expert opened to show GEMM1, squared ReLU and GEMM2" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 560px; border: 0; overflow: hidden;"></iframe>
+<iframe class="vllm-embed" src="/assets/interactive_pages/ergo-overview.html" title="One Ergo MoE layer in a real decode step: 16 tokens over 256 experts on 8 GPUs, and one expert opened to show GEMM1, squared ReLU and GEMM2" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 560px; border: 0; overflow: hidden;"></iframe>
 
 *Figure 1. One real decode step through an Ergo MoE layer (top) and inside one of its experts (bottom). ReLU² zeros most of the input to GEMM2, the down projection.*
 
@@ -62,7 +62,7 @@ It has the same form as a routed expert, two matrix multiplications with a ReLU�
 vLLM splits it across the GPUs with tensor parallelism, so on 8 GPUs each one holds 1,024 of its channels (TP sharding).
 Because the shared expert sees the whole batch while a routed expert sees only a few tokens, _the two behave very differently under activation sparsity_ (see [Characterizing Activation Sparsity in Ergo](#characterizing-activation-sparsity-in-ergo)).
 
-<iframe class="vllm-embed" src="/assets/figures/ergo-activation-sparsity/ergo-arch.html" title="Ergo's MoE block: router, shared expert and routed experts drawn to scale with W1 and W2, the finalizer's normalize and weighted sum, and the output" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 784px; border: 0; overflow: hidden;"></iframe>
+<iframe class="vllm-embed" src="/assets/interactive_pages/ergo-arch.html" title="Ergo's MoE block: router, shared expert and routed experts drawn to scale with W1 and W2, the finalizer's normalize and weighted sum, and the output" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 784px; border: 0; overflow: hidden;"></iframe>
 
 *Figure 2. Ergo's MoE block for one token, with experts drawn to scale.*
 
@@ -81,13 +81,13 @@ At batch size 16, **84–97% of the GEMM2 inputs to Ergo's routed experts are ex
 These numbers barely depend on the workload: other prompts or later decode steps shift them by at most six percentage points.
 They don't depend on the GPU either, so we use the same captures for Hopper and Blackwell.
 
-<iframe class="vllm-embed" src="/assets/figures/ergo-activation-sparsity/ergo-shared.html" title="Per layer and batch size, the share of GEMM2 inputs that are zero and of W2 rows that can be skipped, for the routed experts and the shared expert" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 670px; border: 0; overflow: hidden;"></iframe>
+<iframe class="vllm-embed" src="/assets/interactive_pages/ergo-shared.html" title="Per layer and batch size, the share of GEMM2 inputs that are zero and of W2 rows that can be skipped, for the routed experts and the shared expert" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 670px; border: 0; overflow: hidden;"></iframe>
 
 *Figure 3. Fraction of zero inputs and skippable rows by layer and batch size for routed experts and the shared expert.*
 
 How much of $W_2$ can we skip? For a single token, each zero input lets us skip the corresponding row of $W_2$, if the kernels can skip single rows (we return to this below). When several tokens reach the same expert, we can skip a row only if its channel is zero for **every token**. The expert reads the union of the rows its tokens need (Figure 4).
 
-<iframe class="vllm-embed" src="/assets/figures/ergo-activation-sparsity/ergo-gemm2.html" title="Real experts from one decode step: the union of their routes' nonzero channels selects the W2 rows to read" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 520px; border: 0; overflow: hidden;"></iframe>
+<iframe class="vllm-embed" src="/assets/interactive_pages/ergo-gemm2.html" title="Real experts from one decode step: the union of their routes' nonzero channels selects the W2 rows to read" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 520px; border: 0; overflow: hidden;"></iframe>
 
 *Figure 4. Rows of $W_2$ needed by experts serving different numbers of tokens in one decode step.*
 
@@ -99,7 +99,7 @@ As more tokens are routed to the same expert, the union of their active channels
 
 * Second, tokens routed to the same expert tend to activate similar channels. At layer 32, nine tokens on one expert require 56% of its $W_2$ rows, compared with about 80% for nine randomly sampled routes (Figure 5a).
 
-<iframe class="vllm-embed" src="/assets/figures/ergo-activation-sparsity/ergo-union.html" title="W2 rows an expert must read as more routes land on it, measured against random routes" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 712px; border: 0; overflow: hidden;"></iframe>
+<iframe class="vllm-embed" src="/assets/interactive_pages/ergo-union.html" title="W2 rows an expert must read as more routes land on it, measured against random routes" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 712px; border: 0; overflow: hidden;"></iframe>
 
 *Figure 5. Fraction of $W_2$ rows read as the number of tokens per expert grows (a) and as the batch grows (b).*
 
@@ -107,7 +107,7 @@ We therefore focus on routed experts and leave the shared expert dense. What rem
 
 The hardware's natural unit is a group of 32 channels, because MXFP4 stores one scale per 32 consecutive input channels. In Ergo, however, the zeros are scattered, and a single nonzero activation is enough to keep a whole group. For the typical route at layer 32 in Figure 6, skipping in blocks of 32 still reads 99% of $W_2$, and blocks of 8 still read 74%. Only skipping row by row gets close to what the zeros allow, reading just 15%.
 
-<iframe class="vllm-embed" src="/assets/figures/ergo-activation-sparsity/ergo-route.html" title="One real route: the W2 rows read when skipping blocks of channels against skipping single channels" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 880px; border: 0; overflow: hidden;"></iframe>
+<iframe class="vllm-embed" src="/assets/interactive_pages/ergo-route.html" title="One real route: the W2 rows read when skipping blocks of channels against skipping single channels" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 880px; border: 0; overflow: hidden;"></iframe>
 
 *Figure 6. One route's first 128 channels (top) and all 4,096 channels grouped into columns of 32 (bottom).*
 
@@ -123,7 +123,7 @@ $$
 
 We developed two specialized kernels, one for Blackwell and one for Hopper. The kernels differ in where they build $S$ and pack the activations (Figure 7). On Hopper, a separate **prep kernel** builds one list per expert. On Blackwell, GEMM2 builds the list as it goes, processing up to 16 tokens from one expert and 512 channels at a time.
 
-<iframe class="vllm-embed" src="/assets/figures/ergo-activation-sparsity/ergo-format.html" title="The compressed format of GEMM2's input on Hopper and Blackwell: a list of kept channels, the activations in those channels, and the rows of W2 the list selects" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 570px; border: 0; overflow: hidden;"></iframe>
+<iframe class="vllm-embed" src="/assets/interactive_pages/ergo-format.html" title="The compressed format of GEMM2's input on Hopper and Blackwell: a list of kept channels, the activations in those channels, and the rows of W2 the list selects" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 570px; border: 0; overflow: hidden;"></iframe>
 
 *Figure 7. Four tokens use six of the expert's 16 channels. Hover over a channel index to see how many tokens use that row of $W_2$.*
 
@@ -137,7 +137,7 @@ The GEMM gathers the listed rows into shared memory. In registers, it converts e
 
 Each register holds a pair of values that share a scale. If a group contributes an odd number of rows, we repeat its last row and pair it with a zero activation.
 
-<iframe class="vllm-embed" src="/assets/figures/ergo-activation-sparsity/ergo-gather.html" title="Ergo's sparse GEMM2 on Hopper in four steps on a toy expert: dense reads all 128 rows, the prep lists the rows any token needs and compacts the activations, the GEMM loads only those rows by address, and each row takes its own group scale in registers" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 800px; border: 0; overflow: hidden;"></iframe>
+<iframe class="vllm-embed" src="/assets/interactive_pages/ergo-gather.html" title="Ergo's sparse GEMM2 on Hopper in four steps on a toy expert: dense reads all 128 rows, the prep lists the rows any token needs and compacts the activations, the GEMM loads only those rows by address, and each row takes its own group scale in registers" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 800px; border: 0; overflow: hidden;"></iframe>
 
 *Figure 8. Gathering 16 of 128 rows reduces the multiply from eight tensor-core steps to two.*
 
@@ -154,7 +154,7 @@ Blackwell's fifth-generation tensor cores natively support block-scaled arithmet
 
 The kernel gathers the matching rows of $W_2$ and accumulates in FP32. The result stays in FP32 until the finalizer.
 
-<iframe class="vllm-embed" src="/assets/figures/ergo-activation-sparsity/ergo-reencode.html" title="Blackwell in four steps on a toy expert: dense blocks, packing 4-bit rows mixes scale groups on both operands, re-encoding W2 once gives one scale per column, and re-scaling each packed block of activations at every step gives one activation scale per block" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 800px; border: 0; overflow: hidden;"></iframe>
+<iframe class="vllm-embed" src="/assets/interactive_pages/ergo-reencode.html" title="Blackwell in four steps on a toy expert: dense blocks, packing 4-bit rows mixes scale groups on both operands, re-encoding W2 once gives one scale per column, and re-scaling each packed block of activations at every step gives one activation scale per block" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 800px; border: 0; overflow: hidden;"></iframe>
 
 *Figure 9. Packing the same 16 channels as in Figure 8 into one 32-channel block on Blackwell.*
 
@@ -170,7 +170,7 @@ On H200, the sparse GEMM2 stage is **1.7–2.1× faster** than vLLM's default Hu
 
 On B300, we time the entire fused MoE pipeline. Even including routing and GEMM1, which remain unchanged, we see a **1.24–1.30× speedup** over TRT-LLM.
 
-<iframe class="vllm-embed" src="/assets/figures/ergo-activation-sparsity/ergo-micro.html" title="Layer 8 kernel speedup over the dense paths on H200 and B300" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 640px; border: 0; overflow: hidden;"></iframe>
+<iframe class="vllm-embed" src="/assets/interactive_pages/ergo-micro.html" title="Layer 8 kernel speedup over the dense paths on H200 and B300" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 640px; border: 0; overflow: hidden;"></iframe>
 
 *Figure 10. Speedup at layer 8 for GEMM2 on H200 and the full MoE stage on B300.*
 
@@ -180,7 +180,7 @@ At every batch size we measured, the GEMM2 stage is limited by memory bandwidth 
 
 On H200 the sparse kernel uses little of it: at best it reaches about a third of its limit, while the dense one reaches almost two thirds. On B300 the sparse kernel gets as close to its limit as the dense one from batch 16. However, 8-bit rows cost twice the bytes, so the limit itself rises less.
 
-<iframe class="vllm-embed" src="/assets/figures/ergo-activation-sparsity/ergo-roofline.html" title="Roofline of the dense and sparse GEMM2 stage on H200 and B300" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 640px; border: 0; overflow: hidden;"></iframe>
+<iframe class="vllm-embed" src="/assets/interactive_pages/ergo-roofline.html" title="Roofline of the dense and sparse GEMM2 stage on H200 and B300" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 640px; border: 0; overflow: hidden;"></iframe>
 
 *Figure 11. Rooflines of the GEMM2 stage. Skipping rows moves each point right, under a higher limit. On H200 most of that room stays unused.*
 
@@ -192,7 +192,7 @@ The 4-bit kernel loads only the rows it needs, but those rows span nearly every 
 
 The 8-bit kernel can copy rows directly into the required layout and pack active rows from different groups together. At batch size 16, it feeds the tensor cores about 10,000 rows instead of 33,000. It also reads substantially less than the dense MXFP4 kernel's 146 MB.
 
-<iframe class="vllm-embed" src="/assets/figures/ergo-activation-sparsity/ergo-fp4fp8.html" title="Bytes read, rows fed to the tensor core and stage time for the dense kernel and sparse kernels with 4-bit and 8-bit rows on B300" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 470px; border: 0; overflow: hidden;"></iframe>
+<iframe class="vllm-embed" src="/assets/interactive_pages/ergo-fp4fp8.html" title="Bytes read, rows fed to the tensor core and stage time for the dense kernel and sparse kernels with 4-bit and 8-bit rows on B300" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 470px; border: 0; overflow: hidden;"></iframe>
 
 *Figure 12. 4-bit against 8-bit sparse rows on B300. 4-bit rows read the fewest bytes, but the tensor core still gets almost every row, most of them zero. Re-encoded rows read more bytes and give it only the rows that matter.*
 
@@ -205,7 +205,7 @@ Decode gets faster at every concurrency we measured up to 64 requests. At the PR
 
 Figure 13 shows the same runs as aggregate throughput against per-user decode speed. Up to 64 concurrent requests the sparse path moves every point up and to the right on both systems. On H200, with random prompts and the cutoff raised, the curves cross between 96 and 128 requests, and beyond that the dense path serves more.
 
-<iframe class="vllm-embed" src="/assets/figures/ergo-activation-sparsity/ergo-pareto.html" title="Aggregate output throughput against per-user decode speed for the dense and sparse paths on H200 and GB200" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 825px; border: 0; overflow: hidden;"></iframe>
+<iframe class="vllm-embed" src="/assets/interactive_pages/ergo-pareto.html" title="Aggregate output throughput against per-user decode speed for the dense and sparse paths on H200 and GB200" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 825px; border: 0; overflow: hidden;"></iframe>
 
 *Figure 13. Throughput against per-user decode speed, one point per concurrency. Up and to the right is better.*
 
@@ -213,13 +213,13 @@ Agentic traffic changes the picture through memory rather than speed. On SemiAna
 
 With a single copy of $W_2$, this drop disappears. In a disaggregated B200 prototype, a decode node that holds only the sparse $W_2$ decodes 7–10% faster per user than a dense-only one at 4 to 32 AgentX sessions, with the same throughput and time to first token (Figure 14). Since agents wait on their tools between turns, even 32 sessions keep only about 7.5 requests decoding at a time, about 70 tokens per verify step. This keeps the decode node below the crossover where the dense path becomes faster. Beyond 32 sessions, the prefill node saturates first.
 
-<iframe class="vllm-embed" src="/assets/figures/ergo-activation-sparsity/ergo-agentx.html" title="AgentX on a disaggregated B200 setup, 4 to 32 sessions: throughput against per-user decode speed for a decode node with only the dense or only the sparse W2" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 720px; border: 0; overflow: hidden;"></iframe>
+<iframe class="vllm-embed" src="/assets/interactive_pages/ergo-agentx.html" title="AgentX on a disaggregated B200 setup, 4 to 32 sessions: throughput against per-user decode speed for a decode node with only the dense or only the sparse W2" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 720px; border: 0; overflow: hidden;"></iframe>
 
 *Figure 14. AgentX on a disaggregated B200 setup, where the decode node holds only one copy of W2. From 4 to 32 sessions the sparse copy is faster per user at the same throughput.*
 
 **The slowest GPU determines the layer time.** Routing sends each GPU a different number of tokens, and every MoE layer ends in an all-reduce that waits for the slowest GPU (Figure 15). The sparse path saves the most time on the busiest GPU, so the whole layer finishes earlier. On H200 at batch 16, GEMM2 shrank by 1.21 ms per step on the average GPU, but by 1.37 ms on the slowest GPU of each layer, which accounts for nearly all of the 1.49 ms the step gained. A profiler shows this as a faster all-reduce, although no byte moved faster.
 
-<iframe class="vllm-embed" src="/assets/figures/ergo-activation-sparsity/ergo-ep-wait.html" title="One MoE layer on 8x H200 at batch 16: the fast GPUs wait inside the all-reduce for the slowest" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 620px; border: 0; overflow: hidden;"></iframe>
+<iframe class="vllm-embed" src="/assets/interactive_pages/ergo-ep-wait.html" title="One MoE layer on 8x H200 at batch 16: the fast GPUs wait inside the all-reduce for the slowest" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 620px; border: 0; overflow: hidden;"></iframe>
 
 *Figure 15. One MoE layer on 8× H200 at batch 16. Every layer ends when its slowest GPU finishes, so the saving that counts is the one on that GPU.*
 
@@ -237,6 +237,10 @@ Ergo’s ReLU² activations leave most routed-expert inputs at exactly zero. Tur
 The experimental sparse path is off by default in the proposed [vLLM implementation](https://github.com/vllm-project/vllm/pull/73735), with Hopper kernels in [Humming](https://github.com/vllm-project/humming/pull/281). Related work is bringing activation sparsity to ROCm through [vLLM](https://github.com/vllm-project/vllm/pull/75278) and [amd-kernels](https://github.com/Inferact/amd-kernels/pull/49).
 
 Early signs seem to indicate that a similar approach could accelerate [Mistral 5](https://mistral.ai/news/mistral-5/). We are looking into this as a follow-up.
+
+## Acknowledgements
+
+We thank Tyler Michael Smith (Red Hat) for the original idea and Lucas Wilkinson (Red Hat) for reviewing this post.
 
 ## References
 
