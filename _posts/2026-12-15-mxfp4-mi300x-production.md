@@ -79,7 +79,7 @@ tags:
 
 **Summary:** Tesla serves two families of large mixture-of-experts (MoE) models, GLM-5.3-Flash and Kimi-K3, from their 4-bit MXFP4 checkpoints on AMD Instinct™ MI300X GPUs with vLLM. MI300X has no 4-bit matrix instructions, so the same checkpoint is run two ways. The prompt-processing phase (prefill) computes on exact 8-bit copies of the 4-bit weights. The token-generation phase (decode) keeps the weights in 4 bits, which leaves more GPU memory for conversation state.
 
-* **In production.** GLM-5.3-Flash runs on 30+ eight-GPU MI300X nodes (240+ GPUs in 15+ serving pools), and Kimi-K3 family models run on 50+ MI300X nodes (400+ GPUs). The GLM-5.3-Flash fleet serves **500+ concurrent long-context agentic sessions**, has room for more than 1,000 at peak, and generates **30K+ output tokens/s** in total while staying within its interactive latency targets.
+* **In production.** GLM-5.3-Flash runs on 30+ eight-GPU MI300X nodes (240+ GPUs in 15+ serving pools), and Kimi-K3 family models run on 50+ MI300X nodes (400+ GPUs). The GLM-5.3-Flash fleet serves **500+ concurrent long-context agentic sessions**, has room for more than 1,000 at peak, and generates **30K+ output tokens/s** in total while keeping conversations interactive at **over 40 tok/s per user** with low tail TTFT and inter-token latency.
 * **4 bits at 8-bit accuracy.** On MI300X, the 4-bit checkpoint matches the 8-bit (FP8) checkpoint on GSM8K (97.35% against 97.19%) and answers all 178 long-context recall probes identically, while leaving **31% more memory per GPU for conversation state**.
 * **Four profiling-driven fixes.** For GLM-5.3-Flash, the time to the first token of a 128K–512K-token prompt fell **2.0–2.2×** and generation became **18–53%** faster. For the 2.8-trillion-parameter Kimi-K3.1-Pro on 32 MI300X GPUs, generation became **49–100%** faster and the slowest 1% of gaps between tokens at 256K became **13.9×** shorter.
 
@@ -114,7 +114,7 @@ Both model families mix two kinds of attention layer with a large MoE block:
 | --- | --- | --- |
 | Layers | 45: 34 KDA and 11 MLA | 93: 69 KDA and 24 MLA |
 | Routed experts | 288; each token uses 8, plus one shared expert | 896 |
-| Size in MXFP4 | 173 GB (306 GB in FP8) | 1,454 GiB, about 2.8T parameters |
+| Size in MXFP4 | 173 GiB (306 GiB in FP8) | 1,454 GiB, about 2.8T parameters |
 | Extra | One multi-token prediction (MTP) layer drafts an extra token per step | |
 
 For long agentic sessions, memory is the constraint, not compute. Every concurrent session holds its own KV cache on the decode GPU, and every byte used by weights is a byte that cannot hold sessions. For Kimi-K3, the weights alone almost fill a node: 1,454 GiB of checkpoint against about 1,504 GiB of usable HBM on an eight-GPU MI300X node. The ROCm Kimi-K3 post [[2]](https://rocm.blogs.amd.com/software-tools-optimization/di-kimi-k3-mxfp4/README.html) works through this arithmetic and shows why at least two nodes per phase (2P2D) are needed just to leave room for KV cache.
@@ -128,7 +128,7 @@ The price is a handoff: when prefill finishes, the request's state must move to 
 The serving unit for GLM-5.3-Flash is one eight-GPU prefill node and one eight-GPU decode node (1P1D). For Kimi-K3.1-Pro, it is two prefill nodes and two decode nodes, with each model copy split across the two nodes of a phase (PP2 × TP8, with the experts spread over eight GPUs). A router in front pins each session to one decode replica, so that later turns can reuse the cached start of the conversation.
 
 <figure class="mxfp4-figure">
-  <img src="/assets/figures/2026-12-15-mxfp4-mi300x-production/deployment-1p1d.png" alt="1P1D deployment: both nodes load the 173 GB MXFP4 checkpoint; the prefill node converts experts exactly to FP8 128x128 blocks and runs FP8 MoE; MLA KV cache, DSA indexer keys and KDA state cross to the decode node over MoRIIO RDMA READ; the decode node keeps experts 4-bit in the FlyDSL W4A16 kernel, freeing 15.5 GiB per GPU for KV cache." width="100%" loading="lazy">
+  <img src="/assets/figures/2026-12-15-mxfp4-mi300x-production/deployment-1p1d-v2.png" alt="1P1D deployment: both nodes load the 173 GiB MXFP4 checkpoint; the prefill node converts experts exactly to FP8 128x128 blocks and runs FP8 MoE; MLA KV cache, DSA indexer keys and KDA state cross to the decode node over MoRIIO RDMA READ; the decode node keeps experts 4-bit in the FlyDSL W4A16 kernel, freeing 15.5 GiB per GPU for KV cache." width="100%" loading="lazy">
   <figcaption><em>Figure 1. The baseline GLM-5.3-Flash serving unit. Both nodes load the same MXFP4 checkpoint. Prefill runs the experts as exact FP8 blocks, the three kinds of request state cross to decode over RDMA, and decode keeps the experts in 4 bits. In production, the prefill node uses the TP4 × DP2 layout of fix 1 below instead of EP8.</em></figcaption>
 </figure>
 
@@ -168,8 +168,8 @@ Model size decides whether the prefill trick fits in memory:
 
 | Model and serving unit | Weights in MXFP4 | Prefill routed experts | Decode routed experts | Why |
 | --- | --- | --- | --- | --- |
-| GLM-5.3-Flash, 16 × MI300X (1P1D) | 173 GB | Exact FP8 blocks | 4-bit FlyDSL W4A16 | The prefill node has room for the roughly 306 GB FP8 form. |
-| Kimi-K3.1-Pro, 32 × MI300X (2P2D, PP2 × TP8) | 1,454 GiB | 4-bit FlyDSL W4A16 | 4-bit FlyDSL W4A16 | The roughly 2.8 TB FP8 form would take almost all of the prefill pair's 3.07 TB of HBM, leaving no room for KV cache. Dense and shared layers still run as FP8 blocks. |
+| GLM-5.3-Flash, 16 × MI300X (1P1D) | 173 GiB | Exact FP8 blocks | 4-bit FlyDSL W4A16 | The prefill node has room for the roughly 306 GiB FP8 form. |
+| Kimi-K3.1-Pro, 32 × MI300X (2P2D, PP2 × TP8) | 1,454 GiB | 4-bit FlyDSL W4A16 | 4-bit FlyDSL W4A16 | The roughly 2.8 TiB FP8 form would take almost all of the prefill pair's 3,008 GiB of usable HBM, leaving no room for KV cache. Dense and shared layers still run as FP8 blocks. |
 
 ### Baseline: 4-bit against 8-bit on MI300X
 
@@ -257,7 +257,7 @@ Two kinds of test measure different things. Capacity runs send full prompts with
 
 ### GLM-5.3-Flash on 16 × MI300X (1P1D)
 
-| Capacity run, no cache reuse | Base MXFP4 (EP8 prefill) | + TP4 × DP2 prefill | + GEMM tuning and Sparse-MLA | Change from base |
+| Capacity run (1,024 output tokens, 1 user, no cache reuse) | Base MXFP4 (EP8 prefill) | + TP4 × DP2 prefill | + GEMM tuning and Sparse-MLA | Change from base |
 | --- | --- | --- | --- | --- |
 | 128K prompt: TTFT / decode speed | 15.40 s / 71.1 tok/s | 7.20 s / 75.8 tok/s | 7.02 s / 84.0 tok/s | 2.19× lower TTFT, +18% decode |
 | 256K prompt: TTFT / decode speed | 32.51 s / 64.9 tok/s | 15.67 s / 76.2 tok/s | 15.44 s / 87.1 tok/s | 2.11× lower TTFT, +34% decode |
@@ -276,7 +276,7 @@ Two kinds of test measure different things. Capacity runs send full prompts with
 
 On AgentX at 256K, single-user decode is 40% faster than the base recipe and median TTFT is 2.7× lower. Compared with tensor-parallel prefill alone, the final configuration decodes 14% faster, with a slightly higher median TTFT (3.57 s against 3.17 s).
 
-On the needle-in-a-haystack sweep from 8K to 256K tokens used for these runs, the final configuration recalled 100% of needles at 256K and 18 of 18 at 512K, with no crashes through 512K. The base configuration recalled 89% at 256K on this sweep, which uses a different test harness from the paired probes in the baseline table, where MXFP4 and FP8 both scored 178 of 178.
+On the needle-in-a-haystack sweep from 8K to 512K tokens used for these runs, the final configuration recalled 100% of needles through 256K and 18 of 18 at 512K, with no crashes.
 
 ### Kimi-K3.1-Pro on 32 × MI300X (2P2D)
 
@@ -304,7 +304,7 @@ The 1P1D unit is the building block of the GLM-5.3-Flash fleet. Tesla replicates
 | GLM-5.3-Flash | 30+ | 240+ | 15+ pools of 1P1D, 16 × MI300X each |
 | Kimi-K3 family | 50+ | 400+ | Disaggregated prefill and decode pools |
 
-In production, the GLM-5.3-Flash fleet serves **500+ concurrent long-context agentic sessions** and generates **30K+ output tokens/s** in total, while keeping TTFT and the slowest gaps between tokens within its interactive targets.
+In production, the GLM-5.3-Flash fleet serves **500+ concurrent long-context agentic sessions** and generates **30K+ output tokens/s** in total, while keeping conversations interactive at **over 40 tok/s per user** and minimizing tail TTFT and inter-token latency.
 
 The extra decode memory from 4-bit weights is what makes this concurrency possible. At peak fill, the fleet has room for more than 1,000 sessions. That matches the lab capacity of one pool: in the baseline test above, a 4-bit decode node holds 72 concurrent sessions over a 480K-token shared prefix, where an FP8 decode node holds 56. Across 15 pools, that is about 1,080 sessions against about 840.
 
@@ -335,10 +335,11 @@ The 30 tuned `a8w8_blockscale` entries and the Sparse-MLA changes are being upst
 
 ## Benchmark notes
 
-* **GLM-5.3-Flash optimization results:** Tesla, 16 × AMD Instinct MI300X (192 GB HBM3), one prefill and one decode node, MoRIIO READ over 400G RoCEv2. Capacity runs disable prefix caching; AgentX replay enables it.
+* **GLM-5.3-Flash optimization results:** Tesla, 16 × AMD Instinct MI300X (192 GB HBM3), one prefill and one decode node, MoRIIO READ over 400G RoCEv2. Capacity runs use 1,024 output tokens (`ignore_eos`), concurrency 1 at 128K–512K, and disable prefix caching; AgentX replay enables it.
 * **Kimi-K3.1-Pro results:** Tesla, 32 × AMD Instinct MI300X, two prefill and two decode nodes, PP2 × TP8 with EP8, NIXL over UCX, 4 × 400G RoCEv2 per node.
 * **FP8 against MXFP4 baseline (KV capacity, GSM8K, paired NIAH, shared-prefix test):** AMD, 16 × AMD Instinct MI300X, 1P1D with EP8 on both nodes, NVIDIA ConnectX-7 fabric, as described in [ROCm/MAD PR #288](https://github.com/ROCm/MAD/pull/288) and the ROCm GLM-5.3-Flash post [[1]](https://rocm.blogs.amd.com/software-tools-optimization/di-glm53-mxfp4/README.html).
 * **Production figures:** Tesla production telemetry.
+* **Units:** Hardware specifications and bandwidth use decimal GB/TB (192 GB HBM3, TB/s, GB/s); checkpoint and GPU memory sizes use binary GiB/TiB.
 * **Software for the baseline:** vLLM `raviguptaamd/vllm@439eabe5c`, AITER `raviguptaamd/aiter@11a6be6e` with FlyDSL 0.2.2, MoRI `ROCm/mori@78b7a5f3`, on ROCm 7.2, as pinned by the Dockerfile in [ROCm/MAD PR #288](https://github.com/ROCm/MAD/pull/288).
 
 ## References
