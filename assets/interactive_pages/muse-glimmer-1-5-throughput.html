@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Muse Glimmer 1.5 NVFP4 throughput with DFlash2</title>
+<style>
+:root{color-scheme:light dark;--paper:#fff;--ink:#152c43;--muted:#52677a;--rule:#d6e0e9;--band:#f4f8fb;--blue:#006d9b;--active:#133c51;--onactive:#fff;--grid:#e1eaf1}
+@media(prefers-color-scheme:dark){:root{--paper:#101923;--ink:#ecf4ff;--muted:#aec2d4;--rule:#354758;--band:#18283a;--blue:#5bd4ff;--active:#ceecfa;--onactive:#141e29;--grid:#304359}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main{margin:auto;max-width:1220px;padding:16px 19px 12px;border:1px solid var(--rule);border-radius:14px}
+header,nav,.foot,#levels,.actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+header,.foot{justify-content:space-between}
+header{padding-bottom:12px;border-bottom:1px solid var(--rule)}
+header strong{font-size:18px;letter-spacing:-.35px}
+#power,#config{font-size:12px;color:var(--muted);white-space:nowrap}
+#config{font-weight:650;color:var(--blue)}
+small,.foot,.units{font-size:12px;color:var(--muted)}
+button{font:inherit;color:var(--ink);background:var(--paper);border-radius:7px;border:1px solid var(--rule);padding:6px 10px;font-weight:570}
+button:hover{background:var(--band)}
+button[aria-pressed="true"]{color:var(--onactive);border-color:var(--active);background:var(--active);font-weight:650}
+button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+nav{gap:5px}
+#viewport{height:clamp(300px,51vh,435px);position:relative;margin:9px 0}
+#chart{width:100%;height:100%;display:block;overflow:visible;touch-action:pan-y}
+#chart text{font-size:12px;fill:var(--muted)}
+#chart .axis{font-size:13px;fill:var(--ink);font-weight:600}
+#chart .label{font-size:12px;font-weight:570;fill:var(--blue)}
+#chart g.current .label{font-weight:750;fill:var(--ink)}
+#chart .ring{visibility:hidden}
+#chart g.current .ring{visibility:visible}
+#levels{gap:6px;margin:3px 0 12px;font-size:13px;color:var(--muted)}
+#levels span{margin-right:4px}
+#levels button{padding:5px 9px;min-width:36px}
+#readout{display:grid;grid-template-columns:1.1fr 1.1fr 1fr 1fr;gap:12px;background:var(--band);border-radius:8px;padding:11px 14px}
+.stat{min-width:0}
+.stat .metric{color:var(--muted);font-size:12px}
+.stat b{display:block;font-size:21px;letter-spacing:-.35px;line-height:1.5}
+.stat small{display:block}
+table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:right;line-height:1.35;font-size:13px}
+th,td{padding:7px 9px}th:first-child,td:first-child{text-align:left}
+thead{position:sticky;top:0;background:var(--band)}
+th{font-size:12px;color:var(--muted);font-weight:550}
+tbody tr{border-bottom:1px solid var(--rule)}
+#values{height:100%;overflow:auto;scrollbar-width:thin}
+#values tr.active{font-weight:650;color:var(--blue);background:var(--band)}
+.foot{margin-top:9px;gap:6px}
+.actions{gap:14px}
+a,.inline{color:var(--blue);font-size:12px;text-underline-offset:3px;text-decoration:underline}
+.inline,.inline[aria-pressed]{border:0;background:none;color:var(--blue);padding:2px;font-weight:500}
+[hidden]{display:none!important}
+.sronly{clip-path:inset(50%);height:1px;position:absolute;width:1px;overflow:hidden}
+@media(max-width:800px){
+ main{padding:10px 11px;border-radius:9px}
+ header{gap:9px;padding-bottom:10px}
+ header strong{font-size:16px}
+ header small{display:none}
+ nav{width:100%;flex-wrap:nowrap}
+ nav button{flex:1 0 auto;padding:6px 4px;font-size:12px}
+ #viewport{height:275px}
+ #levels{gap:4px}
+ #levels span{width:100%}
+ #levels button{padding:6px 0;min-width:0;flex:1}
+ #readout{padding:9px 11px;gap:6px}
+ .stat b{font-size:17px}
+ .stat small,.stat .metric,#chart text,.foot{font-size:11px}
+ #chart .axis{font-size:12px}
+ .extra{display:none}
+ th,td{padding:7px 5px}
+}
+@media(max-width:555px){
+ #readout{grid-template-columns:1fr 1fr;gap:8px 12px}
+ .stat:nth-child(n+4){display:none}
+ .stat b{font-size:20px}
+ #chart .axis{font-size:11px}
+ #chart .label{font-size:11px}
+ #viewport{height:270px}
+ .actions{gap:10px}
+ .foot,.inline,a,th{font-size:11px}
+ table{font-size:12px}
+ .wide{display:none}
+}
+@media(max-width:365px){
+ nav{gap:3px}nav button{font-size:11px;padding-inline:3px}
+ #levels button{font-size:12px}
+ #viewport{height:250px}
+ .foot{gap:4px}
+ .actions{gap:9px}
+ #readout{gap:4px;padding:8px}
+ .stat b{font-size:18px}
+ th,td{padding:7px 2px}
+}
+@media(max-width:325px){
+ header strong{font-size:14px}
+ #power,#config{font-size:11px}
+ nav{align-items:stretch}
+ nav button{min-width:0;flex:1 1 0;padding:4px 1px;line-height:1.15}
+}
+@media(pointer:coarse){
+ button,.inline{min-height:44px}
+ .actions a{display:inline-flex;align-items:center;min-height:44px}
+ #viewport{height:265px}
+}
+@media(max-width:400px) and (pointer:coarse) {
+ #levels{display:grid;grid-template-columns:repeat(4,1fr)}
+ #levels:has(button:nth-of-type(6):last-child){grid-template-columns:repeat(3,1fr)}
+ #levels span{grid-column:1/-1}
+ #viewport{height:224px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div><strong>Muse Glimmer 1.5 · NVFP4</strong><span id="power" hidden> · 400 W limit</span><span id="config" hidden> · MXFP4 MLPs</span><br><small>DFlash2 · One GPU · 1,024-token limit</small></div>
+<nav id="hardware" aria-label="GPU"></nav>
+</header>
+<div id="viewport">
+<svg id="chart" role="img" aria-labelledby="desc"></svg>
+<div id="values" hidden role="region" aria-label="All concurrency levels"></div>
+</div>
+<div id="levels" role="group" aria-label="Concurrent requests"></div>
+<div id="readout" aria-live="polite" aria-atomic="true"></div>
+<div class="foot">
+<span>Median of <span id="runs">3</span> trials<span class="wide"> · Ranges show minimum and maximum</span></span>
+<div class="actions">
+<button class="inline" id="toggle" type="button" aria-pressed="false">View data</button>
+<a id="download" href="../figures/muse-glimmer-1-5/throughput.csv" download="muse-glimmer-1-5-throughput.csv">Download CSV</a>
+</div>
+</div>
+</main>
+<script>
+'use strict';
+const data=[{"hardware":"GB200","precision":"NVFP4","method":"dflash","concurrency":1,"runs":31,"requests_per_run":8,"user_tok_s":838.9121714,"user_tok_s_min":649.244159,"user_tok_s_max":993.8058168,"aggregate_tok_s":671.2758651,"aggregate_tok_s_min":527.5369879,"aggregate_tok_s_max":820.5329866,"ttft_p50_ms":26.850384,"verified_per_draft":15.0,"acceptance_length":4.6635731},{"hardware":"GB200","precision":"NVFP4","method":"dflash","concurrency":2,"runs":31,"requests_per_run":8,"user_tok_s":793.0229986,"user_tok_s_min":668.1505416,"user_tok_s_max":928.5742557,"aggregate_tok_s":1174.9242434,"aggregate_tok_s_min":740.8052279,"aggregate_tok_s_max":1392.6034657,"ttft_p50_ms":33.742965,"verified_per_draft":15.0,"acceptance_length":4.8251599},{"hardware":"GB200","precision":"NVFP4","method":"dflash","concurrency":4,"runs":3,"requests_per_run":12,"user_tok_s":634.3964886,"user_tok_s_min":620.4478586,"user_tok_s_max":640.3930974,"aggregate_tok_s":1563.3018279,"aggregate_tok_s_min":1476.5010177,"aggregate_tok_s_max":1747.2612299,"ttft_p50_ms":38.882712,"verified_per_draft":15.0,"acceptance_length":4.2955975},{"hardware":"GB200","precision":"NVFP4","method":"dflash","concurrency":8,"runs":3,"requests_per_run":24,"user_tok_s":595.1486102,"user_tok_s_min":567.9363682,"user_tok_s_max":602.5728423,"aggregate_tok_s":2564.3550221,"aggregate_tok_s_min":2352.7503697,"aggregate_tok_s_max":3412.0660011,"ttft_p50_ms":48.222796,"verified_per_draft":10.1693122,"acceptance_length":4.4537037},{"hardware":"GB200","precision":"NVFP4","method":"dflash","concurrency":16,"runs":3,"requests_per_run":48,"user_tok_s":464.510736,"user_tok_s_min":446.0840957,"user_tok_s_max":471.8840919,"aggregate_tok_s":5196.9937209,"aggregate_tok_s_min":3729.9198775,"aggregate_tok_s_max":5255.8946818,"ttft_p50_ms":61.6026585,"verified_per_draft":7.4068311,"acceptance_length":4.2823718},{"hardware":"GB200","precision":"NVFP4","method":"dflash","concurrency":32,"runs":3,"requests_per_run":96,"user_tok_s":314.7910466,"user_tok_s_min":312.3620631,"user_tok_s_max":318.6094169,"aggregate_tok_s":4994.8965052,"aggregate_tok_s_min":4779.642926,"aggregate_tok_s_max":5407.6117813,"ttft_p50_ms":124.984231,"verified_per_draft":6.5894079,"acceptance_length":3.7357929},{"hardware":"GB200","precision":"NVFP4","method":"dflash","concurrency":64,"runs":3,"requests_per_run":192,"user_tok_s":191.0283755,"user_tok_s_min":187.6987881,"user_tok_s_max":194.2776056,"aggregate_tok_s":7290.6162014,"aggregate_tok_s_min":6672.4163314,"aggregate_tok_s_max":7514.9961141,"ttft_p50_ms":272.3433455,"verified_per_draft":3.7635766,"acceptance_length":3.1122374},{"hardware":"GB200","precision":"NVFP4","method":"dflash","concurrency":128,"runs":3,"requests_per_run":384,"user_tok_s":107.580405,"user_tok_s_min":105.0982345,"user_tok_s_max":109.2251608,"aggregate_tok_s":8805.4107688,"aggregate_tok_s_min":8700.6399782,"aggregate_tok_s_max":8882.0582307,"ttft_p50_ms":565.4286025,"verified_per_draft":3.3079536,"acceptance_length":3.0352128},{"hardware":"GB300","precision":"NVFP4","method":"dflash","concurrency":1,"runs":31,"requests_per_run":8,"user_tok_s":804.267201,"user_tok_s_min":626.5919032,"user_tok_s_max":969.2099088,"aggregate_tok_s":690.7434417,"aggregate_tok_s_min":478.8946622,"aggregate_tok_s_max":785.6630434,"ttft_p50_ms":25.211778,"verified_per_draft":15.0,"acceptance_length":4.703125},{"hardware":"GB300","precision":"NVFP4","method":"dflash","concurrency":2,"runs":31,"requests_per_run":8,"user_tok_s":785.733086,"user_tok_s_min":601.7000109,"user_tok_s_max":951.0026567,"aggregate_tok_s":1192.676186,"aggregate_tok_s_min":839.9238342,"aggregate_tok_s_max":1447.7938094,"ttft_p50_ms":33.0316315,"verified_per_draft":15.0,"acceptance_length":4.7272727},{"hardware":"GB300","precision":"NVFP4","method":"dflash","concurrency":4,"runs":3,"requests_per_run":12,"user_tok_s":720.5548562,"user_tok_s_min":671.7903724,"user_tok_s_max":732.5852207,"aggregate_tok_s":1990.2168222,"aggregate_tok_s_min":1400.756117,"aggregate_tok_s_max":2003.587249,"ttft_p50_ms":34.202327,"verified_per_draft":15.0,"acceptance_length":4.781155},{"hardware":"GB300","precision":"NVFP4","method":"dflash","concurrency":8,"runs":3,"requests_per_run":24,"user_tok_s":622.2460079,"user_tok_s_min":543.1331424,"user_tok_s_max":647.7280646,"aggregate_tok_s":2873.1074582,"aggregate_tok_s_min":2414.1780222,"aggregate_tok_s_max":3348.9025457,"ttft_p50_ms":39.8111755,"verified_per_draft":10.1211362,"acceptance_length":4.4776536},{"hardware":"GB300","precision":"NVFP4","method":"dflash","concurrency":16,"runs":3,"requests_per_run":48,"user_tok_s":498.2600962,"user_tok_s_min":495.8312755,"user_tok_s_max":506.307861,"aggregate_tok_s":5322.9741139,"aggregate_tok_s_min":3512.572604,"aggregate_tok_s_max":5407.3893734,"ttft_p50_ms":56.0555895,"verified_per_draft":7.555005,"acceptance_length":4.3720115},{"hardware":"GB300","precision":"NVFP4","method":"dflash","concurrency":32,"runs":3,"requests_per_run":96,"user_tok_s":334.7963772,"user_tok_s_min":333.3290687,"user_tok_s_max":336.7095976,"aggregate_tok_s":5850.1542333,"aggregate_tok_s_min":5351.1675562,"aggregate_tok_s_max":6024.7412965,"ttft_p50_ms":106.078394,"verified_per_draft":6.1754581,"acceptance_length":3.6685656},{"hardware":"GB300","precision":"NVFP4","method":"dflash","concurrency":64,"runs":3,"requests_per_run":192,"user_tok_s":213.427624,"user_tok_s_min":211.8915856,"user_tok_s_max":216.3652921,"aggregate_tok_s":7727.5520993,"aggregate_tok_s_min":7656.0374607,"aggregate_tok_s_max":8569.5222527,"ttft_p50_ms":232.209495,"verified_per_draft":3.663209,"acceptance_length":3.0578157},{"hardware":"GB300","precision":"NVFP4","method":"dflash","concurrency":128,"runs":3,"requests_per_run":384,"user_tok_s":123.92481,"user_tok_s_min":115.0661186,"user_tok_s_max":124.0612097,"aggregate_tok_s":9919.306107,"aggregate_tok_s_min":9500.7060096,"aggregate_tok_s_max":10097.3321642,"ttft_p50_ms":473.1380665,"verified_per_draft":3.3196679,"acceptance_length":3.0070424},{"hardware":"MI355X","precision":"NVFP4 (MXFP4 MLPs)","method":"dflash","concurrency":1,"runs":31,"requests_per_run":8,"user_tok_s":548.1003578,"user_tok_s_min":428.412368,"user_tok_s_max":786.1226293,"aggregate_tok_s":430.5329307,"aggregate_tok_s_min":353.1973552,"aggregate_tok_s_max":640.7087794,"ttft_p50_ms":33.9042135,"verified_per_draft":15.0,"acceptance_length":3.7942158},{"hardware":"MI355X","precision":"NVFP4 (MXFP4 MLPs)","method":"dflash","concurrency":2,"runs":31,"requests_per_run":8,"user_tok_s":538.900552,"user_tok_s_min":380.1689661,"user_tok_s_max":677.6006367,"aggregate_tok_s":751.3450934,"aggregate_tok_s_min":631.4081209,"aggregate_tok_s_max":1014.4729505,"ttft_p50_ms":47.247105,"verified_per_draft":15.0,"acceptance_length":4.1622857},{"hardware":"MI355X","precision":"NVFP4 (MXFP4 MLPs)","method":"dflash","concurrency":4,"runs":3,"requests_per_run":12,"user_tok_s":418.4625469,"user_tok_s_min":397.5453438,"user_tok_s_max":445.7723662,"aggregate_tok_s":1010.9136035,"aggregate_tok_s_min":993.7171729,"aggregate_tok_s_max":1128.303546,"ttft_p50_ms":50.469885,"verified_per_draft":9.7792012,"acceptance_length":3.4544084},{"hardware":"MI355X","precision":"NVFP4 (MXFP4 MLPs)","method":"dflash","concurrency":8,"runs":3,"requests_per_run":24,"user_tok_s":329.0769836,"user_tok_s_min":297.5856122,"user_tok_s_max":339.9653999,"aggregate_tok_s":1643.4614922,"aggregate_tok_s_min":1479.4378452,"aggregate_tok_s_max":1908.4887457,"ttft_p50_ms":76.1063755,"verified_per_draft":7.4996642,"acceptance_length":3.7754897},{"hardware":"MI355X","precision":"NVFP4 (MXFP4 MLPs)","method":"dflash","concurrency":16,"runs":3,"requests_per_run":48,"user_tok_s":200.6659888,"user_tok_s_min":199.029436,"user_tok_s_max":205.5941713,"aggregate_tok_s":2093.5067837,"aggregate_tok_s_min":1986.2537737,"aggregate_tok_s_max":2202.3391755,"ttft_p50_ms":86.4649075,"verified_per_draft":3.8435923,"acceptance_length":2.8887777},{"hardware":"MI355X","precision":"NVFP4 (MXFP4 MLPs)","method":"dflash","concurrency":32,"runs":3,"requests_per_run":96,"user_tok_s":144.9916302,"user_tok_s_min":144.9370898,"user_tok_s_max":145.9877959,"aggregate_tok_s":3090.6727958,"aggregate_tok_s_min":2976.0024612,"aggregate_tok_s_max":3167.6431628,"ttft_p50_ms":112.884225,"verified_per_draft":3.3479877,"acceptance_length":2.9076885},{"hardware":"MI355X","precision":"NVFP4 (MXFP4 MLPs)","method":"dflash","concurrency":64,"runs":3,"requests_per_run":192,"user_tok_s":95.2944289,"user_tok_s_min":94.7812474,"user_tok_s_max":96.2736027,"aggregate_tok_s":3955.6901213,"aggregate_tok_s_min":3948.4124908,"aggregate_tok_s_max":4286.3263541,"ttft_p50_ms":174.583827,"verified_per_draft":3.1427124,"acceptance_length":2.8819538},{"hardware":"MI355X","precision":"NVFP4 (MXFP4 MLPs)","method":"dflash","concurrency":128,"runs":3,"requests_per_run":384,"user_tok_s":56.9342351,"user_tok_s_min":56.9084587,"user_tok_s_max":57.695331,"aggregate_tok_s":5071.9410978,"aggregate_tok_s_min":4957.1388101,"aggregate_tok_s_max":5202.316583,"ttft_p50_ms":272.5618085,"verified_per_draft":3.0492617,"acceptance_length":2.8509242},{"hardware":"DGX Spark","precision":"NVFP4","method":"dflash","concurrency":1,"runs":15,"requests_per_run":8,"user_tok_s":64.7238543,"user_tok_s_min":52.2761442,"user_tok_s_max":84.5990963,"aggregate_tok_s":54.1012276,"aggregate_tok_s_min":42.7113063,"aggregate_tok_s_max":65.7066244,"ttft_p50_ms":281.0776955,"verified_per_draft":15.0,"acceptance_length":4.6674208},{"hardware":"DGX Spark","precision":"NVFP4","method":"dflash","concurrency":2,"runs":15,"requests_per_run":8,"user_tok_s":61.7760092,"user_tok_s_min":51.0037982,"user_tok_s_max":76.8798573,"aggregate_tok_s":92.8345058,"aggregate_tok_s_min":63.4781978,"aggregate_tok_s_max":122.9733738,"ttft_p50_ms":372.1533605,"verified_per_draft":15.0,"acceptance_length":4.6279528},{"hardware":"DGX Spark","precision":"NVFP4","method":"dflash","concurrency":4,"runs":3,"requests_per_run":12,"user_tok_s":54.3700937,"user_tok_s_min":47.3554276,"user_tok_s_max":55.2447969,"aggregate_tok_s":111.5172998,"aggregate_tok_s_min":100.3104286,"aggregate_tok_s_max":132.4932965,"ttft_p50_ms":411.6152185,"verified_per_draft":9.5742574,"acceptance_length":3.8041018},{"hardware":"DGX Spark","precision":"NVFP4","method":"dflash","concurrency":8,"runs":3,"requests_per_run":24,"user_tok_s":47.2235907,"user_tok_s_min":44.3510614,"user_tok_s_max":49.2882968,"aggregate_tok_s":264.7359821,"aggregate_tok_s_min":183.9183691,"aggregate_tok_s_max":287.89035,"ttft_p50_ms":473.90316,"verified_per_draft":7.6076655,"acceptance_length":4.3727455},{"hardware":"DGX Spark","precision":"NVFP4","method":"dflash","concurrency":16,"runs":3,"requests_per_run":48,"user_tok_s":30.9607002,"user_tok_s_min":30.4133601,"user_tok_s_max":31.6282063,"aggregate_tok_s":308.8795956,"aggregate_tok_s_min":234.9026377,"aggregate_tok_s_max":372.328789,"ttft_p50_ms":574.8202375,"verified_per_draft":4.7965116,"acceptance_length":3.3893784},{"hardware":"DGX Spark","precision":"NVFP4","method":"dflash","concurrency":32,"runs":3,"requests_per_run":96,"user_tok_s":18.4780643,"user_tok_s_min":18.2991931,"user_tok_s_max":18.8110968,"aggregate_tok_s":393.0045104,"aggregate_tok_s_min":379.661938,"aggregate_tok_s_max":418.125511,"ttft_p50_ms":737.3402985,"verified_per_draft":2.9640388,"acceptance_length":2.711285},{"hardware":"DGX Spark","precision":"NVFP4","method":"dflash","concurrency":64,"runs":3,"requests_per_run":192,"user_tok_s":11.1022593,"user_tok_s_min":10.8830528,"user_tok_s_max":11.1361531,"aggregate_tok_s":492.0416328,"aggregate_tok_s_min":468.5758615,"aggregate_tok_s_max":506.5219643,"ttft_p50_ms":1176.500293,"verified_per_draft":2.3352874,"acceptance_length":2.5632599},{"hardware":"RTX 5090","precision":"NVFP4","method":"dflash","concurrency":1,"runs":31,"requests_per_run":8,"user_tok_s":413.4989796,"user_tok_s_min":346.052358,"user_tok_s_max":483.8309819,"aggregate_tok_s":331.9673173,"aggregate_tok_s_min":252.2227873,"aggregate_tok_s_max":394.927854,"ttft_p50_ms":59.8498725,"verified_per_draft":15.0,"acceptance_length":4.8614232},{"hardware":"RTX 5090","precision":"NVFP4","method":"dflash","concurrency":2,"runs":31,"requests_per_run":8,"user_tok_s":361.0462138,"user_tok_s_min":270.2537119,"user_tok_s_max":422.8761915,"aggregate_tok_s":543.7555325,"aggregate_tok_s_min":436.7323534,"aggregate_tok_s_max":653.7558735,"ttft_p50_ms":84.3579485,"verified_per_draft":15.0,"acceptance_length":4.8480663},{"hardware":"RTX 5090","precision":"NVFP4","method":"dflash","concurrency":4,"runs":3,"requests_per_run":12,"user_tok_s":263.198353,"user_tok_s_min":247.5692148,"user_tok_s_max":271.4631263,"aggregate_tok_s":623.0927235,"aggregate_tok_s_min":598.2008097,"aggregate_tok_s_max":793.4540647,"ttft_p50_ms":108.021503,"verified_per_draft":15.0,"acceptance_length":4.1982507},{"hardware":"RTX 5090","precision":"NVFP4","method":"dflash","concurrency":8,"runs":3,"requests_per_run":24,"user_tok_s":187.5222585,"user_tok_s_min":176.829893,"user_tok_s_max":194.9206674,"aggregate_tok_s":973.9422318,"aggregate_tok_s_min":909.2060763,"aggregate_tok_s_max":1058.8584744,"ttft_p50_ms":154.5336435,"verified_per_draft":9.8865523,"acceptance_length":4.2405966},{"hardware":"RTX 5090","precision":"NVFP4","method":"dflash","concurrency":16,"runs":3,"requests_per_run":48,"user_tok_s":119.7699932,"user_tok_s_min":118.7586438,"user_tok_s_max":120.8306765,"aggregate_tok_s":1336.1714423,"aggregate_tok_s_min":1140.968036,"aggregate_tok_s_max":1388.2151473,"ttft_p50_ms":196.176706,"verified_per_draft":8.0213806,"acceptance_length":4.1795968},{"hardware":"RTX 5090","precision":"NVFP4","method":"dflash","concurrency":32,"runs":3,"requests_per_run":96,"user_tok_s":64.8233924,"user_tok_s_min":64.6238885,"user_tok_s_max":66.0878576,"aggregate_tok_s":1454.2579257,"aggregate_tok_s_min":1422.8120576,"aggregate_tok_s_max":1485.7145429,"ttft_p50_ms":304.724911,"verified_per_draft":5.2878102,"acceptance_length":3.4959055}], $=id=>document.getElementById(id);
+const hardware=Array.from(new Set(data.map(r=>r.hardware)));
+let device=hardware[0],selected=32,showTable=false,marks=[];
+const fmt=x=>x.toLocaleString('en-US',{maximumFractionDigits:0});
+const rate=x=>x.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1});
+const rows=()=>data.filter(r=>r.hardware===device).sort((a,b)=>a.concurrency-b.concurrency);
+function controls(id,items,pick,action,caption=''){
+ const host=$(id);
+ host.replaceChildren();
+ if(caption){
+   const span=document.createElement('span');span.textContent=caption;host.append(span)
+ }
+ for(const item of items){
+   const b=document.createElement('button');
+   b.type='button';b.textContent=item;b.setAttribute('aria-pressed',item===pick);
+   b.onclick=()=>action(item);
+   host.append(b)
+ }
+}
+function syncButtons(id,value){
+ $(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===String(value)));
+}
+function stat(label,value,detail){
+ return '<div class="stat"><div class="metric">'+label+'</div><b>'+value+'</b><small>'+detail+'</small></div>'
+}
+function choose(c){
+ selected=c;
+ syncButtons('levels',c);
+ const d=rows().find(r=>r.concurrency===c);
+ $('runs').textContent=d.runs;
+ const range=k=>rate(d[k+'_min'])+'–'+rate(d[k+'_max']);
+ $('readout').innerHTML='<div class="sronly">'+device+', '+d.precision+', '+c+' concurrent request'+(c===1?'':'s')+', median of '+d.runs+' trials.</div>'+
+   stat('Per user (tok/s)',rate(d.user_tok_s),range('user_tok_s'))+
+   stat('Aggregate (tok/s)',rate(d.aggregate_tok_s),range('aggregate_tok_s'))+
+   stat('First token (p50)',fmt(d.ttft_p50_ms)+' ms',d.requests_per_run+' prompts per trial')+
+   stat('Verified per draft',d.verified_per_draft.toFixed(2),'Excludes the anchor');
+ $('chart').querySelectorAll('[data-c]').forEach(e=>e.classList.toggle('current',+e.dataset.c===c));
+ $('values').querySelectorAll('[data-c]').forEach(e=>e.classList.toggle('active',+e.dataset.c===c));
+ if(showTable){
+   const tr=$('values').querySelector('.active');
+   if(tr)$('values').scrollTop=Math.max(0,tr.offsetTop-$('values').clientHeight/2);
+ }
+}
+function ticks(peak,aim){
+ const n=peak/aim,p=10**Math.floor(Math.log10(n));
+ const step=([1,1.5,2,2.5,3,4,5,6,8,10].find(d=>d*p>=n)||10)*p;
+ return Array.from({length:1+Math.ceil(peak/step)},(_,i)=>step*i)
+}
+function draw(){
+ const root=$('chart'),pane=$('viewport'),w=pane.clientWidth,h=pane.clientHeight;
+ const r=rows(),mobile=w<470;
+ const x0=mobile?63:75, y0=h-46, x1=w-21, y1=15;
+ // Reserve enough room for the one-request label even when 1 and 2 are close.
+ const endLabel=mobile?16:47;
+ const xt=ticks(Math.max(...r.map(d=>d.user_tok_s))*(x1-x0)/Math.max(1,x1-x0-endLabel),Math.max(3,Math.min(9,Math.floor((x1-x0)/55))));
+ const yt=ticks(1.055*Math.max(...r.map(d=>d.aggregate_tok_s)),mobile?5:6);
+ const X=x=>x0+x/xt.at(-1)*(x1-x0),Y=y=>y0-y/yt.at(-1)*(y0-y1);
+ const title=device+' · '+r[0].precision+(device==='RTX 5090'?' at a 400 W power limit':'')+' · Per-user decode speed and aggregate output in tokens per second. Numbers on the curve are concurrent requests. Use the request buttons for exact values and trial ranges.';
+ let content='<desc id="desc">'+title+'</desc>';
+ for(const y of yt) content+='<path stroke="var(--grid)" d="M'+x0+' '+Y(y)+'H'+x1+'"/><text x="'+(x0-8)+'" y="'+(Y(y)+4)+'" text-anchor="end">'+fmt(y)+'</text>';
+ for(const x of xt) content+='<path stroke="var(--rule)" d="M'+X(x)+' '+y0+'V'+(y0+4)+'"/><text x="'+X(x)+'" y="'+(y0+18)+'" text-anchor="middle">'+fmt(x)+'</text>';
+ content+='<path stroke="var(--rule)" d="M'+x0+' '+y1+'V'+y0+'"/><text class="axis" x="'+((x0+x1)/2)+'" y="'+(h-5)+'" text-anchor="middle">Per-user decode speed (tok/s)</text>';
+ content+='<text class="axis" transform="translate(13 '+((y0+y1)/2)+') rotate(-90)" text-anchor="middle">Aggregate output (tok/s)</text>';
+ marks=r.map(d=>({...d,x:X(d.user_tok_s),y:Y(d.aggregate_tok_s)}));
+ content+='<polyline fill="none" stroke="var(--blue)" stroke-width="2.6" stroke-linejoin="round" points="'+marks.map(d=>d.x+','+d.y).join(' ')+'"/>';
+ const used=[];
+ const last=marks.at(-1).concurrency;
+ for(const d of [marks.at(-1),marks[0],...marks.slice(1,-1).reverse()]){
+   const isEnd=d.concurrency===last||d.concurrency===1;
+   const str=d.concurrency+(isEnd&&!mobile?' req':'');
+   const width=String(d.concurrency).length*7.6+(isEnd&&!mobile?25:0);
+   let label='';
+   const positions=d.concurrency===1?[[15,0],[-width-15,0],[-width-12,-15],[11,-16],[-width/2,-18]]:
+     [[13,-11],[16,0],[-width-15,0],[-width-11,15],[12,16],[-width/2,-19],[-width/2,21],[-width-12,-15]];
+   for(const [dx,dy] of positions){
+     const x=d.x+dx,y=d.y+dy;
+     if(x<x0+1||x+width>x1+9||y<y1-6||y>y0-6)continue;
+     if(used.some(g=>g.x+g.w>x-7&&g.x<x+width+7&&Math.abs(g.y-y)<17))continue;
+     const distance=g=>Math.hypot(Math.max(0,x-g.x,g.x-(x+width)),y-g.y);
+     if(marks.some(g=>g!==d&&distance(g)<Math.max(14,distance(d)-1)))continue;
+     if(marks.some((v,i)=>{
+        if(i===0)return false;
+        const u=marks[i-1];
+        for(let j=1;j<40;j++){
+          const a=u.x+(v.x-u.x)*j/40,b=u.y+(v.y-u.y)*j/40;
+          if(a>x-4&&a<x+width+4&&Math.abs(b-y)<9)return true
+        }
+        return false
+     }))continue;
+     used.push({x,y,w:width});
+     label='<text class="label" x="'+x+'" y="'+(y+4)+'">'+str+'</text>';
+     break
+   }
+   content+='<g data-c="'+d.concurrency+'"><circle class="ring" cx="'+d.x+'" cy="'+d.y+'" r="8.5" stroke="var(--blue)" stroke-width="1.7" fill="none"/>'+
+     '<circle cx="'+d.x+'" cy="'+d.y+'" r="4.5" fill="var(--blue)"/>'+label+'</g>';
+ }
+ root.setAttribute('viewBox','0 0 '+w+' '+h);root.innerHTML=content;
+ $('values').innerHTML='<table><caption class="sronly">'+title+'</caption><thead><tr><th>Req.</th><th>User<span class="wide"> tok/s</span></th><th>Total<span class="wide"> tok/s</span></th><th>TTFT ms</th><th class="extra">Verified / draft</th><th class="extra">Acceptance length</th></tr></thead><tbody>'+
+   r.map(d=>'<tr data-c="'+d.concurrency+'"><td>'+d.concurrency+'</td><td>'+rate(d.user_tok_s)+'</td><td>'+rate(d.aggregate_tok_s)+'</td><td>'+fmt(d.ttft_p50_ms)+'</td><td class="extra">'+d.verified_per_draft.toFixed(2)+'</td><td class="extra">'+d.acceptance_length.toFixed(2)+'</td></tr>').join('')+'</tbody></table>';
+ choose(selected)
+}
+function setDevice(name){
+ device=name;
+ $('power').hidden=device!=='RTX 5090';
+ $('config').hidden=device!=='MI355X';
+ syncButtons('hardware',device);
+ const counts=rows().map(r=>r.concurrency);
+ if(!counts.includes(selected))selected=counts.at(-1);
+ controls('levels',counts,selected,choose,'Concurrent requests');
+ draw()
+}
+function hover(e){
+ const box=$('chart').getBoundingClientRect(),x=e.clientX-box.left,y=e.clientY-box.top;
+ let best,dist=25;
+ for(const r of marks){
+   const delta=Math.hypot(r.x-x,r.y-y);
+   if(delta<dist){best=r;dist=delta}
+ }
+ if(best&&selected!==best.concurrency)choose(best.concurrency)
+}
+$('chart').addEventListener('pointermove',hover);
+$('chart').addEventListener('pointerdown',hover);
+$('toggle').onclick=()=>{
+ showTable=!showTable;
+ $('toggle').textContent=showTable?'View chart':'View data';
+ $('toggle').setAttribute('aria-pressed',showTable);
+ $('chart').style.display=showTable?'none':'block';
+ $('values').hidden=!showTable;
+ draw()
+};
+if(location.protocol==='file:')$('download').href='data:text/csv;base64,aGFyZHdhcmUscHJlY2lzaW9uLG1ldGhvZCxjb25jdXJyZW5jeSxydW5zLHJlcXVlc3RzX3Blcl9ydW4sdXNlcl90b2tfcyx1c2VyX3Rva19zX21pbix1c2VyX3Rva19zX21heCxhZ2dyZWdhdGVfdG9rX3MsYWdncmVnYXRlX3Rva19zX21pbixhZ2dyZWdhdGVfdG9rX3NfbWF4LHR0ZnRfcDUwX21zLHZlcmlmaWVkX3Blcl9kcmFmdCxhY2NlcHRhbmNlX2xlbmd0aApHQjIwMCxOVkZQNCxkZmxhc2gsMSwzMSw4LDgzOC45MTIxNzE0LDY0OS4yNDQxNTksOTkzLjgwNTgxNjgsNjcxLjI3NTg2NTEsNTI3LjUzNjk4NzksODIwLjUzMjk4NjYsMjYuODUwMzg0LDE1LjAsNC42NjM1NzMxCkdCMjAwLE5WRlA0LGRmbGFzaCwyLDMxLDgsNzkzLjAyMjk5ODYsNjY4LjE1MDU0MTYsOTI4LjU3NDI1NTcsMTE3NC45MjQyNDM0LDc0MC44MDUyMjc5LDEzOTIuNjAzNDY1NywzMy43NDI5NjUsMTUuMCw0LjgyNTE1OTkKR0IyMDAsTlZGUDQsZGZsYXNoLDQsMywxMiw2MzQuMzk2NDg4Niw2MjAuNDQ3ODU4Niw2NDAuMzkzMDk3NCwxNTYzLjMwMTgyNzksMTQ3Ni41MDEwMTc3LDE3NDcuMjYxMjI5OSwzOC44ODI3MTIsMTUuMCw0LjI5NTU5NzUKR0IyMDAsTlZGUDQsZGZsYXNoLDgsMywyNCw1OTUuMTQ4NjEwMiw1NjcuOTM2MzY4Miw2MDIuNTcyODQyMywyNTY0LjM1NTAyMjEsMjM1Mi43NTAzNjk3LDM0MTIuMDY2MDAxMSw0OC4yMjI3OTYsMTAuMTY5MzEyMiw0LjQ1MzcwMzcKR0IyMDAsTlZGUDQsZGZsYXNoLDE2LDMsNDgsNDY0LjUxMDczNiw0NDYuMDg0MDk1Nyw0NzEuODg0MDkxOSw1MTk2Ljk5MzcyMDksMzcyOS45MTk4Nzc1LDUyNTUuODk0NjgxOCw2MS42MDI2NTg1LDcuNDA2ODMxMSw0LjI4MjM3MTgKR0IyMDAsTlZGUDQsZGZsYXNoLDMyLDMsOTYsMzE0Ljc5MTA0NjYsMzEyLjM2MjA2MzEsMzE4LjYwOTQxNjksNDk5NC44OTY1MDUyLDQ3NzkuNjQyOTI2LDU0MDcuNjExNzgxMywxMjQuOTg0MjMxLDYuNTg5NDA3OSwzLjczNTc5MjkKR0IyMDAsTlZGUDQsZGZsYXNoLDY0LDMsMTkyLDE5MS4wMjgzNzU1LDE4Ny42OTg3ODgxLDE5NC4yNzc2MDU2LDcyOTAuNjE2MjAxNCw2NjcyLjQxNjMzMTQsNzUxNC45OTYxMTQxLDI3Mi4zNDMzNDU1LDMuNzYzNTc2NiwzLjExMjIzNzQKR0IyMDAsTlZGUDQsZGZsYXNoLDEyOCwzLDM4NCwxMDcuNTgwNDA1LDEwNS4wOTgyMzQ1LDEwOS4yMjUxNjA4LDg4MDUuNDEwNzY4OCw4NzAwLjYzOTk3ODIsODg4Mi4wNTgyMzA3LDU2NS40Mjg2MDI1LDMuMzA3OTUzNiwzLjAzNTIxMjgKR0IzMDAsTlZGUDQsZGZsYXNoLDEsMzEsOCw4MDQuMjY3MjAxLDYyNi41OTE5MDMyLDk2OS4yMDk5MDg4LDY5MC43NDM0NDE3LDQ3OC44OTQ2NjIyLDc4NS42NjMwNDM0LDI1LjIxMTc3OCwxNS4wLDQuNzAzMTI1CkdCMzAwLE5WRlA0LGRmbGFzaCwyLDMxLDgsNzg1LjczMzA4Niw2MDEuNzAwMDEwOSw5NTEuMDAyNjU2NywxMTkyLjY3NjE4Niw4MzkuOTIzODM0MiwxNDQ3Ljc5MzgwOTQsMzMuMDMxNjMxNSwxNS4wLDQuNzI3MjcyNwpHQjMwMCxOVkZQNCxkZmxhc2gsNCwzLDEyLDcyMC41NTQ4NTYyLDY3MS43OTAzNzI0LDczMi41ODUyMjA3LDE5OTAuMjE2ODIyMiwxNDAwLjc1NjExNywyMDAzLjU4NzI0OSwzNC4yMDIzMjcsMTUuMCw0Ljc4MTE1NQpHQjMwMCxOVkZQNCxkZmxhc2gsOCwzLDI0LDYyMi4yNDYwMDc5LDU0My4xMzMxNDI0LDY0Ny43MjgwNjQ2LDI4NzMuMTA3NDU4MiwyNDE0LjE3ODAyMjIsMzM0OC45MDI1NDU3LDM5LjgxMTE3NTUsMTAuMTIxMTM2Miw0LjQ3NzY1MzYKR0IzMDAsTlZGUDQsZGZsYXNoLDE2LDMsNDgsNDk4LjI2MDA5NjIsNDk1LjgzMTI3NTUsNTA2LjMwNzg2MSw1MzIyLjk3NDExMzksMzUxMi41NzI2MDQsNTQwNy4zODkzNzM0LDU2LjA1NTU4OTUsNy41NTUwMDUsNC4zNzIwMTE1CkdCMzAwLE5WRlA0LGRmbGFzaCwzMiwzLDk2LDMzNC43OTYzNzcyLDMzMy4zMjkwNjg3LDMzNi43MDk1OTc2LDU4NTAuMTU0MjMzMyw1MzUxLjE2NzU1NjIsNjAyNC43NDEyOTY1LDEwNi4wNzgzOTQsNi4xNzU0NTgxLDMuNjY4NTY1NgpHQjMwMCxOVkZQNCxkZmxhc2gsNjQsMywxOTIsMjEzLjQyNzYyNCwyMTEuODkxNTg1NiwyMTYuMzY1MjkyMSw3NzI3LjU1MjA5OTMsNzY1Ni4wMzc0NjA3LDg1NjkuNTIyMjUyNywyMzIuMjA5NDk1LDMuNjYzMjA5LDMuMDU3ODE1NwpHQjMwMCxOVkZQNCxkZmxhc2gsMTI4LDMsMzg0LDEyMy45MjQ4MSwxMTUuMDY2MTE4NiwxMjQuMDYxMjA5Nyw5OTE5LjMwNjEwNyw5NTAwLjcwNjAwOTYsMTAwOTcuMzMyMTY0Miw0NzMuMTM4MDY2NSwzLjMxOTY2NzksMy4wMDcwNDI0Ck1JMzU1WCxOVkZQNCAoTVhGUDQgTUxQcyksZGZsYXNoLDEsMzEsOCw1NDguMTAwMzU3OCw0MjguNDEyMzY4LDc4Ni4xMjI2MjkzLDQzMC41MzI5MzA3LDM1My4xOTczNTUyLDY0MC43MDg3Nzk0LDMzLjkwNDIxMzUsMTUuMCwzLjc5NDIxNTgKTUkzNTVYLE5WRlA0IChNWEZQNCBNTFBzKSxkZmxhc2gsMiwzMSw4LDUzOC45MDA1NTIsMzgwLjE2ODk2NjEsNjc3LjYwMDYzNjcsNzUxLjM0NTA5MzQsNjMxLjQwODEyMDksMTAxNC40NzI5NTA1LDQ3LjI0NzEwNSwxNS4wLDQuMTYyMjg1NwpNSTM1NVgsTlZGUDQgKE1YRlA0IE1MUHMpLGRmbGFzaCw0LDMsMTIsNDE4LjQ2MjU0NjksMzk3LjU0NTM0MzgsNDQ1Ljc3MjM2NjIsMTAxMC45MTM2MDM1LDk5My43MTcxNzI5LDExMjguMzAzNTQ2LDUwLjQ2OTg4NSw5Ljc3OTIwMTIsMy40NTQ0MDg0Ck1JMzU1WCxOVkZQNCAoTVhGUDQgTUxQcyksZGZsYXNoLDgsMywyNCwzMjkuMDc2OTgzNiwyOTcuNTg1NjEyMiwzMzkuOTY1Mzk5OSwxNjQzLjQ2MTQ5MjIsMTQ3OS40Mzc4NDUyLDE5MDguNDg4NzQ1Nyw3Ni4xMDYzNzU1LDcuNDk5NjY0MiwzLjc3NTQ4OTcKTUkzNTVYLE5WRlA0IChNWEZQNCBNTFBzKSxkZmxhc2gsMTYsMyw0OCwyMDAuNjY1OTg4OCwxOTkuMDI5NDM2LDIwNS41OTQxNzEzLDIwOTMuNTA2NzgzNywxOTg2LjI1Mzc3MzcsMjIwMi4zMzkxNzU1LDg2LjQ2NDkwNzUsMy44NDM1OTIzLDIuODg4Nzc3NwpNSTM1NVgsTlZGUDQgKE1YRlA0IE1MUHMpLGRmbGFzaCwzMiwzLDk2LDE0NC45OTE2MzAyLDE0NC45MzcwODk4LDE0NS45ODc3OTU5LDMwOTAuNjcyNzk1OCwyOTc2LjAwMjQ2MTIsMzE2Ny42NDMxNjI4LDExMi44ODQyMjUsMy4zNDc5ODc3LDIuOTA3Njg4NQpNSTM1NVgsTlZGUDQgKE1YRlA0IE1MUHMpLGRmbGFzaCw2NCwzLDE5Miw5NS4yOTQ0Mjg5LDk0Ljc4MTI0NzQsOTYuMjczNjAyNywzOTU1LjY5MDEyMTMsMzk0OC40MTI0OTA4LDQyODYuMzI2MzU0MSwxNzQuNTgzODI3LDMuMTQyNzEyNCwyLjg4MTk1MzgKTUkzNTVYLE5WRlA0IChNWEZQNCBNTFBzKSxkZmxhc2gsMTI4LDMsMzg0LDU2LjkzNDIzNTEsNTYuOTA4NDU4Nyw1Ny42OTUzMzEsNTA3MS45NDEwOTc4LDQ5NTcuMTM4ODEwMSw1MjAyLjMxNjU4MywyNzIuNTYxODA4NSwzLjA0OTI2MTcsMi44NTA5MjQyCkRHWCBTcGFyayxOVkZQNCxkZmxhc2gsMSwxNSw4LDY0LjcyMzg1NDMsNTIuMjc2MTQ0Miw4NC41OTkwOTYzLDU0LjEwMTIyNzYsNDIuNzExMzA2Myw2NS43MDY2MjQ0LDI4MS4wNzc2OTU1LDE1LjAsNC42Njc0MjA4CkRHWCBTcGFyayxOVkZQNCxkZmxhc2gsMiwxNSw4LDYxLjc3NjAwOTIsNTEuMDAzNzk4Miw3Ni44Nzk4NTczLDkyLjgzNDUwNTgsNjMuNDc4MTk3OCwxMjIuOTczMzczOCwzNzIuMTUzMzYwNSwxNS4wLDQuNjI3OTUyOApER1ggU3BhcmssTlZGUDQsZGZsYXNoLDQsMywxMiw1NC4zNzAwOTM3LDQ3LjM1NTQyNzYsNTUuMjQ0Nzk2OSwxMTEuNTE3Mjk5OCwxMDAuMzEwNDI4NiwxMzIuNDkzMjk2NSw0MTEuNjE1MjE4NSw5LjU3NDI1NzQsMy44MDQxMDE4CkRHWCBTcGFyayxOVkZQNCxkZmxhc2gsOCwzLDI0LDQ3LjIyMzU5MDcsNDQuMzUxMDYxNCw0OS4yODgyOTY4LDI2NC43MzU5ODIxLDE4My45MTgzNjkxLDI4Ny44OTAzNSw0NzMuOTAzMTYsNy42MDc2NjU1LDQuMzcyNzQ1NQpER1ggU3BhcmssTlZGUDQsZGZsYXNoLDE2LDMsNDgsMzAuOTYwNzAwMiwzMC40MTMzNjAxLDMxLjYyODIwNjMsMzA4Ljg3OTU5NTYsMjM0LjkwMjYzNzcsMzcyLjMyODc4OSw1NzQuODIwMjM3NSw0Ljc5NjUxMTYsMy4zODkzNzg0CkRHWCBTcGFyayxOVkZQNCxkZmxhc2gsMzIsMyw5NiwxOC40NzgwNjQzLDE4LjI5OTE5MzEsMTguODExMDk2OCwzOTMuMDA0NTEwNCwzNzkuNjYxOTM4LDQxOC4xMjU1MTEsNzM3LjM0MDI5ODUsMi45NjQwMzg4LDIuNzExMjg1CkRHWCBTcGFyayxOVkZQNCxkZmxhc2gsNjQsMywxOTIsMTEuMTAyMjU5MywxMC44ODMwNTI4LDExLjEzNjE1MzEsNDkyLjA0MTYzMjgsNDY4LjU3NTg2MTUsNTA2LjUyMTk2NDMsMTE3Ni41MDAyOTMsMi4zMzUyODc0LDIuNTYzMjU5OQpSVFggNTA5MCxOVkZQNCxkZmxhc2gsMSwzMSw4LDQxMy40OTg5Nzk2LDM0Ni4wNTIzNTgsNDgzLjgzMDk4MTksMzMxLjk2NzMxNzMsMjUyLjIyMjc4NzMsMzk0LjkyNzg1NCw1OS44NDk4NzI1LDE1LjAsNC44NjE0MjMyClJUWCA1MDkwLE5WRlA0LGRmbGFzaCwyLDMxLDgsMzYxLjA0NjIxMzgsMjcwLjI1MzcxMTksNDIyLjg3NjE5MTUsNTQzLjc1NTUzMjUsNDM2LjczMjM1MzQsNjUzLjc1NTg3MzUsODQuMzU3OTQ4NSwxNS4wLDQuODQ4MDY2MwpSVFggNTA5MCxOVkZQNCxkZmxhc2gsNCwzLDEyLDI2My4xOTgzNTMsMjQ3LjU2OTIxNDgsMjcxLjQ2MzEyNjMsNjIzLjA5MjcyMzUsNTk4LjIwMDgwOTcsNzkzLjQ1NDA2NDcsMTA4LjAyMTUwMywxNS4wLDQuMTk4MjUwNwpSVFggNTA5MCxOVkZQNCxkZmxhc2gsOCwzLDI0LDE4Ny41MjIyNTg1LDE3Ni44Mjk4OTMsMTk0LjkyMDY2NzQsOTczLjk0MjIzMTgsOTA5LjIwNjA3NjMsMTA1OC44NTg0NzQ0LDE1NC41MzM2NDM1LDkuODg2NTUyMyw0LjI0MDU5NjYKUlRYIDUwOTAsTlZGUDQsZGZsYXNoLDE2LDMsNDgsMTE5Ljc2OTk5MzIsMTE4Ljc1ODY0MzgsMTIwLjgzMDY3NjUsMTMzNi4xNzE0NDIzLDExNDAuOTY4MDM2LDEzODguMjE1MTQ3MywxOTYuMTc2NzA2LDguMDIxMzgwNiw0LjE3OTU5NjgKUlRYIDUwOTAsTlZGUDQsZGZsYXNoLDMyLDMsOTYsNjQuODIzMzkyNCw2NC42MjM4ODg1LDY2LjA4Nzg1NzYsMTQ1NC4yNTc5MjU3LDE0MjIuODEyMDU3NiwxNDg1LjcxNDU0MjksMzA0LjcyNDkxMSw1LjI4NzgxMDIsMy40OTU5MDU1Cg==';
+controls('hardware',hardware,device,setDevice);
+setDevice(device);
+new ResizeObserver(draw).observe($('viewport'));
+</script>
+</body>
+</html>
