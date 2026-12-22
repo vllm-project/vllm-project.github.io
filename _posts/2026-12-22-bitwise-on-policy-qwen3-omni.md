@@ -59,19 +59,19 @@ In verl-omni, `fsdp_config.batch_invariant=true` enables batch-invariant kernels
 
 Suppose the outputs of RMSNorm differ between the two engines. How much of that difference comes from RMSNorm itself? In a full forward pass, the hidden states entering RMSNorm may already differ. Feeding the same hidden state to both implementations isolates the effect of normalization.
 
-Transformers rounds the normalized values to bf16 before multiplying by the weight. In vLLM, a fused kernel adds the residual and normalizes `x + residual` before rounding the sum to bf16. The formulas agree in real arithmetic, but the two implementations round at different points.
+Two rounding decisions matter here. Transformers casts the normalized values to bf16 before multiplying by the RMSNorm weight. vLLM's default kernel multiplies in fp32 and rounds the product. At a residual connection, Transformers rounds `x + residual` to bf16 before normalization, while vLLM's fused kernel normalizes the unrounded sum.
 
 Either engine can serve as the reference for an operator. For RMSNorm, residual addition, rotary position embeddings (RoPE) and mixture-of-experts (MoE) routing, [`hf_numerics`](https://github.com/vllm-project/vllm-omni/pull/8186) in vLLM-Omni follows the order of operations in Transformers. For attention and the experts, the actor uses vLLM's kernels.
 
 <p align="center">
-<img src="/assets/figures/2026-12-22-bitwise-on-policy-qwen3-omni/ownership.svg" alt="The actor uses vLLM attention and expert kernels. The rollout follows Transformers for normalization, residual addition, RoPE and routing." width="100%">
+<img src="/assets/figures/2026-12-22-bitwise-on-policy-qwen3-omni/ownership.svg" alt="Both engines compute RoPE angles in fp32. The actor uses vLLM attention and expert kernels. The rollout follows Transformers for normalization, residual addition, rotation and routing." width="100%">
 <br>
 <em>Figure 1. Each arrow points to the reference implementation. The log-prob calculation shown here uses the V1 sampler in vLLM 0.33.0.</em>
 </p>
 
 **RoPE frequencies and rotations.** RoPE computes angles from positions and inverse frequencies, then rotates the queries and keys by those angles. To get the same angles, both engines need the same inverse frequencies.
 
-Transformers stores the inverse frequencies in a floating-point buffer, `inv_freq`. Calling `model.to(torch.bfloat16)` rounds this buffer along with the weights. Converting the buffer back to fp32 in the forward pass preserves the rounded values. The rollout retains the original fp32 values.
+Transformers stores the inverse frequencies in a floating-point buffer, `inv_freq`. Calling `model.to(torch.bfloat16)` rounds this buffer along with the weights. Converting the buffer back to fp32 in the forward pass preserves the rounded values.
 
 The actor preserves the fp32 bit pattern by storing the frequencies in an integer buffer.
 
@@ -81,7 +81,9 @@ inv_freq_bits = inv_freq.float().view(torch.int32)
 freqs = position_ids[..., None].float() * inv_freq_bits.view(torch.float32)
 ```
 
-Both views refer to the same bytes. Casting the model to bf16 skips integer buffers, so the second view recovers the original fp32 values. For the rotation itself, `hf_numerics` follows the same order of operations as Transformers.
+Both views refer to the same bytes. Casting the model to bf16 skips integer buffers, so the second view recovers the original fp32 values.
+
+The rollout also changes. With `hf_numerics` enabled, `HFNumericsRotaryEmbedding` builds `inv_freq` in fp32 on the CPU, as Transformers does. On each forward pass, `hf_mrope` multiplies positions by those frequencies element by element in fp32 and rotates Q and K. Both engines use elementwise multiplication here because vLLM's batch-invariant batched matmul would use TF32 precision.
 
 **Attention.** On Hopper, the rollout uses FlashAttention-3 to decode one token at a time. The actor registers vLLM's variable-length FlashAttention-3 kernel through `AttentionInterface`. Each time the position IDs return to zero, a new sequence begins. These boundaries let the actor compute attention for several responses independently in a single forward pass.
 
@@ -120,7 +122,7 @@ The actor now uses the same merge function in the forward pass and when exportin
 
 ## Summation in tensor-parallel rollouts
 
-Even with identical weights, rounding depends on how the engines split a matrix multiplication. Consider the attention output projection, `o_proj`. With four-way tensor parallelism (TP=4), each rollout rank multiplies one quarter of the input features by the corresponding slice of the weight matrix. The result on each rank is a bf16 partial sum. With batch invariance enabled, vLLM's all-reduce adds the four partial sums in fp32 in rank order, then casts the result back to bf16.
+Even with identical weights, rounding depends on how the engines split a matrix multiplication. Consider the attention output projection, `o_proj`. With four-way tensor parallelism (TP=4), each rollout rank multiplies one quarter of the input features by the corresponding slice of the weight matrix. The result on each rank is a bf16 partial sum. With batch invariance enabled, vLLM's all-reduce adds the four partial sums in fp32 in rank order, then casts the result back to bf16. For TP above 2, this fixed-order all-reduce requires a direct connection between every pair of GPUs.
 
 A single matmul over all input features skips the rounding of each partial sum. To reproduce the rollout's computation, the actor splits `o_proj` and the MoE experts according to the rollout's TP degree and adds the results locally in the same order.
 
@@ -134,11 +136,11 @@ def _tensor_parallel_sum(partials: list[torch.Tensor]) -> torch.Tensor:
 
 ## From logits to log-probs
 
-Once the model produces logits, the sampler has one more sum to compute. Normalizing the probability of the sampled token involves a reduction over the entire vocabulary.
+The last step is to read the sampled token's log-prob from the logits. The training runs in Figures 2 and 3 used vLLM 0.33.0. Its V1 sampler cast the logits to fp32, applied `log_softmax` over the vocabulary and used `gather` to select the token. [verl #8026](https://github.com/verl-project/verl/pull/8026) gave the actor the same sequence of operations.
 
-In vLLM 0.33.0, the V1 sampler applies `log_softmax` in fp32 over the full vocabulary and uses `gather` to read the sampled token's entry. The V2 sampler in 0.35.0 uses a blockwise Triton kernel. Splitting the reduction into blocks changes the order of additions, so the two samplers can return different log-probs for the same logits.
+vLLM removed V1 in 0.34.0. When every request in a batch has temperature `T = 1`, the V2 sampler passes the model's bf16 logits directly to `compute_token_logprobs`. That choice of input dtype matters. In [verl #9208](https://github.com/verl-project/verl/pull/9208), the V2 kernel matched the batch-invariant fp32 `log_softmax` on all 4,096 rows when given fp32 inputs. Passing the same values in bf16 changed the last bit in 103 rows.
 
-The actor therefore selects the implementation that matches the sampler. With V1, it applies `log_softmax` and `gather` in the same order. With V2, it [calls the sampler's kernel directly](https://github.com/verl-project/verl/pull/9208).
+Temperature scaling introduces another rounding point. At `T = 0.7`, for example, V2 applies `x * (1 / T)` to an fp32 copy instead of computing `x / T`. The batch-invariant GPU path in verl now targets V2 directly. It calls `apply_temperature` when scaling is needed, then `compute_token_logprobs`.
 
 ## Agreement after a weight update
 
@@ -149,19 +151,19 @@ The middle panel of Figure 2 shows the LoRA run from the opening example. Each s
 <p align="center">
 <img src="/assets/figures/2026-12-22-bitwise-on-policy-qwen3-omni/mismatch.svg" alt="Fraction of response tokens with mismatched log-probs over seven training steps on three workloads." width="100%">
 <br>
-<em>Figure 2. Fraction of response tokens with different log-probs at each step on the 48-layer Qwen3-Omni thinker with rollout TP=2. Both configurations used FlashAttention-3. The baseline disabled batch invariance on both engines.</em>
+<em>Figure 2. Fraction of response tokens with different log-probs at each step on the 48-layer Qwen3-Omni thinker with rollout TP=2. The right panel uses frozen experts, as in the third group of Figure 3. Both configurations used FlashAttention-3. The baseline disabled batch invariance on both engines.</em>
 </p>
 
 ## Cost
 
-Generation took longer in all four workloads in Figure 3.In the first workload, total step time fell.
+Generation took longer in all four workloads in Figure 3. In the first workload, total step time fell.
 
 The rollout engine runs a decoding step for each token it generates. The actor merges LoRA weights once per weight sync. As responses get longer, decoding accounts for a larger share of step time.
 
 <p align="center">
 <img src="/assets/figures/2026-12-22-bitwise-on-policy-qwen3-omni/step_time.svg" alt="Time spent on generation, log-prob recomputation, actor updates and weight sync across four workloads." width="100%">
 <br>
-<em>Figure 3. Mean time per phase over steps 2 through 7, with 16 prompts and two responses per prompt, rollout TP=2 and vLLM 0.33.0. The first three groups used two H20 GPUs. The fourth used four H20s and has a separate time scale.</em>
+<em>Figure 3. Mean time per phase over steps 2 through 7, with 16 prompts and two responses per prompt, rollout TP=2 and vLLM 0.33.0. The first three groups used two H20s. The fourth used four H20s and has a separate time scale. The baseline had true_on_policy and batch invariance disabled.</em>
 </p>
 
 **Short responses.** In the first LoRA workload, generation stopped at the end-of-sequence token, giving about 3,300 response tokens per step. Generation took an extra 1.51 seconds, while weight sync saved 2.44 seconds. Most of the savings came from the merge function described above. Merging full weights in bf16 on the GPU took 0.42 seconds, down from 2.62 seconds for the merge on each rank's shards. Including recomputation and the actor update, mean step time fell from 12.57 to 11.20 seconds.
@@ -170,12 +172,15 @@ The rollout engine runs a decoding step for each token it generates. The actor m
 
 Once sampling and recomputation agree bit for bit, the trainer can use `rollout_log_probs` directly as `old_log_probs` and skip one actor forward pass. Enabling `bypass_mode` brought step time for long responses down to 32.54 seconds, reducing the overhead from 16% to 11%.
 
+**Training the experts.** The third group keeps the expert weights fixed and updates the rest of the model. The fourth updates the experts too. To fit the model and optimizer state on four H20s, the trainer offloads parameters and optimizer state to host memory between phases. With `true_on_policy` enabled, recomputation, the actor update and weight sync together take 62.28 seconds in this group, up from 12.96 seconds with frozen experts.
+
+**Why did the actor get faster?** In the long-response LoRA run, recomputation fell from 2.52 to 1.84 seconds and the update from 8.56 to 6.62 seconds. The extra expert pass adds work, but both phases also compute log-probs. A separate actor profile showed 4,198 calls to `log_softmax` in one baseline update. The V1-compatible path applies `log_softmax` to a block of rows at a time, cutting that per-row overhead in both phases.
+
 ## Enabling bitwise agreement in verl-omni
 
-<a id="not-tested"></a>
-For text-only training on the Qwen3-Omni thinker, set `actor_rollout_ref.model.true_on_policy=true`. The runs above used the synchronous trainer with `temperature=1`, `top_p=1`, `top_k=-1` and prefix caching disabled. The [configuration guide](https://github.com/verl-project/verl-omni/blob/main/docs/algo/true_on_policy.md) lists the remaining settings.
+For text-only training on the Qwen3-Omni thinker, the [configuration guide](https://github.com/verl-project/verl-omni/blob/main/docs/algo/true_on_policy.md) covers [full-parameter training at TP=1](https://github.com/verl-project/verl-omni/pull/898). The LoRA and actor-side TP examples use [verl-omni #952](https://github.com/verl-project/verl-omni/pull/952), still under review. Rollout TP above 1 also requires [vLLM-Omni #11051](https://github.com/vllm-project/vllm-omni/pull/11051).
 
-[verl-omni #898](https://github.com/verl-project/verl-omni/pull/898) added support for full-parameter training at TP=1. [vLLM-Omni #11051](https://github.com/vllm-project/vllm-omni/pull/11051) added tensor parallelism for rollouts. The changes for LoRA and actor-side TP are under review in [verl-omni #952](https://github.com/verl-project/verl-omni/pull/952).
+On Hopper, use the unquantized Triton MoE backend (`--moe-backend triton`) and enable both `actor_rollout_ref.model.true_on_policy=true` and `actor_rollout_ref.actor.fsdp_config.batch_invariant=true`. For LoRA, use FSDP2 and set `actor_rollout_ref.model.lora.merge=true`. The synchronous trainer needs rollout log-probs (`actor_rollout_ref.rollout.calculate_log_probs=true`), `temperature=1`, `top_p=1`, `top_k=-1` and prefix caching disabled.
 
 For a new configuration, start with recomputation enabled (`bypass_mode=false`). If [the two actor passes](https://github.com/verl-project/verl/pull/8026) agree but [sampling and recomputation](https://github.com/verl-project/verl/pull/8025) differ, pick one response and change the other sequences in its batch. Once its scores are stable across batches, feed identical inputs to each pair of operators to find the first place where the two engines diverge.
 

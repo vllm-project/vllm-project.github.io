@@ -1,17 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 308" class="zd-fig" width="720" height="308" font-family="system-ui,-apple-system,'Segoe UI',sans-serif" role="img" aria-label="Share of response tokens with a different log-prob per training step, mode off against mode on, three workloads">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 308" class="zd-fig" width="720" height="308" font-family="system-ui,-apple-system,'Segoe UI',sans-serif" role="img" aria-label="Share of response tokens with a different log-prob per training step, baseline and true_on_policy, three workloads">
 <style>
 .zd-fig{--zd-surface:#ffffff;--zd-ink:#191919;--zd-ink2:#666666;--zd-grid:#e7e7e7;--zd-axis:#c2c2c2;--zd-border:rgba(11,11,11,.10);
---zd-s1:#257de0;--zd-s2:#f47230;--zd-s3:#00b894;--zd-s4:#f2a600;--zd-other:#c2c2c2;--zd-tint:#e6f0fc;--zd-on-s4:#0b0b0b;}
-html[data-theme="dark"] .zd-fig{--zd-surface:#191919;--zd-ink:#efefef;--zd-ink2:#9c9c9c;--zd-grid:#303030;--zd-axis:#474747;
---zd-border:rgba(255,255,255,.10);--zd-s1:#338ced;--zd-s2:#e76624;--zd-s3:#00a888;--zd-s4:#d28e05;--zd-other:#474747;--zd-tint:#14304f;--zd-on-s4:#ffffff}
-.zd-fig svg{display:block;width:100%;min-width:600px;height:auto;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
-.zd-fig figcaption{color:var(--zd-ink2);font-size:.85rem;margin-top:.5rem}
+--zd-s1:#1867bd;--zd-s2:#f47230;--zd-s3:#00b894;--zd-s4:#f2a600;--zd-other:#c2c2c2;--zd-tint:#e6f0fc;--zd-on-s4:#0b0b0b;}
+@media (prefers-color-scheme: dark){
+.zd-fig{--zd-surface:#191919;--zd-ink:#efefef;--zd-ink2:#9c9c9c;--zd-grid:#303030;--zd-axis:#474747;
+--zd-border:rgba(255,255,255,.10);--zd-s1:#286dc1;--zd-s2:#e76624;--zd-s3:#00a888;--zd-s4:#d28e05;--zd-other:#474747;--zd-tint:#14304f;--zd-on-s4:#ffffff}
+}
 .zd-fig .zd-card{fill:var(--zd-surface);stroke:var(--zd-border)}
 .zd-fig text{fill:var(--zd-ink2);font-size:12px}
 .zd-fig .zd-ink{fill:var(--zd-ink)}
 .zd-fig .zd-b{font-weight:600}
 .zd-fig .zd-halo{paint-order:stroke;stroke:var(--zd-surface);stroke-width:4px;stroke-linejoin:round}
-.zd-fig .zd-in{fill:#ffffff;font-size:11px}
+.zd-fig .zd-in{fill:#ffffff;font-size:11px;font-weight:600}
+.zd-fig .zd-dark-text{fill:#111111;font-size:11px;font-weight:600}
+.zd-fig .zd-head-text{fill:var(--zd-ink)}
 .zd-fig .zd-num{font-variant-numeric:tabular-nums}
 .zd-fig .zd-grid{stroke:var(--zd-grid);stroke-width:1}
 .zd-fig .zd-axis{stroke:var(--zd-axis);stroke-width:1}
@@ -27,9 +29,9 @@ html[data-theme="dark"] .zd-fig{--zd-surface:#191919;--zd-ink:#efefef;--zd-ink2:
 </style>
 <rect class="zd-card" x="0.5" y="0.5" width="719" height="307" rx="8"/>
 <line class="zd-line zd-l2" x1="20" y1="24" x2="38" y2="24"/><circle class="zd-f2" cx="29" cy="24" r="4"/>
-<text x="44.0" y="28.5">mode off</text>
-<line class="zd-line zd-l1" x1="120" y1="24" x2="138" y2="24"/><circle class="zd-f1" cx="129" cy="24" r="4"/>
-<text x="144.0" y="28.5">mode on</text>
+<text x="44.0" y="28.5">Baseline</text>
+<line class="zd-line zd-l1" x1="142" y1="24" x2="160" y2="24"/><circle class="zd-f1" cx="151" cy="24" r="4"/>
+<text x="166.0" y="28.5">true_on_policy</text>
 <text x="52.0" y="86.0" class="zd-ink zd-b">LoRA, natural length</text>
 <line class="zd-axis" x1="52" y1="254.0" x2="242" y2="254.0"/>
 <text x="44.0" y="258.0" class="zd-num" text-anchor="end">0%</text>
@@ -49,22 +51,22 @@ html[data-theme="dark"] .zd-fig{--zd-surface:#191919;--zd-ink:#efefef;--zd-ink2:
 <text x="203.7" y="270.0" class="zd-num" text-anchor="middle">6</text>
 <text x="232.0" y="270.0" class="zd-num" text-anchor="middle">7</text>
 <polyline class="zd-line zd-l2" points="62.0,144.7 90.3,148.0 118.7,144.4 147.0,143.5 175.3,140.6 203.7,143.5 232.0,144.1"/>
-<circle class="zd-f2" cx="62.0" cy="144.7" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode off, step 1: 2,676 of 3,671 response tokens</title></circle>
-<circle class="zd-f2" cx="90.3" cy="148.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode off, step 2: 2,489 of 3,523 response tokens</title></circle>
-<circle class="zd-f2" cx="118.7" cy="144.4" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode off, step 3: 2,569 of 3,515 response tokens</title></circle>
-<circle class="zd-f2" cx="147.0" cy="143.5" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode off, step 4: 2,692 of 3,655 response tokens</title></circle>
-<circle class="zd-f2" cx="175.3" cy="140.6" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode off, step 5: 2,517 of 3,329 response tokens</title></circle>
-<circle class="zd-f2" cx="203.7" cy="143.5" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode off, step 6: 2,561 of 3,475 response tokens</title></circle>
-<circle class="zd-f2" cx="232.0" cy="144.1" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode off, step 7: 2,398 of 3,272 response tokens</title></circle>
-<text x="147.0" y="168.0" class="zd-ink zd-num" text-anchor="middle">2,398 to 2,692 per step</text>
+<circle class="zd-f2" cx="62.0" cy="144.7" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>Baseline, step 1: 2,676 of 3,671 response tokens</title></circle>
+<circle class="zd-f2" cx="90.3" cy="148.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>Baseline, step 2: 2,489 of 3,523 response tokens</title></circle>
+<circle class="zd-f2" cx="118.7" cy="144.4" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>Baseline, step 3: 2,569 of 3,515 response tokens</title></circle>
+<circle class="zd-f2" cx="147.0" cy="143.5" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>Baseline, step 4: 2,692 of 3,655 response tokens</title></circle>
+<circle class="zd-f2" cx="175.3" cy="140.6" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>Baseline, step 5: 2,517 of 3,329 response tokens</title></circle>
+<circle class="zd-f2" cx="203.7" cy="143.5" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>Baseline, step 6: 2,561 of 3,475 response tokens</title></circle>
+<circle class="zd-f2" cx="232.0" cy="144.1" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>Baseline, step 7: 2,398 of 3,272 response tokens</title></circle>
+<text x="147.0" y="166.0" class="zd-ink zd-num zd-halo" text-anchor="middle">2,398 to 2,692 per step</text>
 <polyline class="zd-line zd-l1" points="62.0,254.0 90.3,254.0 118.7,254.0 147.0,254.0 175.3,254.0 203.7,254.0 232.0,254.0"/>
-<circle class="zd-f1" cx="62.0" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode on, step 1: 0 of 3,647 response tokens</title></circle>
-<circle class="zd-f1" cx="90.3" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode on, step 2: 0 of 3,006 response tokens</title></circle>
-<circle class="zd-f1" cx="118.7" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode on, step 3: 0 of 3,260 response tokens</title></circle>
-<circle class="zd-f1" cx="147.0" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode on, step 4: 0 of 3,250 response tokens</title></circle>
-<circle class="zd-f1" cx="175.3" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode on, step 5: 0 of 3,362 response tokens</title></circle>
-<circle class="zd-f1" cx="203.7" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode on, step 6: 0 of 3,420 response tokens</title></circle>
-<circle class="zd-f1" cx="232.0" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode on, step 7: 0 of 3,295 response tokens</title></circle>
+<circle class="zd-f1" cx="62.0" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>true_on_policy, step 1: 0 of 3,647 response tokens</title></circle>
+<circle class="zd-f1" cx="90.3" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>true_on_policy, step 2: 0 of 3,006 response tokens</title></circle>
+<circle class="zd-f1" cx="118.7" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>true_on_policy, step 3: 0 of 3,260 response tokens</title></circle>
+<circle class="zd-f1" cx="147.0" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>true_on_policy, step 4: 0 of 3,250 response tokens</title></circle>
+<circle class="zd-f1" cx="175.3" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>true_on_policy, step 5: 0 of 3,362 response tokens</title></circle>
+<circle class="zd-f1" cx="203.7" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>true_on_policy, step 6: 0 of 3,420 response tokens</title></circle>
+<circle class="zd-f1" cx="232.0" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>true_on_policy, step 7: 0 of 3,295 response tokens</title></circle>
 <text x="147.0" y="244.0" class="zd-ink zd-b" text-anchor="middle">0 at every step</text>
 <text x="270.0" y="86.0" class="zd-ink zd-b">LoRA, 1,024 tokens</text>
 <line class="zd-axis" x1="270" y1="254.0" x2="460" y2="254.0"/>
@@ -80,24 +82,24 @@ html[data-theme="dark"] .zd-fig{--zd-surface:#191919;--zd-ink:#efefef;--zd-ink2:
 <text x="421.7" y="270.0" class="zd-num" text-anchor="middle">6</text>
 <text x="450.0" y="270.0" class="zd-num" text-anchor="middle">7</text>
 <polyline class="zd-line zd-l2" points="280.0,120.1 308.3,116.7 336.7,116.1 365.0,115.9 393.3,116.4 421.7,116.4 450.0,115.3"/>
-<circle class="zd-f2" cx="280.0" cy="120.1" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode off, step 1: 29,259 of 32,768 response tokens</title></circle>
-<circle class="zd-f2" cx="308.3" cy="116.7" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode off, step 2: 29,997 of 32,768 response tokens</title></circle>
-<circle class="zd-f2" cx="336.7" cy="116.1" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode off, step 3: 30,116 of 32,768 response tokens</title></circle>
-<circle class="zd-f2" cx="365.0" cy="115.9" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode off, step 4: 30,163 of 32,768 response tokens</title></circle>
-<circle class="zd-f2" cx="393.3" cy="116.4" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode off, step 5: 30,049 of 32,768 response tokens</title></circle>
-<circle class="zd-f2" cx="421.7" cy="116.4" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode off, step 6: 30,061 of 32,768 response tokens</title></circle>
-<circle class="zd-f2" cx="450.0" cy="115.3" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode off, step 7: 30,302 of 32,768 response tokens</title></circle>
-<text x="365.0" y="140.1" class="zd-ink zd-num" text-anchor="middle">29,259 to 30,302 per step</text>
+<circle class="zd-f2" cx="280.0" cy="120.1" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>Baseline, step 1: 29,259 of 32,768 response tokens</title></circle>
+<circle class="zd-f2" cx="308.3" cy="116.7" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>Baseline, step 2: 29,997 of 32,768 response tokens</title></circle>
+<circle class="zd-f2" cx="336.7" cy="116.1" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>Baseline, step 3: 30,116 of 32,768 response tokens</title></circle>
+<circle class="zd-f2" cx="365.0" cy="115.9" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>Baseline, step 4: 30,163 of 32,768 response tokens</title></circle>
+<circle class="zd-f2" cx="393.3" cy="116.4" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>Baseline, step 5: 30,049 of 32,768 response tokens</title></circle>
+<circle class="zd-f2" cx="421.7" cy="116.4" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>Baseline, step 6: 30,061 of 32,768 response tokens</title></circle>
+<circle class="zd-f2" cx="450.0" cy="115.3" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>Baseline, step 7: 30,302 of 32,768 response tokens</title></circle>
+<text x="365.0" y="138.1" class="zd-ink zd-num zd-halo" text-anchor="middle">29,259 to 30,302 per step</text>
 <polyline class="zd-line zd-l1" points="280.0,254.0 308.3,254.0 336.7,254.0 365.0,254.0 393.3,254.0 421.7,254.0 450.0,254.0"/>
-<circle class="zd-f1" cx="280.0" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode on, step 1: 0 of 32,768 response tokens</title></circle>
-<circle class="zd-f1" cx="308.3" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode on, step 2: 0 of 32,768 response tokens</title></circle>
-<circle class="zd-f1" cx="336.7" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode on, step 3: 0 of 32,768 response tokens</title></circle>
-<circle class="zd-f1" cx="365.0" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode on, step 4: 0 of 32,768 response tokens</title></circle>
-<circle class="zd-f1" cx="393.3" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode on, step 5: 0 of 32,768 response tokens</title></circle>
-<circle class="zd-f1" cx="421.7" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode on, step 6: 0 of 32,768 response tokens</title></circle>
-<circle class="zd-f1" cx="450.0" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode on, step 7: 0 of 32,768 response tokens</title></circle>
+<circle class="zd-f1" cx="280.0" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>true_on_policy, step 1: 0 of 32,768 response tokens</title></circle>
+<circle class="zd-f1" cx="308.3" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>true_on_policy, step 2: 0 of 32,768 response tokens</title></circle>
+<circle class="zd-f1" cx="336.7" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>true_on_policy, step 3: 0 of 32,768 response tokens</title></circle>
+<circle class="zd-f1" cx="365.0" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>true_on_policy, step 4: 0 of 32,768 response tokens</title></circle>
+<circle class="zd-f1" cx="393.3" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>true_on_policy, step 5: 0 of 32,768 response tokens</title></circle>
+<circle class="zd-f1" cx="421.7" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>true_on_policy, step 6: 0 of 32,768 response tokens</title></circle>
+<circle class="zd-f1" cx="450.0" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>true_on_policy, step 7: 0 of 32,768 response tokens</title></circle>
 <text x="365.0" y="244.0" class="zd-ink zd-b" text-anchor="middle">0 at every step</text>
-<text x="488.0" y="86.0" class="zd-ink zd-b">Full-parameter, 1,024 tokens</text>
+<text x="488.0" y="86.0" class="zd-ink zd-b">Frozen experts, 1,024 tokens</text>
 <line class="zd-axis" x1="488" y1="254.0" x2="678" y2="254.0"/>
 <line class="zd-grid" x1="488" y1="216.5" x2="678" y2="216.5"/>
 <line class="zd-grid" x1="488" y1="179.0" x2="678" y2="179.0"/>
@@ -111,22 +113,22 @@ html[data-theme="dark"] .zd-fig{--zd-surface:#191919;--zd-ink:#efefef;--zd-ink2:
 <text x="639.7" y="270.0" class="zd-num" text-anchor="middle">6</text>
 <text x="668.0" y="270.0" class="zd-num" text-anchor="middle">7</text>
 <polyline class="zd-line zd-l2" points="498.0,118.4 526.3,115.6 554.7,116.0 583.0,114.7 611.3,118.0 639.7,117.1 668.0,118.5"/>
-<circle class="zd-f2" cx="498.0" cy="118.4" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode off, step 1: 29,628 of 32,768 response tokens</title></circle>
-<circle class="zd-f2" cx="526.3" cy="115.6" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode off, step 2: 30,243 of 32,768 response tokens</title></circle>
-<circle class="zd-f2" cx="554.7" cy="116.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode off, step 3: 30,138 of 32,768 response tokens</title></circle>
-<circle class="zd-f2" cx="583.0" cy="114.7" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode off, step 4: 30,438 of 32,768 response tokens</title></circle>
-<circle class="zd-f2" cx="611.3" cy="118.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode off, step 5: 29,709 of 32,768 response tokens</title></circle>
-<circle class="zd-f2" cx="639.7" cy="117.1" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode off, step 6: 29,899 of 32,768 response tokens</title></circle>
-<circle class="zd-f2" cx="668.0" cy="118.5" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode off, step 7: 29,601 of 32,768 response tokens</title></circle>
-<text x="583.0" y="138.5" class="zd-ink zd-num" text-anchor="middle">29,601 to 30,438 per step</text>
+<circle class="zd-f2" cx="498.0" cy="118.4" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>Baseline, step 1: 29,628 of 32,768 response tokens</title></circle>
+<circle class="zd-f2" cx="526.3" cy="115.6" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>Baseline, step 2: 30,243 of 32,768 response tokens</title></circle>
+<circle class="zd-f2" cx="554.7" cy="116.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>Baseline, step 3: 30,138 of 32,768 response tokens</title></circle>
+<circle class="zd-f2" cx="583.0" cy="114.7" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>Baseline, step 4: 30,438 of 32,768 response tokens</title></circle>
+<circle class="zd-f2" cx="611.3" cy="118.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>Baseline, step 5: 29,709 of 32,768 response tokens</title></circle>
+<circle class="zd-f2" cx="639.7" cy="117.1" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>Baseline, step 6: 29,899 of 32,768 response tokens</title></circle>
+<circle class="zd-f2" cx="668.0" cy="118.5" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>Baseline, step 7: 29,601 of 32,768 response tokens</title></circle>
+<text x="583.0" y="136.5" class="zd-ink zd-num zd-halo" text-anchor="middle">29,601 to 30,438 per step</text>
 <polyline class="zd-line zd-l1" points="498.0,254.0 526.3,254.0 554.7,254.0 583.0,254.0 611.3,254.0 639.7,254.0 668.0,254.0"/>
-<circle class="zd-f1" cx="498.0" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode on, step 1: 0 of 32,768 response tokens</title></circle>
-<circle class="zd-f1" cx="526.3" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode on, step 2: 0 of 32,768 response tokens</title></circle>
-<circle class="zd-f1" cx="554.7" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode on, step 3: 0 of 32,768 response tokens</title></circle>
-<circle class="zd-f1" cx="583.0" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode on, step 4: 0 of 32,768 response tokens</title></circle>
-<circle class="zd-f1" cx="611.3" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode on, step 5: 0 of 32,768 response tokens</title></circle>
-<circle class="zd-f1" cx="639.7" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode on, step 6: 0 of 32,768 response tokens</title></circle>
-<circle class="zd-f1" cx="668.0" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>mode on, step 7: 0 of 32,768 response tokens</title></circle>
+<circle class="zd-f1" cx="498.0" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>true_on_policy, step 1: 0 of 32,768 response tokens</title></circle>
+<circle class="zd-f1" cx="526.3" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>true_on_policy, step 2: 0 of 32,768 response tokens</title></circle>
+<circle class="zd-f1" cx="554.7" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>true_on_policy, step 3: 0 of 32,768 response tokens</title></circle>
+<circle class="zd-f1" cx="583.0" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>true_on_policy, step 4: 0 of 32,768 response tokens</title></circle>
+<circle class="zd-f1" cx="611.3" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>true_on_policy, step 5: 0 of 32,768 response tokens</title></circle>
+<circle class="zd-f1" cx="639.7" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>true_on_policy, step 6: 0 of 32,768 response tokens</title></circle>
+<circle class="zd-f1" cx="668.0" cy="254.0" r="4" stroke="var(--zd-surface)" stroke-width="2"><title>true_on_policy, step 7: 0 of 32,768 response tokens</title></circle>
 <text x="583.0" y="244.0" class="zd-ink zd-b" text-anchor="middle">0 at every step</text>
 <text x="365.0" y="292.0" text-anchor="middle">training step</text>
 <text x="20.0" y="56.0">y: share of response tokens whose log-prob differs between rollout and actor (counts under each line)</text>

@@ -1,17 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 508" class="zd-fig" width="720" height="508" font-family="system-ui,-apple-system,'Segoe UI',sans-serif" role="img" aria-label="Which side changes for each piece: the actor follows the rollout for attention, experts, RoPE frequencies, the log-prob formula, tensor-parallel sums and LoRA; the rollout follows the actor for RMSNorm, residual add, RoPE and MoE routing">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 508" class="zd-fig" width="720" height="508" font-family="system-ui,-apple-system,'Segoe UI',sans-serif" role="img" aria-label="Both engines adapt RoPE frequencies and batch invariance. Arrows point to the reference implementation for each remaining operation.">
 <style>
 .zd-fig{--zd-surface:#ffffff;--zd-ink:#191919;--zd-ink2:#666666;--zd-grid:#e7e7e7;--zd-axis:#c2c2c2;--zd-border:rgba(11,11,11,.10);
---zd-s1:#257de0;--zd-s2:#f47230;--zd-s3:#00b894;--zd-s4:#f2a600;--zd-other:#c2c2c2;--zd-tint:#e6f0fc;--zd-on-s4:#0b0b0b;}
-html[data-theme="dark"] .zd-fig{--zd-surface:#191919;--zd-ink:#efefef;--zd-ink2:#9c9c9c;--zd-grid:#303030;--zd-axis:#474747;
---zd-border:rgba(255,255,255,.10);--zd-s1:#338ced;--zd-s2:#e76624;--zd-s3:#00a888;--zd-s4:#d28e05;--zd-other:#474747;--zd-tint:#14304f;--zd-on-s4:#ffffff}
-.zd-fig svg{display:block;width:100%;min-width:600px;height:auto;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
-.zd-fig figcaption{color:var(--zd-ink2);font-size:.85rem;margin-top:.5rem}
+--zd-s1:#1867bd;--zd-s2:#f47230;--zd-s3:#00b894;--zd-s4:#f2a600;--zd-other:#c2c2c2;--zd-tint:#e6f0fc;--zd-on-s4:#0b0b0b;}
+@media (prefers-color-scheme: dark){
+.zd-fig{--zd-surface:#191919;--zd-ink:#efefef;--zd-ink2:#9c9c9c;--zd-grid:#303030;--zd-axis:#474747;
+--zd-border:rgba(255,255,255,.10);--zd-s1:#286dc1;--zd-s2:#e76624;--zd-s3:#00a888;--zd-s4:#d28e05;--zd-other:#474747;--zd-tint:#14304f;--zd-on-s4:#ffffff}
+}
 .zd-fig .zd-card{fill:var(--zd-surface);stroke:var(--zd-border)}
 .zd-fig text{fill:var(--zd-ink2);font-size:12px}
 .zd-fig .zd-ink{fill:var(--zd-ink)}
 .zd-fig .zd-b{font-weight:600}
 .zd-fig .zd-halo{paint-order:stroke;stroke:var(--zd-surface);stroke-width:4px;stroke-linejoin:round}
-.zd-fig .zd-in{fill:#ffffff;font-size:11px}
+.zd-fig .zd-in{fill:#ffffff;font-size:11px;font-weight:600}
+.zd-fig .zd-dark-text{fill:#111111;font-size:11px;font-weight:600}
+.zd-fig .zd-head-text{fill:var(--zd-ink)}
 .zd-fig .zd-num{font-variant-numeric:tabular-nums}
 .zd-fig .zd-grid{stroke:var(--zd-grid);stroke-width:1}
 .zd-fig .zd-axis{stroke:var(--zd-axis);stroke-width:1}
@@ -27,17 +29,17 @@ html[data-theme="dark"] .zd-fig{--zd-surface:#191919;--zd-ink:#efefef;--zd-ink2:
 </style>
 <rect class="zd-card" x="0.5" y="0.5" width="719" height="507" rx="8"/>
 <rect class="zd-moved" x="20" y="16" width="14" height="12" rx="3"/>
-<text x="40.0" y="26.5">changed to match the other side</text>
-<rect class="zd-kept" x="250" y="16" width="14" height="12" rx="3"/>
-<text x="270.0" y="26.5">kept as is</text>
-<line class="zd-arrow" x1="360" y1="22" x2="380" y2="22"/><path class="zd-head" d="M386,22 l-8,-4.5 v9 z"/>
-<text x="392.0" y="26.5">follows</text>
+<text x="40.0" y="26.5">modified</text>
+<rect class="zd-kept" x="150" y="16" width="14" height="12" rx="3"/>
+<text x="170.0" y="26.5">unchanged</text>
+<line class="zd-arrow" x1="280" y1="22" x2="300" y2="22"/><path class="zd-head" d="M306,22 l-8,-4.5 v9 z"/>
+<text x="312.0" y="26.5">follows</text>
 <text x="299.0" y="58.0" class="zd-ink zd-b" text-anchor="middle">HF actor (Transformers + FSDP2)</text>
 <text x="577.0" y="58.0" class="zd-ink zd-b" text-anchor="middle">vLLM-Omni rollout</text>
 <text x="20.0" y="96.0" class="zd-ink zd-b">Attention</text>
 <rect class="zd-moved" x="176" y="70" width="246" height="44" rx="6"/>
 <text x="299.0" y="89.0" class="zd-ink" text-anchor="middle">registered attention function</text>
-<text x="299.0" y="105.0" text-anchor="middle">calls the FlashAttention-3 varlen kernel</text>
+<text x="299.0" y="105.0" text-anchor="middle">FlashAttention-3 varlen kernel</text>
 <rect class="zd-kept" x="454" y="70" width="246" height="44" rx="6"/>
 <text x="577.0" y="89.0" class="zd-ink" text-anchor="middle">FlashAttention-3 on Hopper</text>
 <text x="577.0" y="105.0" text-anchor="middle">as vLLM ships it</text>
@@ -52,16 +54,15 @@ html[data-theme="dark"] .zd-fig{--zd-surface:#191919;--zd-ink:#efefef;--zd-ink2:
 <line class="zd-arrow" x1="427" y1="146" x2="442" y2="146"/><path class="zd-head" d="M449,146 l-8,-4.5 v9 z"/>
 <text x="20.0" y="204.0" class="zd-ink zd-b">RoPE frequencies</text>
 <rect class="zd-moved" x="176" y="178" width="246" height="44" rx="6"/>
-<text x="299.0" y="197.0" class="zd-ink" text-anchor="middle">replacement rotary embedding</text>
-<text x="299.0" y="213.0" text-anchor="middle">elementwise fp32, stored as int32 bits</text>
-<rect class="zd-kept" x="454" y="178" width="246" height="44" rx="6"/>
-<text x="577.0" y="197.0" class="zd-ink" text-anchor="middle">elementwise fp32</text>
-<text x="577.0" y="213.0" text-anchor="middle">unchanged</text>
-<line class="zd-arrow" x1="427" y1="200" x2="442" y2="200"/><path class="zd-head" d="M449,200 l-8,-4.5 v9 z"/>
+<text x="299.0" y="197.0" class="zd-ink" text-anchor="middle">ExactMRotaryEmbedding</text>
+<text x="299.0" y="213.0" text-anchor="middle">fp32 frequencies stored as int32 bits</text>
+<rect class="zd-moved" x="454" y="178" width="246" height="44" rx="6"/>
+<text x="577.0" y="197.0" class="zd-ink" text-anchor="middle">HFNumericsRotaryEmbedding</text>
+<text x="577.0" y="213.0" text-anchor="middle">hf_mrope uses fp32 products</text>
 <text x="20.0" y="258.0" class="zd-ink zd-b">Log-prob formula</text>
 <rect class="zd-moved" x="176" y="232" width="246" height="44" rx="6"/>
 <text x="299.0" y="251.0" class="zd-ink" text-anchor="middle">fp32 log_softmax, then gather</text>
-<text x="299.0" y="267.0" text-anchor="middle">replaces verl&#x27;s two branches</text>
+<text x="299.0" y="267.0" text-anchor="middle">matches the V1 sampler</text>
 <rect class="zd-kept" x="454" y="232" width="246" height="44" rx="6"/>
 <text x="577.0" y="251.0" class="zd-ink" text-anchor="middle">fp32 log_softmax, then gather</text>
 <text x="577.0" y="267.0" text-anchor="middle">the sampler&#x27;s own formula</text>
@@ -82,8 +83,8 @@ html[data-theme="dark"] .zd-fig{--zd-surface:#191919;--zd-ink:#efefef;--zd-ink2:
 <text x="577.0" y="359.0" class="zd-ink" text-anchor="middle">plain merged weights</text>
 <text x="577.0" y="375.0" text-anchor="middle">no LoRA operators</text>
 <line class="zd-arrow" x1="427" y1="362" x2="442" y2="362"/><path class="zd-head" d="M449,362 l-8,-4.5 v9 z"/>
-<text x="20.0" y="406.0" class="zd-ink zd-b">RMSNorm,</text>
-<text x="20.0" y="421.0" class="zd-ink zd-b">residual add, RoPE,</text>
+<text x="20.0" y="406.0" class="zd-ink zd-b">RMSNorm, residual,</text>
+<text x="20.0" y="421.0" class="zd-ink zd-b">RoPE rotation,</text>
 <text x="20.0" y="436.0" class="zd-ink zd-b">MoE routing</text>
 <rect class="zd-kept" x="176" y="394" width="246" height="44" rx="6"/>
 <text x="299.0" y="413.0" class="zd-ink" text-anchor="middle">native Transformers modules</text>
