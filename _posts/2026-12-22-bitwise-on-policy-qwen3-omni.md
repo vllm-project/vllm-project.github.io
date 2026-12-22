@@ -2,7 +2,7 @@
 layout: post
 title: "Bitwise on-policy RL for Qwen3-Omni in verl-omni"
 author: "Chenrui Gao"
-summary: "On a Qwen3-Omni LoRA run, the actor and vLLM-Omni disagreed on 29,259 of 32,768 token log-probs before the first update. Here’s how I got them to agree on every token and what it cost."
+summary: "On Qwen3-Omni, the actor and vLLM-Omni assigned different log-probs to 29,259 of 32,768 tokens before the first update. With true_on_policy enabled, all 229,376 matched over seven steps."
 image: /assets/figures/2026-12-22-bitwise-on-policy-qwen3-omni/hero.png
 social_image: /assets/figures/2026-12-22-bitwise-on-policy-qwen3-omni/hero.png
 tags:
@@ -11,7 +11,11 @@ tags:
   - kernels
 ---
 
-With `true_on_policy` enabled, the Qwen3-Omni actor in [verl-omni](https://github.com/verl-project/verl-omni) reproduced all 229,376 token log-probs that [vLLM-Omni](https://github.com/vllm-project/vllm-omni) recorded over seven steps of low-rank adaptation (LoRA). Here is what the first step looked like before I enabled it.
+With `true_on_policy` enabled, the Qwen3-Omni thinker in [verl-omni](https://github.com/verl-project/verl-omni) reproduced all 229,376 token log-probabilities recorded by [vLLM-Omni](https://github.com/vllm-project/vllm-omni) over seven steps of low-rank adaptation (LoRA). Mean step time on two H20 GPUs increased from 29.37 to 34.18 seconds.
+
+In on-policy reinforcement learning, the old policy in the loss is the policy that generated the data. In practice, a single policy often has two implementations. vLLM-Omni samples one token at a time. The training model, or _actor_, scores complete responses. Given the same weights and context, do the two engines assign the same probability to a token?
+
+The baseline run logged these counts before the first weight update.
 
 ```text
 actor/old_logprobs_mismatch_count
@@ -20,55 +24,65 @@ training/rollout_logprobs_mismatch_count
     29259
 ```
 
-There were 32,768 response tokens in that batch. By one count, every log-prob matched. By the other, almost nine out of ten differed. The optimizer hadn't touched the weights yet.
+The batch contained 32,768 response tokens. One counter reports that every log-probability matched. The other reports 29,259 mismatches. Which log-probs does each counter compare?
 
-The training loop scores each token three times. vLLM-Omni samples it and records its log-prob. Once the response is complete, the actor running Hugging Face Transformers with PyTorch’s Fully Sharded Data Parallel (FSDP2) scores the token again and saves the result in `old_log_probs`. To compute the loss, the actor makes another pass, this time with gradients enabled.
+## Three log-probs for one token
 
-The first counter compares the two actor passes. A zero there means the actor agrees with itself. Only the second counter checks `old_log_probs` against the scores recorded by the model that sampled the tokens.
+In this setup the actor runs Hugging Face Transformers with PyTorch's Fully Sharded Data Parallel (FSDP2). By default, verl computes a log-prob for each response token three times.
 
-That run used the 48-layer model on two H20 GPUs, with two-way tensor parallelism (TP) on the rollout. I sampled two responses per prompt for 16 prompts, forcing each response to 1,024 tokens. I reran it with `true_on_policy`, an option I added to verl-omni. Both counters read zero for seven consecutive steps of 32,768 response tokens each. The mean step time went from 29.37 to 34.18 seconds. With shorter responses, a step actually got 1.37 seconds faster. That saving came from [how I exported the LoRA weights](#cost).
+1. **Sampling.** vLLM-Omni samples the token given the current context and records its log-prob in `rollout_log_probs`.
+2. **Recomputation.** Once the response is complete, the actor processes the sequence in a single forward pass and saves the log-probs of the response tokens in `old_log_probs`.
+3. **Policy update.** The actor scores the sequence again, this time with gradients enabled. These log-probs enter the loss.
 
-## The old policy in PPO
+The first counter compares recomputation with the policy update. Both passes run on the actor. The second compares sampling with recomputation, so it measures agreement between the two engines.
 
-In PPO the per-token probability ratio is `exp(log_prob - old_log_prob)`. Before the first update the weights are identical, so we'd expect a ratio of one.
+Both runs used two-way tensor parallelism (TP=2) for rollouts. Each step produced 32 responses of 1,024 tokens each. The baseline used FlashAttention-3 with batch invariance disabled on both engines. Enabling `true_on_policy` brought both counters to zero and changed the [time spent in each phase](#cost).
 
-Suppose the sampler assigns a token a probability of 0.1 and the actor gives it 0.2. If the actor supplies both terms, we get 0.2 / 0.2 = 1. The token was sampled with probability 0.1, though. Use that in the denominator and we get 0.2 / 0.1 = 2 before the model has learned anything.
+The distinction matters for the probability ratio in proximal policy optimization (PPO). For a single token, the ratio is `exp(log_prob - old_log_prob)`. Suppose a token has probability 0.1 at sampling time and 0.2 in both actor passes. With the recomputed probability in the denominator, the ratio is 0.2 / 0.2 = 1. With the probability recorded at sampling time, it is 0.2 / 0.1 = 2. The weights have yet to change in either case.
 
-A factor of two is quite possible. In a separate run I froze the mixture-of-experts (MoE) weights, set rollout TP to 1 and let the model decide when to stop. Both sides ran FlashAttention-3. Over five steps, 2,345 to 2,902 of roughly 3,200 to 4,000 response tokens per step had different log-probs. The largest gap in that run was 0.79 nats, a factor of 2.2 in probability.
+A separate run on the 48-layer model illustrates the size of this effect. The expert weights in the mixture-of-experts (MoE) layers were frozen. The rollout used TP=1 and stopped at the end-of-sequence token. Both engines used FlashAttention-3. Over five steps, 2,345 to 2,902 of roughly 3,200 to 4,000 response tokens per step had different log-probs. The largest gap was 0.79 nats, a factor of 2.2 in probability.
 
-For on-policy training I'd like the old policy in the loss to be the one that sampled the data. In an [early four-layer experiment](https://github.com/verl-project/verl-omni/issues/637), the correlation between the two sets of probabilities was already 0.998. All 8,192 log-probs differed.
+Frequent discrepancies can also occur when the probabilities are close. In [an experiment with a four-layer model](https://github.com/verl-project/verl-omni/issues/637), the correlation between the two sets of probabilities was 0.998. All 8,192 log-probs differed.
 
-I decided to aim for exact agreement. I held the weight version, token history and sampling settings fixed and compared only valid response tokens. The log-probs had to be finite, have the same dtype and give a count of zero under `!=`. The original probability metric in verl would miss differences like the one between `-0.10000000149` and `-0.10000000894`. Take `exp` in fp32 and both round to `0.90483743`.
+Here, _bitwise agreement_ means that for a fixed weight version, token history and sampling configuration, the two sets of log-probs have the same dtype, contain only finite values and have zero unequal entries under `!=`. The comparison covers valid response tokens. Applying `exp` first can hide a difference. For example, the two distinct fp32 values `-0.10000000149` and `-0.10000000894` both round to `0.90483743` after exponentiation.
 
-## A change of batch
+## Batch composition
 
-Here's a way to reproduce part of the problem without vLLM. Pack two sequences into one row, `[B, A]`, and record the log-probs for A. Now run `[C, A]`. Attention stops at the sequence boundary, so each token in A sees exactly the same history both times.
+The sampler decodes one token at a time. The actor packs several complete sequences into a batch. Even within a single engine, changing the batch can change a token's log-prob.
 
-On the actor, I saw A's log-probs move by as much as 0.033.
+Consider two packed inputs, `[B, A]` and `[C, A]`. Attention stops at each sequence boundary, so every token in A sees the same history in both inputs. On the actor, the log-probs for A differed by as much as 0.033.
 
-The sampler decodes a token at a time. The actor gets complete responses and packs them together for training. Getting the same batch shapes on both sides is impractical. What we need is _batch invariance_, where a sequence gets the same scores regardless of its neighbors. [Thinking Machines](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/) explains how a change in matrix shape can change the order of additions inside a kernel.
+One source of variation is the shape of the matrices. A matrix multiplication kernel can choose different tile sizes for different shapes, changing the order in which it adds floating-point numbers. A computation has [batch invariance](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/) if a sequence gets the same result regardless of the other sequences in its batch.
 
-With `VLLM_BATCH_INVARIANT=1` I replayed a decoded sequence as a prefill. All 256 log-probs matched. Running it alone or in a batch of 32 also gave identical results. In verl-omni, `fsdp_config.batch_invariant` installs the corresponding kernels on the actor and sets that environment variable for the rollout.
+With `VLLM_BATCH_INVARIANT=1`, replaying a decoded sequence as a prefill in vLLM reproduced the log-probs of all 256 tokens. Running a sequence alone and in a batch of 32 also gave identical results. In verl-omni, `fsdp_config.batch_invariant=true` enables the corresponding kernels on the actor and sets this environment variable for the rollout.
 
-To isolate the remaining differences I gave each pair of operators the same input. For instance, I fed a single hidden state to both implementations of RMSNorm. Comparing the outputs captured from two separate model runs would have charged RMSNorm for every difference upstream of it.
+## Operator implementations
 
-| What I compared                                                         | What matched                                                                                                          |
-| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Synced weights, embeddings, Q/K/V/O projections, gate matmul, `lm_head` | Every element                                                                                                         |
-| RMSNorm and Q/K norm                                                    | 74% of elements. Transformers casts to bf16 before multiplying by the weight.                                         |
-| Residual add followed by norm                                           | vLLM's fused kernel normalizes the sum before rounding it to bf16.                                                    |
-| RoPE                                                                    | 73% of elements                                                                                                       |
-| MoE                                                                     | Both picked the same experts. They rounded the routing weights at different points and used different expert matmuls. |
+Suppose the outputs of RMSNorm differ between the two engines. How much of that difference comes from RMSNorm itself? In a full forward pass, the hidden states entering RMSNorm may already differ. Feeding the same hidden state to both implementations isolates the effect of normalization.
 
-## Loading RoPE in bf16
+| Component                                                               | Results on the same input                                                                                                        |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Synced weights, embeddings, Q/K/V/O projections, gate matmul, `lm_head` | Bitwise equal                                                                                                                    |
+| RMSNorm and Q/K norm                                                    | 74% of elements matched. Transformers casts the normalized values to bf16 before multiplying by the weight.                      |
+| Residual addition and normalization                                     | vLLM's fused kernel normalizes `x + residual` before rounding the sum to bf16.                                                   |
+| Rotary position embeddings (RoPE)                                       | 73% of elements matched                                                                                                          |
+| MoE                                                                     | Both selected the same experts. Routing weights were rounded at different points, and the expert matmuls used different kernels. |
 
-At one point I thought I could delete my rotary embedding implementation. With the other operators aligned, I put the stock module from Transformers 5.19.0 back into the four-layer test model. Both test steps still passed.
+For RMSNorm, residual addition, the RoPE rotation and MoE routing, the thinker's `hf_numerics` option in vLLM-Omni follows the order of operations in Transformers. For attention and the MoE experts, the actor uses vLLM's kernels.
 
-The test loaded the model in fp32. The training script loaded it in bf16. With the test set to bf16 too, 1,724 of 1,728 tokens disagreed on the first step and all 1,410 disagreed on the second.
+<p align="center">
+<img src="/assets/figures/2026-12-22-bitwise-on-policy-qwen3-omni/ownership.svg" alt="The actor uses vLLM attention and expert kernels. The rollout follows Transformers for normalization, residual addition, RoPE and routing." width="100%">
+<br>
+<em>Figure 1. Each arrow points to the reference implementation. For example, the actor uses vLLM's attention kernel, and the rollout follows the Transformers order of operations for RMSNorm.</em>
+</p>
 
-The culprit was `model.to(torch.bfloat16)`. The inverse frequencies for rotary position embeddings (RoPE) live in a floating-point buffer called `inv_freq`, so the cast rounded them along with the weights. By the time the forward pass converted them back to fp32 to compute the angles, the low bits were gone. The sampler still had the original fp32 values.
+**RoPE frequencies and rotations.** RoPE first computes angles from positions and inverse frequencies. It then rotates the queries and keys by those angles. The two operations appear separately in Figure 1.
 
-I stored the buffer as a view of the same data in `int32`.
+Transformers stores the inverse frequencies in a floating-point buffer, `inv_freq`. Calling `model.to(torch.bfloat16)` rounds this buffer along with the weights. Converting the buffer back to fp32 in the forward pass preserves the rounded values. The rollout retains the original fp32 values.
+
+In the four-layer test, with all other operators aligned, the standard rotary embedding in Transformers 5.19.0 gave zero mismatches for two steps when the model loaded in fp32. Loading in bf16, as in the training script, produced 1,724 mismatches out of 1,728 tokens on the first step and 1,410 out of 1,410 on the second.
+
+The actor preserves the fp32 bit pattern by storing the frequencies in an integer buffer.
 
 ```python
 inv_freq_bits = inv_freq.float().view(torch.int32)
@@ -76,27 +90,21 @@ inv_freq_bits = inv_freq.float().view(torch.int32)
 freqs = position_ids[..., None].float() * inv_freq_bits.view(torch.float32)
 ```
 
-The first `view` leaves the bits alone. Casting the model to bf16 skips integer buffers. The second `view` reads those bits as fp32 again, ready for the elementwise multiply. The test now loads the model in bf16.
+Both views refer to the same bytes. Casting the model to bf16 skips integer buffers, so the second view recovers the original fp32 values. The rollout uses `hf_numerics` for the rotation itself. PyTorch custom operators preserve the order of operations here and in the other `hf_numerics` kernels. They keep `torch.compile` from fusing the operations and allow CUDA graph capture.
 
-RoPE shows up twice in Figure 1. Computing the angles was an actor change. Applying the rotation to Q and K was easier to fix in vLLM-Omni. The thinker's `hf_numerics` option follows the Transformers order of operations for that rotation, RMSNorm, residual addition and MoE routing. PyTorch custom ops keep `torch.compile` from fusing those operations back together and still allow CUDA graph capture.
+**Attention.** In the test environment, Transformers defaulted to FlashAttention-2 and vLLM selected FlashAttention-3 on Hopper. With those defaults, 240 of 304 token log-probs differed. Running FlashAttention-2 on both sides left 189 mismatches. Running FlashAttention-3 on both sides gave zero.
 
-<p align="center">
-<img src="/assets/figures/2026-12-22-bitwise-on-policy-qwen3-omni/ownership.svg" alt="The actor uses vLLM attention and expert kernels. The rollout follows Transformers for normalization, residual addition, RoPE and routing." width="100%">
-<br>
-<em>Figure 1. Each arrow starts on the side I changed and points to the implementation it follows.</em>
-</p>
+The actor registers the variable-length FlashAttention-3 kernel used by vLLM through `AttentionInterface`. Each zero in the packed position IDs marks the beginning of a new sequence.
 
-For attention and the experts I kept vLLM's kernels. Transformers defaulted to FlashAttention-2 and vLLM picked FlashAttention-3 on Hopper. With those defaults, 240 of 304 tokens differed in an end-to-end check. Forcing vLLM to use FlashAttention-2 still left 189 mismatches. I registered the FlashAttention-3 variable-length kernel on the actor through `AttentionInterface`. The wrapper finds sequence boundaries by looking for zeros in the packed position IDs.
+**From logits to log-probs.** The V1 sampler in vLLM 0.33.0 applies `log_softmax` in fp32 over the full vocabulary, then uses `gather` to read the sampled token's entry. Given identical logits for 4,096 tokens, the two existing paths in verl differed from the sampler on 4,096 and 559 tokens, respectively. The actor reproduced all 4,096 values when it followed the sampler's computation.
 
-I also checked the last operation, turning logits into log-probs. The V1 sampler in vLLM 0.33.0 computed an fp32 `log_softmax` over the whole vocabulary, then used `gather` to read the sampled token's entry. I tried the two existing paths in verl on 4,096 tokens. One disagreed with the sampler on every token, the other on 559. Following the sampler's order on the actor brought both sides into agreement.
+## Forward and backward passes through the experts
 
-## Gradients for MoE experts
+Recomputing the old policy requires only the values of the log-probs. Updating the actor also requires their gradients. FlashAttention-3 provides a backward pass. The `fused_experts` kernel in vLLM implements only the forward pass.
 
-FlashAttention-3 comes with a backward pass. vLLM's `fused_experts` doesn't. This is where the two actor passes in the opening log need different treatment.
+During recomputation, the actor returns the output of `fused_experts` directly. During the update, the implementation registered with `ExpertsInterface` also passes the same hidden states, expert indices and routing weights to Transformers' `grouped_mm` implementation to build a computation graph.
 
-When recomputing `old_log_probs`, the actor can return the output of `fused_experts` directly. When computing the loss, the function I registered with `ExpertsInterface` also feeds the same hidden states, expert indices and routing weights through Transformers' `grouped_mm` implementation.
-
-I pass the `grouped_mm` output as `reference` and the `fused_experts` output, computed under `no_grad`, as `value`.
+In the function below, `value` is the output of `fused_experts` under `no_grad` and `reference` is the output of `grouped_mm`.
 
 ```python
 class _ValueWithGradientOf(torch.autograd.Function):
@@ -111,38 +119,36 @@ class _ValueWithGradientOf(torch.autograd.Function):
         return grad_output, None
 ```
 
-The next layer sees `value`. On the way back, `grad_output` goes to the first argument, so autograd differentiates `grouped_mm` at those inputs. This costs an extra evaluation of the experts in each MoE layer when gradients are enabled.
+The next layer receives `value`. On the backward pass, the function sends the upstream gradient to `reference`, so autograd differentiates `grouped_mm` at those inputs. Bitwise agreement applies to the forward values. Each MoE layer evaluates the experts twice when gradients are enabled.
 
-The bitwise check covers forward values. I ran a separate gradient comparison for attention. I held the input and loss fixed and compared 12 gradient tensors with Transformers' scaled dot product attention (SDPA) implementation. Relative L2 error ranged from 1.4e-3 to 2.0e-2 for FlashAttention-3 and from 2.2e-3 to 3.1e-2 for Transformers' own eager attention.
+A separate test compared attention gradients with Transformers' scaled dot product attention (SDPA) implementation. With the same inputs and loss, the relative L2 error across 12 gradient tensors ranged from 1.4e-3 to 2.0e-2 for FlashAttention-3 and from 2.2e-3 to 3.1e-2 for eager attention.
 
 ## Merging LoRA weights
 
-For full-parameter training, checking the weights after a sync was straightforward. With LoRA, matching base weights only gets you partway.
+After a weight sync in full-parameter training, the actor and the rollout use the same weight matrices. With LoRA, the result also depends on when the adapter is merged.
 
-I merged the adapter on export. The sampler got `W + (B @ A) * scaling` and ran a single linear layer. On the actor, PEFT computed `base(x) + B(A(x)) * scaling`. The expressions agree on paper, but they round to bf16 at different points.
+Consider a linear layer with base weight `W` and adapter matrices `A` and `B`. By default, PEFT computes the base and adapter outputs separately, giving `base(x) + B(A(x)) * scaling`. A rollout with merged weights receives `W + (B @ A) * scaling` and applies a single linear transformation. The two expressions are equivalent in real arithmetic. In bf16 they round intermediate results at different points.
 
-I changed the actor to merge first and run one linear layer too. Autograd could still reach `A` and `B` through the merge. The small model passed. On the 48-layer model, thousands of tokens disagreed after the first weight update.
+The actor can also merge the weights before applying the linear transformation. Keeping the merge in the computation graph allows gradients to reach `A` and `B`. This change gave bitwise agreement on the small model. On the 48-layer model, thousands of token log-probs still differed after the first update.
 
-I suspected FSDP sharding. I split `B @ A` into two row blocks, multiplied each separately and concatenated the results. Every element matched the full product. Multiplying two DTensors sharded along dimension zero also gave the right row shards, down to the last bit.
+One difference between the two setups was parameter offload. On the larger model, the adapter shards were on the CPU at export time and on the GPU during the actor's forward pass. Two tests examined the effects of sharding and device placement separately.
 
-One more thing changed on the larger model. With parameter offload, the adapter shards were on the CPU at export time. The actor merged on the GPU during its forward pass. I took a rank-32 adapter and tried a single `(4096, 32) @ (32, 2048)` product, the size of an actual projection.
+Splitting `B @ A` into two row blocks and concatenating the products gave the same result as computing the full product. The same held for two DTensors sharded along dimension zero. The next test kept the matrix shapes fixed and changed the device. For a rank-32 adapter, the multiplication was `(4096, 32) @ (32, 2048)`.
 
 | Precision of `B @ A` | CPU vs. GPU mismatches out of 8,388,608 elements |
 | -------------------- | -----------------------------------------------: |
 | fp32                 |                                                0 |
 | bf16                 |                                              179 |
 
-At this point I expected moving the shards back to the GPU to fix it. I tried that. The mismatch counts for steps 2 through 5 were **1,917, 2,292, 2,103 and 2,013**. I didn't save the weights from that version, and I couldn't reproduce the offloaded layout in isolation. I still don't know why that attempt failed.
+Moving the shards to the GPU before merging still left 1,917, 2,292, 2,103 and 2,013 mismatches on steps 2 through 5. The run did not save the merged weights, and the isolated tests could not reproduce the offloaded layout. The source of these remaining differences is unresolved.
 
-What worked was sharing one merge function between export and the forward pass. It gathers the full `W`, `A` and `B`, casts them to the forward dtype on the training GPU and merges them there. This time I saved `q_proj` from layer 0 and `o_proj` from layer 1. On both ranks, the merged weights in every forward pass matched the most recent export exactly. With the instrumentation removed, I ran at learning rates of 3e-6 and 1e-4. Both runs had zero mismatches on steps 2 through 4.
+The final implementation uses one merge function for export and for the forward pass. It gathers the full `W`, `A` and `B`, casts them to the forward dtype on the training GPU and merges them there. For `q_proj` in layer 0 and `o_proj` in layer 1, the weights used in each forward pass on both ranks matched the most recent export bit for bit. With the instrumentation removed, runs at learning rates of 3e-6 and 1e-4 both gave zero mismatches on steps 2 through 4.
 
-## Replaying a four-way sum
+## Summation in tensor-parallel rollouts
 
-In one control run I told the actor that the rollout used TP=2 when it actually used TP=4. Over two steps I got 2,625 and 2,524 mismatches.
+Tensor parallelism also changes where rounding occurs. Consider the attention output projection, `o_proj`. At TP=4, each rank multiplies one quarter of the input features by the corresponding slice of the weight matrix. The result on each rank is a bf16 partial sum. With batch invariance enabled, vLLM's all-reduce adds the four partial sums in fp32 in rank order, then casts the result back to bf16.
 
-Take the attention output projection, `o_proj`. At TP=4, each rank multiplies its quarter of the input features by the corresponding slice of the weight matrix. Each partial result has already been rounded to bf16 by the time it reaches the all-reduce. With batch invariance enabled, vLLM adds the four partials in fp32 in rank order, then casts the sum back to bf16.
-
-A single matmul on the actor skips that intermediate rounding. Splitting the work in two puts the rounding points in the wrong places. So the actor splits `o_proj` and the MoE experts according to the rollout's TP degree and reproduces the sum locally.
+A single matmul over all input features skips the rounding of each partial sum. To reproduce the rollout's computation, the actor splits `o_proj` and the MoE experts according to the rollout's TP degree and adds the results locally in the same order.
 
 ```python
 def _tensor_parallel_sum(partials: list[torch.Tensor]) -> torch.Tensor:
@@ -152,26 +158,32 @@ def _tensor_parallel_sum(partials: list[torch.Tensor]) -> torch.Tensor:
     return total.to(partials[0].dtype)
 ```
 
-The Q/K/V projections, embedding and `lm_head` needed no changes. With four slices on the actor I got zero mismatches over four LoRA steps, three steps with the experts frozen and three with the experts trainable. I used a single machine with NVLink between every pair of H20s. Above TP=2, this version of vLLM needs full connectivity to use its fixed-order all-reduce.
+The Q/K/V projections, embedding and `lm_head` retain their original implementations. With the rollout fixed at TP=4 and the actor computing two partial sums, the mismatch counts were 2,625 and 2,524 over two steps. With four partial sums, the count was zero over four LoRA steps, three steps with frozen experts and three with trainable experts.
 
-## Checking the 48-layer model
+The TP=4 tests ran on a single machine with NVLink between every pair of H20 GPUs. Above TP=2, this version of vLLM requires full connectivity to use its fixed-order all-reduce.
 
-The middle panel of Figure 2 is the run from the opening log. With `true_on_policy` off, the two engines disagreed on 29,259 to 30,302 tokens per step. With it on, all 229,376 response tokens across seven steps matched.
+## Agreement after a weight update
+
+After each weight sync, the rollout generates new responses and the actor scores them using the same version of the weights. Repeating the comparison at each step tests whether the two engines continue to agree as the weights change.
+
+Figure 2 shows three training configurations. In the LoRA run in the middle panel, the rollout used TP=2 and generated 32 responses of 1,024 tokens each per step. The baseline had 29,259 to 30,302 mismatches per step. With `true_on_policy` enabled, both counters stayed at zero for seven steps.
 
 <p align="center">
 <img src="/assets/figures/2026-12-22-bitwise-on-policy-qwen3-omni/mismatch.svg" alt="Fraction of response tokens with mismatched log-probs over seven training steps on three workloads." width="100%">
 <br>
-<em>Figure 2. Fraction of response tokens with different log-probs at each step, with rollout TP=2. Counts appear below the lines. The control keeps FlashAttention-3 on the actor and disables batch invariance on both sides.</em>
+<em>Figure 2. Fraction of response tokens with different log-probs at each step. The counts below the lines give the number of such tokens. Both runs in each pair used FlashAttention-3. The baseline disabled batch invariance on both the actor and the rollout.</em>
 </p>
 
-The experts account for 28.99B of the thinker's 31.72B parameters. I froze them in the early runs to fit on two H20s. Once I could train them too, I counted how many expert weights actually changed at each sync in layers 0 and 47.
+The experts account for 28.99B of the 31.72B parameters in the Qwen3-Omni thinker. Freezing the experts reduces memory use, but leaves those weights unchanged across syncs. In the runs with trainable experts, an additional counter tracked the fraction of expert weights in layers 0 and 47 that changed at each sync.
 
-At the default learning rate of 3e-6, only 1.38% to 3.92% of those weights changed across three syncs. I raised the learning rate to 1e-4 to push that fraction up to 38.8% to 79.0%. The log-probs still matched. Meanwhile, average response length in the TP=2 run went from 110 to 922 to 1 token over those three steps. Every response in that last batch ended after one token and the gradient norm was zero.
+Over three syncs at the default learning rate of 3e-6, the fraction of weights that changed ranged from 1.38% to 3.92%. At 1e-4, the range was 38.8% to 79.0%. The log-probs matched at both learning rates.
+
+In the TP=2 run at 1e-4, the mean response length went from 110 to 922 to 1 token over the first three steps. On the third step, every response ended after one token and the gradient norm was zero. The two engines can agree on the probability of every sampled token even as the model's output degenerates.
 
 <details markdown="1">
 <summary>Step counts and mismatches by configuration</summary>
 
-All runs used the 48-layer thinker on H20s with CUDA graphs enabled on the rollout. The last two columns count mismatched response tokens per step. A dash means I have no corresponding control.
+All runs used the 48-layer thinker on H20 GPUs with CUDA graphs enabled for rollouts. The last two columns give the number of response tokens with different log-probs per step, with `true_on_policy` enabled and disabled. A dash indicates that no corresponding baseline was measured.
 
 | Training                                      | Rollout TP | Steps with mode on |  On |           Off |
 | --------------------------------------------- | ---------- | ------------------ | --: | ------------: |
@@ -187,24 +199,28 @@ All runs used the 48-layer thinker on H20s with CUDA graphs enabled on the rollo
 
 ## Cost
 
-On the short workload the same two generation times kept coming up in the logs, 2.03 and 4.03 seconds. It turned out that the trainer checked for a finished rollout every two seconds. A pair of runs that actually took 1.99 and 2.01 seconds, for example, could show up as two and four seconds.
+A training step includes response generation, recomputation of the old log-probs, the actor update and weight synchronization. Enabling `true_on_policy` changes both the kernels used for generation and the way LoRA weights are merged during synchronization. The share of step time spent on each depends on response length.
 
-I shortened the polling interval to 0.05 seconds and reran the workloads below. Each step used 16 prompts with two samples apiece. Letting the model stop on its own gave about 3,300 response tokens per step. Forcing every response to 1,024 tokens gave exactly 32,768.
+Each step in Figure 3 used 16 prompts with two samples per prompt. Letting the model stop at the end-of-sequence token gave about 3,300 response tokens per step. Fixing the response length at 1,024 tokens gave 32,768.
 
 <p align="center">
 <img src="/assets/figures/2026-12-22-bitwise-on-policy-qwen3-omni/step_time.svg" alt="Time spent on generation, log-prob recomputation, actor updates and weight sync across four workloads." width="100%">
 <br>
-<em>Figure 3. Mean time per step over steps 2 through 7, one run per configuration, rollout TP=2. The first three groups used two H20s with the rollout engine resident in GPU memory. In the last group, training and generation took turns using the memory on four H20s. That group has its own scale.</em>
+<em>Figure 3. Mean time per phase over steps 2 through 7, one run per configuration, rollout TP=2. In the first three groups the rollout engine remained in GPU memory on two H20s. In the fourth, training and generation took turns using the memory on four H20s. This group has a separate time scale.</em>
 </p>
 
-Look at the first two bars on the left. With `true_on_policy` on, generation went from 1.81 to 3.32 seconds, yet the step got shorter, from 12.57 to 11.20 seconds. The biggest change was in weight sync, which fell from 6.40 to 3.96 seconds.
+**Variable-length responses.** In the LoRA runs, generation took 1.51 seconds longer (1.81 to 3.32 seconds), while weight sync took 2.44 seconds less (6.40 to 3.96 seconds). Including recomputation and the actor update, mean step time fell by 1.37 seconds, from 12.57 to 11.20 seconds.
 
-I ran the short workload again and timed the pieces of the sync separately. PEFT's default merge on each rank's shards took 2.62 seconds. The code I'd written to get identical weights, merging full tensors in bf16 on the GPU, took 0.42 seconds. The merge alone saved 2.20 seconds, more than the extra time spent generating. In a short-response run with frozen experts and no adapters to merge, step time went up from 10.53 to 11.93 seconds.
+A separate run measured each part of weight sync. The LoRA merge accounted for 2.20 seconds of the difference. PEFT took 2.62 seconds to merge the adapter on each rank's shards. Merging the full weights in bf16 on the GPU took 0.42 seconds. In a run with frozen experts and no adapter to merge, mean step time increased from 10.53 to 11.93 seconds.
 
-At 1,024 tokens per response, LoRA generation took an extra 10.42 seconds. The whole step took an extra 4.81 seconds, or 16%. Subtract weight sync from both runs and the increase comes to 35%. At the same response length, steps with frozen experts took 20% longer. In the four-GPU run with trainable experts, I offloaded parameters and optimizer state to the CPU between phases. Recomputing log-probs, updating the actor and syncing the weights took 62 to 68 seconds between them. The increase for the whole step was 5%.
+**Fixed-length responses.** At 1,024 tokens per response, LoRA generation took an additional 10.42 seconds. Total step time increased by 4.81 seconds, or 16%. Excluding weight sync from both totals gives a 35% increase.
+
+At the same response length, step time increased by 20% with frozen experts. The four-GPU run with trainable experts offloaded parameters and optimizer state to the CPU between phases. Recomputation, the actor update and weight sync together took 62 to 68 seconds. Generation time rose from 9.90 to 19.84 seconds, and step time rose from 78.24 to 82.41 seconds, a 5% increase.
 
 <details markdown="1">
-<summary>Timings by phase in seconds</summary>
+<summary>Timings by phase and polling interval</summary>
+
+All times are in seconds. By default, the trainer checks for completed rollouts every two seconds. For example, if generation takes 1.99 seconds in one run and 2.01 seconds in another, the trainer may receive the results after two and four seconds, respectively. Early measurements of 2.03 and 4.03 seconds included this wait. The runs in Figure 3 and the table below used a polling interval of 0.05 seconds.
 
 | Workload                                     | Mode               |  Step | Generation | Recompute | Update |  Sync |
 | -------------------------------------------- | ------------------ | ----: | ---------: | --------: | -----: | ----: |
@@ -219,38 +235,42 @@ At 1,024 tokens per response, LoRA generation took an extra 10.42 seconds. The w
 | Trainable experts, 1,024 tokens, CPU offload | Off                | 78.24 |       9.90 |     19.76 |  26.09 | 22.22 |
 |                                              | On                 | 82.41 |      19.84 |     17.69 |  23.45 | 21.14 |
 
-I only have timings with the default two-second poll for a few other short-response runs. At TP=1, LoRA took 12.89 seconds either way and steps with frozen experts went from 10.70 to 14.48 seconds. At TP=2 with trainable experts and CPU offload between phases, the mean went from 56.29 to 55.61 seconds. Individual steps ranged from 54.0 to 57.4 seconds.
+Several other runs used the default two-second interval and variable-length responses. At TP=1, mean step time was 12.89 seconds in both LoRA runs and increased from 10.70 to 14.48 seconds with frozen experts. At TP=2 with trainable experts and CPU offload between phases, the mean went from 56.29 to 55.61 seconds. Individual steps ranged from 54.0 to 57.4 seconds.
 
 </details>
 
-I also ran the sampler alone at TP=2, with 32 requests of 512 tokens each. Averaged over four runs after warmup, throughput was 3,243 tokens/s by default. Batch invariance alone brought it down to 1,749 tokens/s. Adding `hf_numerics` brought it down to 1,497 tokens/s. Most of the throughput loss was already there with batch invariance alone.
+A separate rollout benchmark measured the effects of batch invariance and `hf_numerics` on throughput. At TP=2, each of 32 requests generated 512 tokens. Over four runs after warmup, throughput averaged 3,243 tokens/s with the default settings, 1,749 tokens/s with batch invariance enabled and 1,497 tokens/s with `hf_numerics` enabled as well.
 
-I couldn't isolate the cost of running the experts twice from these timings. Mean actor update time actually fell slightly in all four comparisons.
+Mean actor update time fell in all four comparisons in Figure 3. This phase includes the forward and backward passes of the entire model. Its duration does not isolate the cost of the second forward pass through the experts.
 
-## A regression after a vLLM upgrade
+## How vLLM computes log-probs
 
-**December update.** After a vLLM upgrade the two counters diverged again, this time on a small, randomly initialized thinker. I use it as a two-GPU regression test. I check both counters on two consecutive steps, with a nonzero gradient, an optimizer update and a weight sync in between.
+**December 2026 update**
 
-I had measured step times on vLLM 0.33.0, where both test steps passed. With 0.35.0 the small TP=2 test reported 120 mismatches on step one and 136 on step two. The largest difference was just 4.77e-7. The actor still agreed with itself.
+The experiments above used vLLM 0.33.0. Its V1 sampler and the V2 sampler in 0.35.0 use different kernels to compute log-probs. The choice of kernel can affect the result even when the logits are identical.
 
-This time I could reproduce the difference starting from logits. The V2 sampler uses a blockwise Triton kernel to compute log-probs. I fed it 2,048 rows of random bf16 logits over a vocabulary of 151,936 and compared the sampled entries with fp32 `log_softmax` followed by `gather`. The two methods disagreed on 334 rows. With [the V2 kernel on the actor as well](https://github.com/verl-project/verl/pull/9208), the 48-layer TP=2 runs on 0.35.0 came back clean for four LoRA steps and three steps with frozen experts.
+A two-GPU regression test runs a small, randomly initialized thinker for two steps. Between the two comparisons it checks for a nonzero gradient norm, updates the weights and synchronizes them with the rollout. At TP=2, both counters read zero on both steps with vLLM 0.33.0. With 0.35.0, the two actor passes still agreed, but the rollout and actor differed on 120 tokens in the first step and 136 in the second. The largest absolute difference was 4.77e-7.
 
-The CPU tests for RMSNorm, residual addition, RoPE and routing never run that GPU kernel.
+The V2 sampler computes log-probs in blocks using Triton. To isolate this operation, a separate test used 2,048 rows of random bf16 logits over a vocabulary of 151,936 tokens. For one sampled token per row, the V2 kernel and the previous fp32 `log_softmax` followed by `gather` gave different results on 334 rows.
 
-On a new setup I now leave `bypass_mode` off for the first two steps and check that both counters read zero. Then I can turn it on and use the sampler's log-probs directly as `old_log_probs`. Skipping that actor pass saved 1.14 and 1.64 seconds per step in the two LoRA workloads in Figure 3. For the longer responses, that brought the overhead down from 16% to 11%. Once that pass is gone, verl can no longer compute the second counter.
+With [the V2 kernel on the actor](https://github.com/verl-project/verl/pull/9208), the 48-layer model on vLLM 0.35.0 at TP=2 had zero mismatches over four LoRA steps and three steps with frozen experts. The CPU tests for RMSNorm, residual addition, RoPE and routing do not exercise this GPU kernel.
 
-## What the comparison covers
+## Scope of the comparison
 
-I compared the log-probs of the tokens the model sampled. I didn't check every entry in the vocabulary. These were short runs on synthetic text, mostly one run per configuration. I have no data on whether matching the log-probs helps convergence on a real task.
+The comparison covers the log-probs of the tokens the model sampled. Agreement on a sampled token leaves the other entries in the vocabulary untested.
 
-All the GPUs were Hopper. I only exercised the thinker's text path. The actor currently raises an error if a batch contains image, audio or video features.
+The experiments used synthetic text on Hopper GPUs and covered the text path of the Qwen3-Omni thinker. The actor currently raises an error for batches containing image, audio or video features. Most configurations ran once for a few steps. The effect of bitwise agreement on convergence remains untested.
 
 ## Code and settings
 
-Full-parameter training with TP=1 landed in [verl-omni #898](https://github.com/verl-project/verl-omni/pull/898). I set `actor_rollout_ref.model.true_on_policy=true` and used the synchronous trainer with `temperature=1`, `top_p=1`, `top_k=-1` and prefix caching disabled. The [configuration guide](https://github.com/verl-project/verl-omni/blob/main/docs/algo/true_on_policy.md) lists the remaining settings. The trainer reports incompatible ones together at startup.
+[verl-omni #898](https://github.com/verl-project/verl-omni/pull/898) added support for full-parameter training at TP=1 via `actor_rollout_ref.model.true_on_policy=true`. The experiments used the synchronous trainer with `temperature=1`, `top_p=1`, `top_k=-1` and prefix caching disabled. The [configuration guide](https://github.com/verl-project/verl-omni/blob/main/docs/algo/true_on_policy.md) lists the remaining settings.
 
-Rollout TP support landed in [vLLM-Omni #11051](https://github.com/vllm-project/vllm-omni/pull/11051). The LoRA and actor-side TP changes used here are still under review in [verl-omni #952](https://github.com/verl-project/verl-omni/pull/952).
+Leaving recomputation enabled (`bypass_mode=false`) makes both counters available when testing a configuration. Once sampling and recomputation agree, the trainer can use `rollout_log_probs` directly as `old_log_probs`. Enabling `bypass_mode` skips one actor forward pass and removes the comparison between sampling and recomputation.
 
-I drew on [verl's DeepSeek-V4 true on-policy recipe](https://github.com/verl-project/verl/pull/7688) and [vLLM's batch invariance implementation](https://docs.vllm.ai/en/stable/features/batch_invariance/). [verl #8025](https://github.com/verl-project/verl/pull/8025) adds the rollout comparison. [verl #8026](https://github.com/verl-project/verl/pull/8026) adds the comparison between actor passes and enables batch invariance on the actor. The rollout operators live in [vLLM-Omni #8186](https://github.com/vllm-project/vllm-omni/pull/8186).
+In the two LoRA workloads in Figure 3, skipping recomputation saved 1.14 and 1.64 seconds per step, respectively. For 1,024-token responses, the overhead relative to the baseline fell from 16% to 11%.
 
-This post is cross-posted from [my blog](https://cr-gao.github.io/blog/2026/bitwise-on-policy-qwen3-omni/), which also has a [Chinese version](https://cr-gao.github.io/blog/2026/bitwise-on-policy-qwen3-omni/zh/).
+[vLLM-Omni #11051](https://github.com/vllm-project/vllm-omni/pull/11051) added tensor parallelism support for rollouts. The LoRA and actor-side TP changes used in these experiments are under review in [verl-omni #952](https://github.com/verl-project/verl-omni/pull/952).
+
+The implementation builds on [verl's DeepSeek-V4 true on-policy recipe](https://github.com/verl-project/verl/pull/7688) and [vLLM's batch invariance support](https://docs.vllm.ai/en/stable/features/batch_invariance/). [verl #8025](https://github.com/verl-project/verl/pull/8025) compares rollout and actor log-probs. [verl #8026](https://github.com/verl-project/verl/pull/8026) compares the two actor passes and enables batch invariance on the actor. [vLLM-Omni #8186](https://github.com/vllm-project/vllm-omni/pull/8186) implements `hf_numerics`.
+
+This article also appears in [English](https://cr-gao.github.io/blog/2026/bitwise-on-policy-qwen3-omni/) and [Chinese](https://cr-gao.github.io/blog/2026/bitwise-on-policy-qwen3-omni/zh/) on Chenrui Gao's blog.
