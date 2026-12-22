@@ -72,7 +72,7 @@ We ran SemiAnalysis’s AgentX benchmark on two 8×B200 nodes, one for prefill a
 
 ### When does skipping weights pay off?
 
-As more tokens reach the same expert, they need more of its weights. Eventually, figuring out which rows to skip costs more than we save.
+As more tokens reach the same expert, they need more of its weights. Eventually, the sparse kernel costs more than the skipped rows save.
 
 By default, we switch back to the dense path above 64 tokens per step, including draft tokens. We raised that cutoff to find the crossover. With 1,024 random input tokens and 1,024 output tokens per request, the dense path pulled ahead between 96 and 128 concurrent requests (Figure 5).
 
