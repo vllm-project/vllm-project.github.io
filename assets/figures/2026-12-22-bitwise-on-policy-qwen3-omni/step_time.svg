@@ -1,0 +1,205 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 448" class="zd-fig" width="720" height="448" font-family="system-ui,-apple-system,'Segoe UI',sans-serif" role="img" aria-label="Whole-step time by phase, mode off, mode on and mode on with bypass_mode, for four configurations">
+<style>
+.zd-fig{--zd-surface:#ffffff;--zd-ink:#191919;--zd-ink2:#666666;--zd-grid:#e7e7e7;--zd-axis:#c2c2c2;--zd-border:rgba(11,11,11,.10);
+--zd-s1:#257de0;--zd-s2:#f47230;--zd-s3:#00b894;--zd-s4:#f2a600;--zd-other:#c2c2c2;--zd-tint:#e6f0fc;--zd-on-s4:#0b0b0b;}
+html[data-theme="dark"] .zd-fig{--zd-surface:#191919;--zd-ink:#efefef;--zd-ink2:#9c9c9c;--zd-grid:#303030;--zd-axis:#474747;
+--zd-border:rgba(255,255,255,.10);--zd-s1:#338ced;--zd-s2:#e76624;--zd-s3:#00a888;--zd-s4:#d28e05;--zd-other:#474747;--zd-tint:#14304f;--zd-on-s4:#ffffff}
+.zd-fig svg{display:block;width:100%;min-width:600px;height:auto;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.zd-fig figcaption{color:var(--zd-ink2);font-size:.85rem;margin-top:.5rem}
+.zd-fig .zd-card{fill:var(--zd-surface);stroke:var(--zd-border)}
+.zd-fig text{fill:var(--zd-ink2);font-size:12px}
+.zd-fig .zd-ink{fill:var(--zd-ink)}
+.zd-fig .zd-b{font-weight:600}
+.zd-fig .zd-halo{paint-order:stroke;stroke:var(--zd-surface);stroke-width:4px;stroke-linejoin:round}
+.zd-fig .zd-in{fill:#ffffff;font-size:11px}
+.zd-fig .zd-num{font-variant-numeric:tabular-nums}
+.zd-fig .zd-grid{stroke:var(--zd-grid);stroke-width:1}
+.zd-fig .zd-axis{stroke:var(--zd-axis);stroke-width:1}
+.zd-fig .zd-gap{stroke:var(--zd-surface);stroke-width:2}
+.zd-fig .zd-f1{fill:var(--zd-s1)}.zd-fig .zd-f2{fill:var(--zd-s2)}.zd-fig .zd-f3{fill:var(--zd-s3)}.zd-fig .zd-f4{fill:var(--zd-s4)}
+.zd-fig .zd-f5{fill:var(--zd-other)}
+.zd-fig .zd-l1{stroke:var(--zd-s1)}.zd-fig .zd-l2{stroke:var(--zd-s2)}
+.zd-fig .zd-line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.zd-fig .zd-moved{fill:var(--zd-tint);stroke:var(--zd-s1);stroke-width:1.5}
+.zd-fig .zd-kept{fill:none;stroke:var(--zd-axis);stroke-width:1}
+.zd-fig .zd-arrow{stroke:var(--zd-s1);stroke-width:2;fill:none}
+.zd-fig .zd-head{fill:var(--zd-s1)}
+</style>
+<rect class="zd-card" x="0.5" y="0.5" width="719" height="447" rx="8"/>
+<rect class="zd-f1" x="20" y="18" width="12" height="12" rx="2"/>
+<text x="37.0" y="28.5">rollout generation</text>
+<rect class="zd-f2" x="173.8" y="18" width="12" height="12" rx="2"/>
+<text x="190.8" y="28.5">old log-prob recompute</text>
+<rect class="zd-f3" x="354.0" y="18" width="12" height="12" rx="2"/>
+<text x="371.0" y="28.5">actor update</text>
+<rect class="zd-f4" x="468.2" y="18" width="12" height="12" rx="2"/>
+<text x="485.2" y="28.5">weight sync</text>
+<rect class="zd-f5" x="575.8" y="18" width="12" height="12" rx="2"/>
+<text x="592.8" y="28.5">other</text>
+<text x="20.0" y="56.0">seconds per training step, mean of steps 2 to 7</text>
+<text x="38.0" y="348.0" class="zd-num" text-anchor="end">0</text>
+<text x="38.0" y="281.3" class="zd-num" text-anchor="end">10</text>
+<text x="38.0" y="214.7" class="zd-num" text-anchor="end">20</text>
+<text x="38.0" y="148.0" class="zd-num" text-anchor="end">30</text>
+<line class="zd-axis" x1="50" y1="344.0" x2="200" y2="344.0"/>
+<line class="zd-grid" x1="50" y1="277.3" x2="200" y2="277.3"/>
+<line class="zd-grid" x1="50" y1="210.7" x2="200" y2="210.7"/>
+<line class="zd-grid" x1="50" y1="144.0" x2="200" y2="144.0"/>
+<line class="zd-axis" x1="224" y1="344.0" x2="374" y2="344.0"/>
+<line class="zd-grid" x1="224" y1="277.3" x2="374" y2="277.3"/>
+<line class="zd-grid" x1="224" y1="210.7" x2="374" y2="210.7"/>
+<line class="zd-grid" x1="224" y1="144.0" x2="374" y2="144.0"/>
+<line class="zd-axis" x1="398" y1="344.0" x2="500" y2="344.0"/>
+<line class="zd-grid" x1="398" y1="277.3" x2="500" y2="277.3"/>
+<line class="zd-grid" x1="398" y1="210.7" x2="500" y2="210.7"/>
+<line class="zd-grid" x1="398" y1="144.0" x2="500" y2="144.0"/>
+<text x="550.0" y="348.0" class="zd-num" text-anchor="end">0</text>
+<text x="550.0" y="268.0" class="zd-num" text-anchor="end">30</text>
+<text x="550.0" y="188.0" class="zd-num" text-anchor="end">60</text>
+<text x="550.0" y="108.0" class="zd-num" text-anchor="end">90</text>
+<line class="zd-axis" x1="562" y1="344.0" x2="664" y2="344.0"/>
+<line class="zd-grid" x1="562" y1="264.0" x2="664" y2="264.0"/>
+<line class="zd-grid" x1="562" y1="184.0" x2="664" y2="184.0"/>
+<line class="zd-grid" x1="562" y1="104.0" x2="664" y2="104.0"/>
+<rect class="zd-f1" x="62" y="331.9" width="30" height="12.1"><title>mode off · rollout generation: 1.81 s</title></rect>
+<rect class="zd-f2" x="62" y="322.8" width="30" height="9.1"><title>mode off · old log-prob recompute: 1.36 s</title></rect>
+<line class="zd-gap" x1="62" y1="331.9" x2="92" y2="331.9"/>
+<rect class="zd-f3" x="62" y="304.8" width="30" height="18.0"><title>mode off · actor update: 2.70 s</title></rect>
+<line class="zd-gap" x1="62" y1="322.8" x2="92" y2="322.8"/>
+<rect class="zd-f4" x="62" y="262.2" width="30" height="42.7"><title>mode off · weight sync: 6.40 s</title></rect>
+<line class="zd-gap" x1="62" y1="304.8" x2="92" y2="304.8"/>
+<path class="zd-f5" d="M62,262.2 V262.2 a2.0,2.0 0 0 1 2.0,-2.0 H90.0 a2.0,2.0 0 0 1 2.0,2.0 V262.2 Z"><title>mode off · other: 0.30 s</title></path>
+<line class="zd-gap" x1="62" y1="262.2" x2="92" y2="262.2"/>
+<text x="77.0" y="253.2" class="zd-ink zd-num zd-b zd-halo" text-anchor="middle">12.6</text>
+<text x="77.0" y="361.0" text-anchor="middle">mode</text>
+<text x="77.0" y="375.0" text-anchor="middle">off</text>
+<rect class="zd-f1" x="110" y="321.9" width="30" height="22.1"><title>mode on · rollout generation: 3.32 s</title></rect>
+<text x="125.0" y="336.9" class="zd-in zd-num" text-anchor="middle">3.3</text>
+<rect class="zd-f2" x="110" y="313.6" width="30" height="8.3"><title>mode on · old log-prob recompute: 1.24 s</title></rect>
+<line class="zd-gap" x1="110" y1="321.9" x2="140" y2="321.9"/>
+<rect class="zd-f3" x="110" y="297.8" width="30" height="15.8"><title>mode on · actor update: 2.37 s</title></rect>
+<line class="zd-gap" x1="110" y1="313.6" x2="140" y2="313.6"/>
+<rect class="zd-f4" x="110" y="271.4" width="30" height="26.4"><title>mode on · weight sync: 3.96 s</title></rect>
+<line class="zd-gap" x1="110" y1="297.8" x2="140" y2="297.8"/>
+<path class="zd-f5" d="M110,271.4 V271.4 a2.0,2.0 0 0 1 2.0,-2.0 H138.0 a2.0,2.0 0 0 1 2.0,2.0 V271.4 Z"><title>mode on · other: 0.30 s</title></path>
+<line class="zd-gap" x1="110" y1="271.4" x2="140" y2="271.4"/>
+<text x="125.0" y="262.4" class="zd-ink zd-num zd-b zd-halo" text-anchor="middle">11.2</text>
+<text x="125.0" y="361.0" text-anchor="middle">mode</text>
+<text x="125.0" y="375.0" text-anchor="middle">on</text>
+<rect class="zd-f1" x="158" y="320.6" width="30" height="23.4"><title>on + bypass_mode · rollout generation: 3.50 s</title></rect>
+<text x="173.0" y="336.3" class="zd-in zd-num" text-anchor="middle">3.5</text>
+<rect class="zd-f2" x="158" y="320.3" width="30" height="0.3"><title>on + bypass_mode · old log-prob recompute: 0.05 s</title></rect>
+<line class="zd-gap" x1="158" y1="320.6" x2="188" y2="320.6"/>
+<rect class="zd-f3" x="158" y="304.2" width="30" height="16.2"><title>on + bypass_mode · actor update: 2.42 s</title></rect>
+<line class="zd-gap" x1="158" y1="320.3" x2="188" y2="320.3"/>
+<rect class="zd-f4" x="158" y="278.8" width="30" height="25.3"><title>on + bypass_mode · weight sync: 3.80 s</title></rect>
+<line class="zd-gap" x1="158" y1="304.2" x2="188" y2="304.2"/>
+<path class="zd-f5" d="M158,278.8 V278.8 a1.9,1.9 0 0 1 1.9,-1.9 H186.1 a1.9,1.9 0 0 1 1.9,1.9 V278.8 Z"><title>on + bypass_mode · other: 0.28 s</title></path>
+<line class="zd-gap" x1="158" y1="278.8" x2="188" y2="278.8"/>
+<text x="173.0" y="270.0" class="zd-ink zd-num zd-b zd-halo" text-anchor="middle">10.1</text>
+<text x="173.0" y="361.0" text-anchor="middle">on +</text>
+<text x="173.0" y="375.0" text-anchor="middle">bypass</text>
+<text x="125.0" y="400.0" class="zd-ink zd-b" text-anchor="middle">LoRA</text>
+<text x="125.0" y="416.0" text-anchor="middle">natural length</text>
+<rect class="zd-f1" x="236" y="270.7" width="30" height="73.3"><title>mode off · rollout generation: 10.99 s</title></rect>
+<text x="251.0" y="311.4" class="zd-in zd-num" text-anchor="middle">11.0</text>
+<rect class="zd-f2" x="236" y="253.9" width="30" height="16.8"><title>mode off · old log-prob recompute: 2.52 s</title></rect>
+<line class="zd-gap" x1="236" y1="270.7" x2="266" y2="270.7"/>
+<rect class="zd-f3" x="236" y="196.8" width="30" height="57.1"><title>mode off · actor update: 8.56 s</title></rect>
+<line class="zd-gap" x1="236" y1="253.9" x2="266" y2="253.9"/>
+<rect class="zd-f4" x="236" y="150.1" width="30" height="46.8"><title>mode off · weight sync: 7.02 s</title></rect>
+<line class="zd-gap" x1="236" y1="196.8" x2="266" y2="196.8"/>
+<path class="zd-f5" d="M236,150.1 V150.1 a1.9,1.9 0 0 1 1.9,-1.9 H264.1 a1.9,1.9 0 0 1 1.9,1.9 V150.1 Z"><title>mode off · other: 0.28 s</title></path>
+<line class="zd-gap" x1="236" y1="150.1" x2="266" y2="150.1"/>
+<text x="251.0" y="141.2" class="zd-ink zd-num zd-b zd-halo" text-anchor="middle">29.4</text>
+<text x="251.0" y="361.0" text-anchor="middle">mode</text>
+<text x="251.0" y="375.0" text-anchor="middle">off</text>
+<rect class="zd-f1" x="284" y="201.3" width="30" height="142.7"><title>mode on · rollout generation: 21.41 s</title></rect>
+<text x="299.0" y="276.6" class="zd-in zd-num" text-anchor="middle">21.4</text>
+<rect class="zd-f2" x="284" y="189.0" width="30" height="12.3"><title>mode on · old log-prob recompute: 1.84 s</title></rect>
+<line class="zd-gap" x1="284" y1="201.3" x2="314" y2="201.3"/>
+<rect class="zd-f3" x="284" y="144.9" width="30" height="44.1"><title>mode on · actor update: 6.62 s</title></rect>
+<line class="zd-gap" x1="284" y1="189.0" x2="314" y2="189.0"/>
+<rect class="zd-f4" x="284" y="118.0" width="30" height="26.9"><title>mode on · weight sync: 4.03 s</title></rect>
+<line class="zd-gap" x1="284" y1="144.9" x2="314" y2="144.9"/>
+<path class="zd-f5" d="M284,118.0 V118.0 a1.9,1.9 0 0 1 1.9,-1.9 H312.1 a1.9,1.9 0 0 1 1.9,1.9 V118.0 Z"><title>mode on · other: 0.28 s</title></path>
+<line class="zd-gap" x1="284" y1="118.0" x2="314" y2="118.0"/>
+<text x="299.0" y="109.2" class="zd-ink zd-num zd-b zd-halo" text-anchor="middle">34.2</text>
+<text x="299.0" y="361.0" text-anchor="middle">mode</text>
+<text x="299.0" y="375.0" text-anchor="middle">on</text>
+<rect class="zd-f1" x="332" y="200.0" width="30" height="144.0"><title>on + bypass_mode · rollout generation: 21.59 s</title></rect>
+<text x="347.0" y="276.0" class="zd-in zd-num" text-anchor="middle">21.6</text>
+<rect class="zd-f2" x="332" y="199.7" width="30" height="0.3"><title>on + bypass_mode · old log-prob recompute: 0.05 s</title></rect>
+<line class="zd-gap" x1="332" y1="200.0" x2="362" y2="200.0"/>
+<rect class="zd-f3" x="332" y="154.8" width="30" height="44.9"><title>on + bypass_mode · actor update: 6.73 s</title></rect>
+<line class="zd-gap" x1="332" y1="199.7" x2="362" y2="199.7"/>
+<rect class="zd-f4" x="332" y="128.9" width="30" height="26.0"><title>on + bypass_mode · weight sync: 3.89 s</title></rect>
+<line class="zd-gap" x1="332" y1="154.8" x2="362" y2="154.8"/>
+<path class="zd-f5" d="M332,128.9 V128.9 a1.8,1.8 0 0 1 1.8,-1.8 H360.2 a1.8,1.8 0 0 1 1.8,1.8 V128.9 Z"><title>on + bypass_mode · other: 0.27 s</title></path>
+<line class="zd-gap" x1="332" y1="128.9" x2="362" y2="128.9"/>
+<text x="347.0" y="120.0" class="zd-ink zd-num zd-b zd-halo" text-anchor="middle">32.5</text>
+<text x="347.0" y="361.0" text-anchor="middle">on +</text>
+<text x="347.0" y="375.0" text-anchor="middle">bypass</text>
+<text x="299.0" y="400.0" class="zd-ink zd-b" text-anchor="middle">LoRA</text>
+<text x="299.0" y="416.0" text-anchor="middle">1,024 tokens forced</text>
+<rect class="zd-f1" x="410" y="270.0" width="30" height="74.0"><title>mode off · rollout generation: 11.10 s</title></rect>
+<text x="425.0" y="311.0" class="zd-in zd-num" text-anchor="middle">11.1</text>
+<rect class="zd-f2" x="410" y="253.1" width="30" height="16.9"><title>mode off · old log-prob recompute: 2.54 s</title></rect>
+<line class="zd-gap" x1="410" y1="270.0" x2="440" y2="270.0"/>
+<rect class="zd-f3" x="410" y="189.0" width="30" height="64.1"><title>mode off · actor update: 9.62 s</title></rect>
+<line class="zd-gap" x1="410" y1="253.1" x2="440" y2="253.1"/>
+<rect class="zd-f4" x="410" y="157.1" width="30" height="31.9"><title>mode off · weight sync: 4.78 s</title></rect>
+<line class="zd-gap" x1="410" y1="189.0" x2="440" y2="189.0"/>
+<path class="zd-f5" d="M410,157.1 V157.1 a1.9,1.9 0 0 1 1.9,-1.9 H438.1 a1.9,1.9 0 0 1 1.9,1.9 V157.1 Z"><title>mode off · other: 0.29 s</title></path>
+<line class="zd-gap" x1="410" y1="157.1" x2="440" y2="157.1"/>
+<text x="425.0" y="148.2" class="zd-ink zd-num zd-b zd-halo" text-anchor="middle">28.3</text>
+<text x="425.0" y="361.0" text-anchor="middle">mode</text>
+<text x="425.0" y="375.0" text-anchor="middle">off</text>
+<rect class="zd-f1" x="458" y="205.2" width="30" height="138.8"><title>mode on · rollout generation: 20.82 s</title></rect>
+<text x="473.0" y="278.6" class="zd-in zd-num" text-anchor="middle">20.8</text>
+<rect class="zd-f2" x="458" y="193.2" width="30" height="12.0"><title>mode on · old log-prob recompute: 1.80 s</title></rect>
+<line class="zd-gap" x1="458" y1="205.2" x2="488" y2="205.2"/>
+<rect class="zd-f3" x="458" y="143.0" width="30" height="50.2"><title>mode on · actor update: 7.53 s</title></rect>
+<line class="zd-gap" x1="458" y1="193.2" x2="488" y2="193.2"/>
+<rect class="zd-f4" x="458" y="118.8" width="30" height="24.2"><title>mode on · weight sync: 3.62 s</title></rect>
+<line class="zd-gap" x1="458" y1="143.0" x2="488" y2="143.0"/>
+<path class="zd-f5" d="M458,118.8 V118.8 a1.8,1.8 0 0 1 1.8,-1.8 H486.2 a1.8,1.8 0 0 1 1.8,1.8 V118.8 Z"><title>mode on · other: 0.27 s</title></path>
+<line class="zd-gap" x1="458" y1="118.8" x2="488" y2="118.8"/>
+<text x="473.0" y="110.0" class="zd-ink zd-num zd-b zd-halo" text-anchor="middle">34.1</text>
+<text x="473.0" y="361.0" text-anchor="middle">mode</text>
+<text x="473.0" y="375.0" text-anchor="middle">on</text>
+<text x="449.0" y="400.0" class="zd-ink zd-b" text-anchor="middle">Full-parameter</text>
+<text x="449.0" y="416.0" text-anchor="middle">frozen experts</text>
+<text x="449.0" y="432.0" text-anchor="middle">1,024 forced</text>
+<text x="540.0" y="72.0" class="zd-ink">recipe memory layout,</text>
+<text x="540.0" y="88.0" class="zd-ink">4 GPUs, its own scale</text>
+<rect class="zd-f1" x="574" y="317.6" width="30" height="26.4"><title>mode off · rollout generation: 9.90 s</title></rect>
+<text x="589.0" y="334.8" class="zd-in zd-num" text-anchor="middle">9.9</text>
+<rect class="zd-f2" x="574" y="264.9" width="30" height="52.7"><title>mode off · old log-prob recompute: 19.76 s</title></rect>
+<line class="zd-gap" x1="574" y1="317.6" x2="604" y2="317.6"/>
+<rect class="zd-f3" x="574" y="195.3" width="30" height="69.6"><title>mode off · actor update: 26.09 s</title></rect>
+<line class="zd-gap" x1="574" y1="264.9" x2="604" y2="264.9"/>
+<rect class="zd-f4" x="574" y="136.1" width="30" height="59.3"><title>mode off · weight sync: 22.22 s</title></rect>
+<line class="zd-gap" x1="574" y1="195.3" x2="604" y2="195.3"/>
+<path class="zd-f5" d="M574,136.1 V136.1 a0.7,0.7 0 0 1 0.7,-0.7 H603.3 a0.7,0.7 0 0 1 0.7,0.7 V136.1 Z"><title>mode off · other: 0.27 s</title></path>
+<line class="zd-gap" x1="574" y1="136.1" x2="604" y2="136.1"/>
+<text x="589.0" y="128.4" class="zd-ink zd-num zd-b zd-halo" text-anchor="middle">78.2</text>
+<text x="589.0" y="361.0" text-anchor="middle">mode</text>
+<text x="589.0" y="375.0" text-anchor="middle">off</text>
+<rect class="zd-f1" x="622" y="291.1" width="30" height="52.9"><title>mode on · rollout generation: 19.84 s</title></rect>
+<text x="637.0" y="321.5" class="zd-in zd-num" text-anchor="middle">19.8</text>
+<rect class="zd-f2" x="622" y="243.9" width="30" height="47.2"><title>mode on · old log-prob recompute: 17.69 s</title></rect>
+<line class="zd-gap" x1="622" y1="291.1" x2="652" y2="291.1"/>
+<rect class="zd-f3" x="622" y="181.4" width="30" height="62.5"><title>mode on · actor update: 23.45 s</title></rect>
+<line class="zd-gap" x1="622" y1="243.9" x2="652" y2="243.9"/>
+<rect class="zd-f4" x="622" y="125.0" width="30" height="56.4"><title>mode on · weight sync: 21.14 s</title></rect>
+<line class="zd-gap" x1="622" y1="181.4" x2="652" y2="181.4"/>
+<path class="zd-f5" d="M622,125.0 V125.0 a0.7,0.7 0 0 1 0.7,-0.7 H651.3 a0.7,0.7 0 0 1 0.7,0.7 V125.0 Z"><title>mode on · other: 0.28 s</title></path>
+<line class="zd-gap" x1="622" y1="125.0" x2="652" y2="125.0"/>
+<text x="637.0" y="117.2" class="zd-ink zd-num zd-b zd-halo" text-anchor="middle">82.4</text>
+<text x="637.0" y="361.0" text-anchor="middle">mode</text>
+<text x="637.0" y="375.0" text-anchor="middle">on</text>
+<text x="613.0" y="400.0" class="zd-ink zd-b" text-anchor="middle">Full-parameter</text>
+<text x="613.0" y="416.0" text-anchor="middle">trainable experts</text>
+<text x="613.0" y="432.0" text-anchor="middle">1,024 forced</text>
+</svg>
