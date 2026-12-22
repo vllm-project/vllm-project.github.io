@@ -16,9 +16,9 @@ tags:
 
 ## TL;DR
 
-- **Ergo’s use of squared ReLU (ReLU²) generates exploitable activation sparsity.** At batch size 16, 84–97% of the inputs to its routed experts’ down projections are exactly zero. Our experimental vLLM kernels for [Blackwell](https://github.com/vllm-project/vllm/pull/73735) and [Hopper](https://github.com/vllm-project/humming/pull/281) exploit those zeros without pruning or fine-tuning.
+- **Ergo’s use of squared ReLU (ReLU²) generates exploitable activation sparsity.** Our experiments have found that 84–97% of the inputs to its routed experts’ down projections are exactly zero. Our experimental vLLM kernels for [Blackwell](https://github.com/vllm-project/vllm/pull/73735) and [Hopper](https://github.com/vllm-project/humming/pull/281) exploit those zeros without pruning or fine-tuning.
 - **On AgentX, our B200 prototype sped up decode by 7–10% per user** across 4–32 concurrent coding-agent sessions. With random prompts, we measured up to **16% faster decode**.
-- **The benefit depends on the workload.** As more tokens reach the same expert, fewer weights can be skipped. For large decode steps, the dense path is still fast.
+- **The benefit depends on the workload.** As more tokens reach the same expert, fewer weights can be skipped. For large decode steps, the dense path is still faster.
 
 ## Introduction
 
@@ -187,7 +187,7 @@ Early signs seem to indicate that a similar approach could accelerate [Mistral 5
 
 ## Acknowledgements
 
-We thank Tyler Michael Smith (Red Hat) for the original idea and Lucas Wilkinson (Red Hat) for reviewing this post.
+We thank Tyler Michael Smith (Red Hat) and Lucas Wilkinson (Red Hat) for initial activation sparsity experimentation with Ergo and for reviewing this post.
 
 ## References
 
