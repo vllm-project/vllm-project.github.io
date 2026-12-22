@@ -517,7 +517,7 @@ body {
   </div>
   <div class="fig-frame"><span class="fig-corners"></span>
     <svg class="fig-stage" id="stage" role="img" aria-label="Bytes read, rows fed to the tensor core and stage time for dense, sparse 4-bit and sparse 8-bit kernels. 4-bit rows read the fewest bytes but feed the tensor core as many rows as dense; 8-bit rows read more bytes, feed far fewer rows and run fastest."></svg>
-    <p class="fig-note">Routing and GEMM2 inputs captured on 8× H200; kernels on B300, rank 0, 32 decode steps per batch, CUDA graph, warm L2. Dense: activation quantization + DeepGEMM. 4-bit: prep + our exact MXFP4 kernel (sw13), which reads only kept rows and the scales of their groups. 8-bit: prep + our E4M3 kernel (sw15), the design that ships fused with the prep. A row counts as not zero if some route on the expert keeps its channel.</p>
+    <p class="fig-note">Dense: activation quantization + DeepGEMM (TRT-LLM's GEMM2 can't run outside its fused pipeline. Its GEMM2 takes about as long). 4-bit: prep + our exact MXFP4 kernel, which reads only kept rows and the scales of their groups. 8-bit: prep + our E4M3 kernel, the design that ships fused with the prep. A row counts as not zero if some route on the expert keeps its channel.</p>
   </div>
   <div class="fig-legend">
     <span><i style="background:var(--stone-line)"></i>dense MXFP4: every row of each active expert</span>
