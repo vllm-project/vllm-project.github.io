@@ -72,7 +72,7 @@ We ran SemiAnalysis’s AgentX benchmark on two 8×B200 nodes, one for prefill a
 
 ### When does skipping weights pay off?
 
-As more tokens reach the same expert, they need more of its weights. Eventually, figuring out which rows to skip costs more than we save.
+As more tokens reach the same expert, they need more of its weights. Eventually, the sparse kernel costs more than the skipped rows save.
 
 By default, we switch back to the dense path above 64 tokens per step, including draft tokens. We raised that cutoff to find the crossover. With 1,024 random input tokens and 1,024 output tokens per request, the dense path pulled ahead between 96 and 128 concurrent requests (Figure 5).
 
@@ -126,9 +126,9 @@ Blackwell's fifth-generation tensor cores natively support block-scaled arithmet
 
 The 16 active channels in Figure 9 span four MXFP4 blocks, but the tensor core accepts only one set of weight scales per block. At model load time, we upconvert $W_2$ from MXFP4 to FP8 (E4M3) and rescale the weights so each output channel has a single scale shared across all input channels. This lets us gather any 32 rows from the expert’s $W_2$ matrix and pack them into a single block, even if they come from different MXFP4 scale groups.
 
-At each decode step, we pack the active channels into blocks of 32 and compute a new MXFP8 scale for each packed block per token. The kernel then gathers the corresponding rows of $W_2$ and accumulates in FP32.
+At each decode step, we pack the active channels into blocks of 32 and compute the corresponding MXFP8 scale for each packed block per token. The kernel then gathers the corresponding rows of $W_2$ and accumulates in FP32.
 
-Because MXFP4 scales are powers of two, rescaling the weights usually just shifts the exponent. The conversion isn’t lossless, but only about $1.7 \times 10^{-5}$% of the weights required rounding. In our tests, we saw no statistically significant difference in accuracy between the sparse and dense paths. On Hopper, [Humming’s dense W4A8 kernel](https://vllm.ai/blog/2026-10-21-humming) performs a similar conversion inside each GEMM call.
+Because MXFP4 scales are powers of two, rescaling the weights usually just shifts the exponent. The conversion is lossless in 61 of the 63 layers. In the other two, only about $1.7 \times 10^{-5}$% of all weights required rounding (relative L2 error $2.4 \times 10^{-8}$). In our tests, we saw no statistically significant difference in accuracy between the sparse and dense paths. Note that, on Hopper, Humming's _dense_ W4A8 kernel already performs a similar conversion inside every GEMM call. Because we set each column's scale to use FP8's full range, ours rounds even fewer weights.
 
 <iframe class="vllm-embed" src="/assets/interactive_pages/ergo-reencode.html" title="Blackwell in four steps on a toy expert: dense blocks, packing 4-bit rows mixes scale groups on both operands, re-encoding W2 once gives one scale per column, and re-scaling each packed block of activations at every step gives one activation scale per block" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 800px; border: 0; overflow: hidden;"></iframe>
 
@@ -175,7 +175,7 @@ The 8-bit kernel can copy rows directly into the required layout and pack active
 *Figure 12. 4-bit against 8-bit sparse rows on B300. 4-bit rows read the fewest bytes, but the tensor core still gets almost every row, most of them zero. Re-encoded rows read more bytes and give it only the rows that matter.*
 
 > [!NOTE]
-> Fewer bytes are necessary but not enough: on Hopper the 4-bit decode limits the kernel, and on Blackwell the rest of the MoE stage sets the ceiling.
+> Fewer bytes are necessary but not enough: on Hopper the 4-bit decode limits the kernel, and on Blackwell the rest of the MoE stage (routing and GEMM1) sets the ceiling.
 
 ## Conclusion
 

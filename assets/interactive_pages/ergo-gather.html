@@ -528,7 +528,7 @@ body {
     <span><i class="s-blue"></i>nonzero activation</span>
     <span><i class="s-gold"></i>needed W2 row</span>
     <span><i style="background:var(--stone-line)"></i>loaded, multiplied by zero</span>
-    <span><i style="background:var(--slate-t);border:1px solid var(--rule)"></i>zero, skipped</span>
+    <span><i style="background:var(--slate-t);border:1px solid var(--rule)"></i>zero or skipped</span>
     <span><i class="m-skipped"></i>repeat or padding (input 0)</span>
     <span>colored strips: the scale group a row's scale comes from</span>
   </div>
@@ -596,6 +596,7 @@ body {
     const gap = 8;
     if (!K) {
       const bw = (PW - gap * 7) / 8, BH = 40;
+      if (st) y += 14;
       if (!st) T(LW - 8, y + BH / 2 + 4, "tensor core", "t-lab-b", 11.5, "end"); else { T(0, y - 6, "tensor core: 8 steps of 16 rows", "t-lab-b", 11); }
       for (let b = 0; b < 8; b++) {
         const bx = x0 + b * (bw + gap), sw = (bw - 4) / 16;
