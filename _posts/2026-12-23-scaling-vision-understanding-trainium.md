@@ -3,8 +3,8 @@ layout: post
 title: "Scaling Vision Understanding on AWS Trainium with vLLM"
 author: 
 summary: "How vLLM-Neuron uses an on-device encoder cache, fully disaggregated encoder-prefill-decode serving, and video sharding to increase Qwen3-VL throughput and serve hour-long videos on AWS Trainium."
-image: /assets/figures/2026-12-23-scaling-vision-understanding-trainium/vlm-serving-pipeline.png
-social_image: /assets/figures/2026-12-23-scaling-vision-understanding-trainium/vlm-serving-pipeline.png
+image: /assets/figures/2026-12-23-scaling-vision-understanding-trainium/social-card.png
+social_image: /assets/figures/2026-12-23-scaling-vision-understanding-trainium/social-card.png
 tags:
   - multimodal
   - disaggregation
@@ -24,7 +24,7 @@ In this post, we describe how [vLLM-Neuron](https://github.com/vllm-project/vllm
 <em>Figure 1: The encode, prefill, and decode stages of VLM serving.</em>
 </p>
 
-vLLM-Neuron first addresses repeated work with an [on-device encoder cache](https://awsdocs-neuron.readthedocs-hosted.com/en/latest/vllm-neuron/docs/design/multimodal/on_device_encoder_cache.html). A repeated request can skip encoding, and prefill consumes the cached embeddings without moving them through host memory or making another device-side copy. For a one-minute video on a `trn2.48xlarge` Amazon Elastic Compute Cloud (Amazon EC2) instance, this cache increased throughput by about 6% on the initial request and by another 3% when the video was reused.
+vLLM-Neuron first addresses repeated work with an [on-device encoder cache](https://awsdocs-neuron.readthedocs-hosted.com/en/latest/vllm-neuron/docs/design/multimodal/on_device_encoder_cache.html). A repeated request can skip encoding, and prefill consumes the cached embeddings without moving them through host memory or making another device-side copy. For a one-minute video on a `trn3.48xlarge` Amazon Elastic Compute Cloud (Amazon EC2) instance, this cache increased throughput by about 8% on the initial request and by another 3% when the video was reused.
 
 vLLM-Neuron extends this cache across the serving pipeline in two directions. A prefill server can read embeddings directly from an encoder server's cache, allowing encode, prefill, and decode to run in independently sized server pools. Video sharding also uses the cache to process long videos incrementally, making hour-long inputs practical without reducing the frame count or the number of tokens per frame.
 
