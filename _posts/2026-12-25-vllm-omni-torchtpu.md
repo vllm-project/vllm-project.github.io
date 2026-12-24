@@ -3,8 +3,8 @@ layout: post
 title: "Introducing the Cloud TPU Backend for vLLM-Omni: Image and Video Generation"
 author: "Google and Inferact Teams"
 summary: "The Cloud TPU backend for vLLM-Omni serves FLUX, Qwen-Image, Wan, and LTX-2 on TPU v7x with Pallas attention, sequence and CFG parallelism, and opt-in compilation for FLUX, Qwen-Image, and Wan."
-image: /assets/figures/2026-12-16-vllm-omni-torchtpu/hero.png
-social_image: /assets/figures/2026-12-16-vllm-omni-torchtpu/hero.png
+image: /assets/figures/2026-12-25-vllm-omni-torchtpu/hero.png
+social_image: /assets/figures/2026-12-25-vllm-omni-torchtpu/hero.png
 tags:
   - hardware
   - multimodal
@@ -14,7 +14,7 @@ tags:
 
 <p align="center">
 <picture>
-<img src="/assets/figures/2026-12-16-vllm-omni-torchtpu/hero.png" width="100%">
+<img src="/assets/figures/2026-12-25-vllm-omni-torchtpu/hero.png" width="100%">
 </picture><br>
 </p>
 
