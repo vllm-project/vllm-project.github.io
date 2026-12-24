@@ -1,0 +1,32 @@
+<svg viewBox="0 0 740 225" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Compute versus communication breakdown on GLM-5.3 Prefill and Kimi-K3.1 PP2">
+          <rect x="0" y="0" width="740" height="225" fill="#ffffff"/>
+          <text x="16" y="24" font-family="-apple-system,sans-serif" font-size="13" font-weight="700" fill="#111827">A. GLM-5.3-Flash Prefill: Compute vs. Intra-Node XGMI Collectives</text>
+
+          <!-- Bar 1: TP1 Control -->
+          <text x="16" y="52" font-family="-apple-system,sans-serif" font-size="12" font-weight="600" fill="#374151">TP1×DP8 Control</text>
+          <rect x="165" y="38" width="500" height="24" rx="4" fill="#2563eb"/>
+          <text x="415" y="54" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="11.5" font-weight="700" fill="#ffffff">Compute · 91.1%</text>
+          <rect x="667" y="38" width="57" height="24" rx="4" fill="#f59e0b"/>
+          <text x="695" y="54" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="11" font-weight="700" fill="#ffffff">8.9%</text>
+
+          <!-- Bar 2: TP4 Optimized -->
+          <text x="16" y="88" font-family="-apple-system,sans-serif" font-size="12" font-weight="600" fill="#374151">TP4×DP2 Optimized</text>
+          <rect x="165" y="74" width="378" height="24" rx="4" fill="#2563eb"/>
+          <text x="354" y="90" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="11.5" font-weight="700" fill="#ffffff">Compute · 67.7%</text>
+          <rect x="545" y="74" width="179" height="24" rx="4" fill="#f59e0b"/>
+          <text x="634" y="90" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="11.5" font-weight="700" fill="#ffffff">XGMI TP4+EP8 · 32.3%</text>
+
+          <line x1="16" y1="118" x2="724" y2="118" stroke="#e5e7eb"/>
+
+          <text x="16" y="142" font-family="-apple-system,sans-serif" font-size="13" font-weight="700" fill="#111827">B. Kimi-K3.1-Pro Cross-Node PP2 Prefill Transfer (470 MB / 8K chunk)</text>
+
+          <!-- Bar 3: TCP fallback -->
+          <text x="16" y="170" font-family="-apple-system,sans-serif" font-size="12" font-weight="600" fill="#374151">Before: TCP on eth0</text>
+          <rect x="180" y="156" width="460" height="22" rx="4" fill="#dc2626"/>
+          <text x="410" y="171" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="11.5" font-weight="700" fill="#ffffff">221.3 ms · 2.12 GB/s (~18% of chunk time)</text>
+
+          <!-- Bar 4: RoCEv2 RDMA -->
+          <text x="16" y="202" font-family="-apple-system,sans-serif" font-size="12" font-weight="600" fill="#374151">After: RoCEv2</text>
+          <rect x="180" y="188" width="26" height="22" rx="4" fill="#16a34a"/>
+          <text x="216" y="203" font-family="-apple-system,sans-serif" font-size="11.5" font-weight="700" fill="#15803d">12.2 ms · 38.4 GB/s (18.1× faster · &lt;1.2% of chunk)</text>
+        </svg>
