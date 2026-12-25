@@ -30,12 +30,11 @@ Upstream vLLM owns the API server, request scheduler, KV cache manager, and stan
 
 1. **The standard vLLM experience with zero extra learning curve**
 
-   Once `vllm` and `vllm-ascend` are installed, vLLM discovers the Ascend backend automatically via Python `entry_points`. CLI flags, OpenAI-compatible endpoints, tensor parallelism (TP), expert parallelism (EP), prefix caching, chunked prefill, and structured outputs work just as they do on GPUs:
+   Start from a prebuilt `vllm-ascend` container image (which bundles validated CANN, TorchNPU, `vllm`, and `vllm-ascend` versions—see the [Quick Start](https://docs.vllm.ai/projects/ascend/en/latest/getting_started/quick_start.html) and [Installation Guide](https://docs.vllm.ai/projects/ascend/en/latest/getting_started/installation.html) for matched versions and manual setup). Once installed, vLLM discovers the Ascend backend automatically via Python `entry_points`, so CLI flags, OpenAI-compatible endpoints, tensor parallelism (TP), expert parallelism (EP), prefix caching, chunked prefill, and structured outputs work just as they do on GPUs:
 
    ```bash
-   pip install vllm vllm-ascend
-
-   vllm serve Qwen/Qwen3-30B-A3B \
+   # Inside the prebuilt vLLM Ascend container (e.g. quay.io/ascend/vllm-ascend:v0.30.0.post2):
+   vllm serve Qwen/Qwen3.6-35B-A3B \
      --tensor-parallel-size 4 \
      --enable-expert-parallel \
      --max-model-len 32768
