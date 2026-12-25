@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 308" class="zd-fig" width="720" height="308" font-family="system-ui,-apple-system,'Segoe UI',sans-serif" role="img" aria-label="Share of response tokens with a different log-prob per training step, baseline and true_on_policy, three workloads">
 <style>
 .zd-fig{--zd-surface:#ffffff;--zd-ink:#191919;--zd-ink2:#666666;--zd-grid:#e7e7e7;--zd-axis:#c2c2c2;--zd-border:rgba(11,11,11,.10);
---zd-s1:#1867bd;--zd-s2:#f47230;--zd-s3:#00b894;--zd-s4:#f2a600;--zd-other:#c2c2c2;--zd-tint:#e6f0fc;--zd-on-s4:#0b0b0b;}
+--zd-s1:#1867bd;--zd-s2:#f47230;--zd-s3:#00b894;--zd-s4:#f2a600;--zd-other:#c2c2c2;--zd-tint:#e6f0fc;}
 @media (prefers-color-scheme: dark){
 .zd-fig{--zd-surface:#191919;--zd-ink:#efefef;--zd-ink2:#9c9c9c;--zd-grid:#303030;--zd-axis:#474747;
---zd-border:rgba(255,255,255,.10);--zd-s1:#286dc1;--zd-s2:#e76624;--zd-s3:#00a888;--zd-s4:#d28e05;--zd-other:#474747;--zd-tint:#14304f;--zd-on-s4:#ffffff}
+--zd-border:rgba(255,255,255,.10);--zd-s1:#286dc1;--zd-s2:#e76624;--zd-s3:#00a888;--zd-s4:#d28e05;--zd-other:#474747;--zd-tint:#14304f}
 }
 .zd-fig .zd-card{fill:var(--zd-surface);stroke:var(--zd-border)}
 .zd-fig text{fill:var(--zd-ink2);font-size:12px}
