@@ -509,25 +509,26 @@ body {
 <style>
 .fig-stage .t-sub-s { font-size: 11.5px; fill: var(--muted); }
 .fig-stage .t-mono-s { font-family: var(--mono) !important; font-size: 11px; font-weight: 500; fill: var(--ink); }
-.fig-stage .t-tiny-b { font-size: 12px; font-weight: 600; fill: var(--ink); }
+.fig-stage .t-head-gold { font-family: var(--mono) !important; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; fill: var(--gold-text) !important; }
 </style>
 </head>
 <body>
 <div class="fig" id="fig">
   <div class="fig-head">
-    <p class="fig-kicker">Figure 4 · vLLM Ascend Co-Design &amp; CI Lifecycle</p>
-    <h1 class="fig-title">From Day-0 Ascend bring-up to upstream hooks and dual-baseline CI</h1>
-    <p class="fig-sub">How <code>vllm-ascend</code> ships frontier models on Day 0, graduates general hooks into vLLM, and guards every commit.</p>
+    <p class="fig-kicker">Figure 4 · Co-Design &amp; CI Lifecycle (AS-IS vs. TO-BE)</p>
+    <h1 class="fig-title">From fork drift to Day-0 co-design and dual-baseline CI</h1>
+    <p class="fig-sub">How <code>vllm-ascend</code> delivers frontier models on Day 0, upstreams shared hooks, and stays lockstep with <code>vllm</code>.</p>
   </div>
   <div class="fig-frame"><span class="fig-corners"></span>
-    <svg class="fig-stage" id="stage" viewBox="0 0 736 286" role="img"
-      aria-label="Four-stage vLLM Ascend lifecycle: Day-0 bring-up via ModelRegistry and governed patch/, graduating shared upstream hooks co-designed by Ascend and reused across backends, static AST interface checks plus dual-baseline main2main NPU CI, and patch retirement with a verified release matrix."></svg>
+    <svg class="fig-stage" id="stage" viewBox="0 0 736 270" role="img"
+      aria-label="AS-IS vs TO-BE lifecycle: Isolated vendor forks accumulate rebase conflicts and release lag, whereas vLLM Ascend runs a four-stage loop from Day-0 incubation to shared upstream hooks, dual-baseline main2main CI, and verified matrix releases."></svg>
   </div>
   <div class="fig-legend">
-    <span><i class="m-empty"></i>Day-0 ModelRegistry / patch/</span>
-    <span><i class="m-global"></i>upstream vLLM contract &amp; AST check</span>
-    <span><i class="m-accent"></i>vllm-ascend co-design &amp; main2main CI</span>
-    <span><i class="m-green"></i>ecosystem reuse &amp; verified release</span>
+    <span><i class="m-skipped"></i>AS-IS fork drift</span>
+    <span><i class="m-window"></i>Day-0 incubation</span>
+    <span><i class="m-global"></i>upstream hook &amp; AST check</span>
+    <span><i class="m-accent"></i>main2main NPU CI</span>
+    <span><i class="m-green"></i>ecosystem reuse &amp; release</span>
   </div>
   <div id="player"></div>
 </div>
@@ -538,68 +539,63 @@ body {
   const mid = { "text-anchor": "middle" };
 
   function group(id) { return FK.svg("g", { id }, S); }
-  function rect(p, x, y, w, h, cls) { return FK.svg("rect", { x, y, width: w, height: h, class: cls }, p); }
-  function arrow(p, x1, y1, x2, y2) {
-    return FK.svg("line", { x1, y1, x2, y2, class: "m-line", "marker-end": "url(#fk-arrow)" }, p);
+  function card(p, x, y, w, h, cls, l1, l2, l2cls) {
+    FK.svg("rect", { x, y, width: w, height: h, class: cls }, p);
+    FK.text(p, x + w / 2, y + h / 2 - 4, l1, "t-lab-b", mid);
+    FK.text(p, x + w / 2, y + h / 2 + 13, l2, l2cls || "t-sub-s", mid);
+  }
+  function arrow(p, x1, y1, x2, y2, gold) {
+    return FK.svg("line", {
+      x1, y1, x2, y2,
+      class: gold ? "line-gold" : "m-line",
+      "marker-end": gold ? "url(#fk-arrow-gold)" : "url(#fk-arrow)"
+    }, p);
   }
 
-  // Top 4 lifecycle stages: 4 * 172 + 3 * 16 = 736
+  // AS-IS: Isolated Vendor Fork Drift
+  const gAsIs = group("g-asis");
+  FK.text(gAsIs, 0, 13, "AS-IS · ISOLATED VENDOR FORK (ACCUMULATING DRIFT)", "t-head");
+  const asis = [
+    { x: 0,   cls: "m-skipped", t: "Fork Core Files",   s: "Ad-hoc model edits" },
+    { x: 188, cls: "m-skipped", t: "Upstream Moves On", s: "Daily breaking PRs" },
+    { x: 376, cls: "m-skipped", t: "Manual Rebases",    s: "Fragile merge conflicts" },
+    { x: 564, cls: "m-empty",   t: "Lagging Releases",  s: "Months behind vLLM" }
+  ];
+  asis.forEach((a, idx) => {
+    card(gAsIs, a.x, 22, 172, 52, a.cls, a.t, a.s);
+    if (idx < 3) arrow(gAsIs, a.x + 172, 48, a.x + 186, 48, false);
+  });
+
+  FK.svg("line", { x1: 0, y1: 90, x2: 736, y2: 90, class: "m-rule" }, S);
+
+  // TO-BE: 4-Stage Co-Design & CI Loop
+  const gToBeHead = group("g-tobe-h");
+  FK.text(gToBeHead, 0, 110, "TO-BE · DUAL-TRACK CO-DESIGN & MAIN2MAIN CI", "t-head-gold");
+
   const stages = [
-    { id: "s1", x: 0,   cls: "m-empty",  k: "STAGE 01", t: "Day-0 Ascend Bring-Up", m: "ModelRegistry & patch/",  d1: "Frontier archs & shims",  d2: "with Target · PR · Plan" },
-    { id: "s2", x: 188, cls: "m-global", k: "STAGE 02", t: "Upstream Hook Merge",   m: "Plugin Interface SIG",    d1: "Ascend needs graduate",   d2: "into core vLLM contracts" },
-    { id: "s3", x: 376, cls: "m-window", k: "STAGE 03", t: "Cross-Repo CI Guards",  m: "AST diff + main2main",    d1: "Static check on vLLM PR", d2: "+ dual-baseline NPU E2E" },
-    { id: "s4", x: 564, cls: "m-green",  k: "STAGE 04", t: "Patch Retired & Ship",  m: "patch_*.py deleted",      d1: "Verified release matrix:", d2: "vLLM · CANN · PyTorch" }
+    { id: "s1", x: 0,   cls: "m-window",       t: "01 · Day-0 Bring-Up",   s: "ModelRegistry & patch/", scls: "t-mono-s" },
+    { id: "s2", x: 188, cls: "m-global-new",   t: "02 · Upstream Hooks",   s: "Plugin Interface SIG",   scls: "t-sub-s" },
+    { id: "s3", x: 376, cls: "m-accent",       t: "03 · Dual-Baseline CI", s: "AST diff + main2main",   scls: "t-mono-s" },
+    { id: "s4", x: 564, cls: "m-green-strong", t: "04 · Retire & Ship",    s: "Delete patch · Matrix",  scls: "t-sub-s" }
   ];
   const stageGroups = stages.map((s, idx) => {
     const g = group(s.id);
-    FK.text(g, s.x, 13, s.k, "t-head");
-    rect(g, s.x, 22, 172, 96, s.cls);
-    FK.text(g, s.x + 11, 42, s.t, "t-lab-b");
-    FK.text(g, s.x + 11, 61, s.m, "t-mono-s");
-    FK.text(g, s.x + 11, 82, s.d1, "t-sub-s");
-    FK.text(g, s.x + 11, 98, s.d2, "t-sub-s");
-    if (idx < 3) arrow(g, s.x + 172, 70, s.x + 186, 70);
+    card(g, s.x, 120, 172, 58, s.cls, s.t, s.s, s.scls);
+    if (idx < 3) arrow(g, s.x + 172, 149, s.x + 186, 149, true);
     return g;
   });
 
-  FK.svg("line", { x1: 0, y1: 132, x2: 736, y2: 132, class: "m-rule" }, S);
-
-  // Bottom Left: Ascend-driven & shared upstream hooks (w = 360: 108 + 12 + 128 + 12 + 100 = 360)
+  // Bottom 2 clean summary cards
   const gLeft = group("g-left");
-  FK.text(gLeft, 0, 150, "ASCEND-CO-DESIGNED HOOKS & ECOSYSTEM REUSE", "t-head");
-  const reuseRows = [
-    { y: 162, orig: "Ascend + Gaudi", ocls: "m-accent", hook: "register_oot",    hcls: "m-global-new", adopter: "All OOT plugins" },
-    { y: 202, orig: "vLLM Ascend",    ocls: "m-accent", hook: "PluggableLayer",  hcls: "m-global-new", adopter: "MLA · MoE · GDN" },
-    { y: 242, orig: "vLLM Ascend",    ocls: "m-accent", hook: "Triton Dispatch", hcls: "m-global-new", adopter: "Ascend & CPU" }
-  ];
-  reuseRows.forEach((r) => {
-    rect(gLeft, 0, r.y, 108, 32, r.ocls);
-    FK.text(gLeft, 54, r.y + 20, r.orig, "t-tiny-b", mid);
-    arrow(gLeft, 108, r.y + 16, 118, r.y + 16);
-    rect(gLeft, 120, r.y, 128, 32, r.hcls);
-    FK.text(gLeft, 184, r.y + 20, r.hook, "t-mono-s", mid);
-    arrow(gLeft, 248, r.y + 16, 258, r.y + 16);
-    rect(gLeft, 260, r.y, 100, 32, "m-green");
-    FK.text(gLeft, 310, r.y + 20, r.adopter, "t-tiny-b", mid);
-  });
+  card(gLeft, 0, 196, 360, 62, "m-global", "Shared Upstream Hooks (Ecosystem Reuse)", "register_oot · PluggableLayer · Triton Dispatch", "t-mono-s");
 
-  // Bottom Right: Dual-baseline CI & Release Guardrails (x = 376, w = 360)
   const gRight = group("g-right");
-  FK.text(gRight, 376, 150, "CONTINUOUS CROSS-REPO COMPATIBILITY GUARDS", "t-head");
-  const ciRows = [
-    { y: 162, cls: "m-global", t: "vLLM PR: Static AST diff (no NPU model run)" },
-    { y: 202, cls: "m-accent", t: "Ascend CI: Pinned vLLM release + rolling main" },
-    { y: 242, cls: "m-green",  t: "Release matrix: Verified vLLM × vllm-ascend × CANN" }
-  ];
-  ciRows.forEach((r) => {
-    rect(gRight, 376, r.y, 360, 32, r.cls);
-    FK.text(gRight, 388, r.y + 20, r.t, "t-tiny-b");
-  });
+  card(gRight, 376, 196, 360, 62, "m-green", "Continuous Cross-Repo Guardrails", "vLLM PR AST check + pinned & main NPU E2E", "t-mono-s");
 
-  const focus = FK.svg("rect", { x: -3, y: 19, width: 178, height: 102, class: "m-focus fade-out" }, S);
-  const focusSub = FK.svg("rect", { x: -3, y: 159, width: 366, height: 118, class: "m-focus fade-out" }, S);
+  const focus = FK.svg("rect", { x: -3, y: 117, width: 178, height: 64, class: "m-focus fade-out" }, S);
+  const focusSub = FK.svg("rect", { x: -3, y: 193, width: 366, height: 68, class: "m-focus fade-out" }, S);
 
-  const all = stageGroups.concat([gLeft, gRight]);
+  const all = [gAsIs, gToBeHead].concat(stageGroups, [gLeft, gRight]);
   function highlight(keep, f1, f2) {
     all.forEach((g) => g.classList.toggle("dim", keep.indexOf(g) === -1));
     if (f1) {
@@ -620,40 +616,40 @@ body {
       if (i === 0) {
         highlight(all, null, null);
       } else if (i === 1) {
-        highlight([stageGroups[0]], { x: -3, y: 19, w: 178, h: 102 }, null);
+        highlight([gToBeHead, stageGroups[0]], { x: -3, y: 117, w: 178, h: 64 }, null);
       } else if (i === 2) {
-        highlight([stageGroups[1], gLeft], { x: 185, y: 19, w: 178, h: 102 }, { x: -3, y: 159, w: 366, h: 118 });
+        highlight([gToBeHead, stageGroups[1], gLeft], { x: 185, y: 117, w: 178, h: 64 }, { x: -3, y: 193, w: 366, h: 68 });
       } else if (i === 3) {
-        highlight([stageGroups[2], gRight], { x: 373, y: 19, w: 178, h: 102 }, { x: 373, y: 159, w: 366, h: 76 });
+        highlight([gToBeHead, stageGroups[2], gRight], { x: 373, y: 117, w: 178, h: 64 }, { x: 373, y: 193, w: 366, h: 68 });
       } else {
-        highlight([stageGroups[3], gRight], { x: 561, y: 19, w: 178, h: 102 }, { x: 373, y: 239, w: 366, h: 38 });
+        highlight([gToBeHead, stageGroups[3], gRight], { x: 561, y: 117, w: 178, h: 64 }, { x: 373, y: 193, w: 366, h: 68 });
       }
     },
     steps: [
       {
-        label: "Lifecycle",
-        title: "Day-0 Ascend velocity without permanent fork debt",
-        text: "<code>vllm-ascend</code> delivers frontier models on Day 0 while systematically graduating extension points into upstream vLLM contracts."
+        label: "Contrast",
+        title: "Replace fork rebase debt with a governed Day-0 to upstream loop",
+        text: "<strong>AS-IS:</strong> Isolated forks break against daily upstream commits and lag by months. <strong>TO-BE:</strong> <code>vllm-ascend</code> pairs fast Day-0 out-of-tree incubation with shared upstream hooks and continuous cross-repo CI."
       },
       {
-        label: "Day-0 track",
-        title: "Frontier architectures incubate via ModelRegistry and patch/",
-        text: "Novel Day-0 models (such as DeepSeek-V4.1, Qwen4, or DSpark drafters) plug in immediately via <code>ModelRegistry.register_model</code> and isolated shims in <code>vllm_ascend/patch/</code> carrying mandatory <code>Target</code>, <code>Related PR</code>, and retirement plans."
+        label: "01 · Day-0",
+        title: "Frontier architectures ship immediately via ModelRegistry and patch/",
+        text: "Novel Day-0 models and drafters plug in via <code>ModelRegistry.register_model</code> and isolated shims in <code>vllm_ascend/patch/</code> carrying mandatory <code>Target</code>, <code>Related PR</code>, and retirement plans."
       },
       {
-        label: "Core hooks",
-        title: "Ascend-driven hooks strengthen the whole plugin ecosystem",
-        text: "Once patterns stabilize, hooks land upstream in the <strong>Plugin Interface</strong> subsystem—where interfaces co-designed with <code>vllm-ascend</code> (<code>register_oot</code>, <code>PluggableLayer</code>, <code>Triton Dispatcher</code>) are shared across Gaudi, CPU, and other backends."
+        label: "02 · Upstream",
+        title: "Ascend-driven hooks graduate to benefit every hardware plugin",
+        text: "Stabilized patterns land in vLLM's <strong>Plugin Interface</strong> subsystem—where hooks co-designed with <code>vllm-ascend</code> (<code>register_oot</code>, <code>PluggableLayer</code>, <code>Triton Dispatcher</code>) are reused across Gaudi, CPU, and other backends."
       },
       {
-        label: "Cross-repo CI",
-        title: "Static PR signature diff plus dual-baseline main2main NPU CI",
-        text: "Upstream vLLM PRs run static AST interface analysis against <code>vllm-ascend</code> without compiling kernels or running full NPU inference, while <code>main2main</code> CI tests both pinned vLLM releases and rolling <code>main</code> on live NPUs."
+        label: "03 · Dual CI",
+        title: "Static PR AST checks plus dual-baseline main2main NPU CI",
+        text: "Upstream vLLM PRs run fast static AST signature analysis against <code>vllm-ascend</code>, while <code>main2main</code> CI validates both the latest stable vLLM release and rolling <code>main</code> on live NPUs."
       },
       {
-        label: "Retire & ship",
-        title: "Temporary shims are deleted and releases ship in lockstep",
-        text: "As upstream hooks enter supported baselines, temporary <code>patch_*.py</code> files are deleted—and users upgrade via a verified <code>vllm</code> × <code>vllm-ascend</code> × CANN compatibility matrix."
+        label: "04 · Ship",
+        title: "Temporary shims are retired and releases ship in lockstep",
+        text: "Once upstream hooks enter supported baselines, temporary <code>patch_*.py</code> shims are deleted and releases ship with a verified <code>vllm</code> × <code>vllm-ascend</code> × CANN compatibility matrix."
       }
     ]
   });

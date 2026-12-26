@@ -508,11 +508,11 @@ body {
 </script>
 <style>
 .fig-stage .t-sub-s { font-size: 11.5px; fill: var(--muted); }
-.fig-stage .t-mono-s { font-family: var(--mono) !important; font-size: 11.5px; font-weight: 500; fill: var(--ink); }
-.fig-stage .t-gold { fill: var(--gold-text); }
+.fig-stage .t-mono-s { font-family: var(--mono) !important; font-size: 11.5px; font-weight: 600; fill: var(--ink); }
+.fig-stage .t-head-gold { font-family: var(--mono) !important; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; fill: var(--gold-text) !important; }
 .fig-caption-box {
   background: var(--card); border: var(--hair) solid var(--rule);
-  padding: 11px 14px; margin-top: 12px; min-height: 58px; font-size: 13.5px; color: var(--muted);
+  padding: 11px 14px; margin-top: 12px; min-height: 56px; font-size: 13.5px; color: var(--muted);
 }
 .fig-caption-box strong { color: var(--ink); font-weight: 600; }
 .fig-caption-box code { font-family: var(--mono); font-size: 12px; color: var(--ink); }
@@ -521,7 +521,7 @@ body {
 <body>
 <div class="fig" id="fig">
   <div class="fig-head">
-    <p class="fig-kicker">Figure 2 · Scoped Model &amp; Kernel Interception</p>
+    <p class="fig-kicker">Figure 2 · Scoped Compute Interception (AS-IS vs. TO-BE)</p>
     <div class="fig-head-row">
       <h1 class="fig-title">Intercept at the narrowest fusion-ready boundary</h1>
       <div class="fig-seg" role="tablist" aria-label="Compute hook comparison">
@@ -532,14 +532,14 @@ body {
     </div>
   </div>
   <div class="fig-frame"><span class="fig-corners"></span>
-    <svg class="fig-stage" id="stage" viewBox="0 0 736 236" role="img"
-      aria-label="Comparison of upstream execution boundaries and vllm-ascend scoped hooks across PluggableLayer MLA fusion, CustomOp.register_oot construction-time replacement, and Triton Dispatcher identity rebinding."></svg>
+    <svg class="fig-stage" id="stage" viewBox="0 0 736 194" role="img"
+      aria-label="AS-IS vs TO-BE comparison of upstream execution boundaries and vllm-ascend scoped hooks across PluggableLayer MLA fusion, CustomOp.register_oot construction-time replacement, and Triton Dispatcher identity rebinding."></svg>
   </div>
   <div class="fig-legend">
+    <span><i class="m-skipped"></i>AS-IS overhead / retired patch</span>
     <span><i class="m-global"></i>upstream vLLM boundary</span>
-    <span><i class="m-accent"></i>vllm-ascend fused / registered path</span>
-    <span><i class="m-green"></i>CANN kernel / cross-model reuse</span>
-    <span><i class="m-skipped"></i>eliminated launches or retired patches</span>
+    <span><i class="m-accent"></i>TO-BE vllm-ascend hook</span>
+    <span><i class="m-green"></i>fused CANN kernel / model reuse</span>
   </div>
   <div class="fig-caption-box" id="cap" aria-live="polite"></div>
 </div>
@@ -552,8 +552,8 @@ body {
   function box(p, x, y, w, h, cls, l1, l2, l1cls) {
     FK.svg("rect", { x, y, width: w, height: h, class: cls }, p);
     if (l1 && l2) {
-      FK.text(p, x + w / 2, y + h / 2 - 3, l1, l1cls || "t-lab-b", mid);
-      FK.text(p, x + w / 2, y + h / 2 + 14, l2, "t-sub-s", mid);
+      FK.text(p, x + w / 2, y + h / 2 - 4, l1, l1cls || "t-lab-b", mid);
+      FK.text(p, x + w / 2, y + h / 2 + 13, l2, "t-sub-s", mid);
     } else if (l1) {
       FK.text(p, x + w / 2, y + h / 2 + 4.5, l1, l1cls || "t-lab-b", mid);
     }
@@ -569,78 +569,67 @@ body {
   function draw(mode) {
     S.innerHTML = "";
     FK.defs(S);
-    FK.svg("line", { x1: 0, y1: 114, x2: 736, y2: 114, class: "m-rule" }, S);
+    FK.svg("line", { x1: 0, y1: 96, x2: 736, y2: 96, class: "m-rule" }, S);
 
     if (mode === "mla") {
-      // Top: Default upstream MLA wrapper
-      FK.text(S, 0, 14, "DEFAULT UPSTREAM MLA WRAPPER · SPLITS TENSOR BEFORE INNER ATTENTION", "t-head");
-      box(S, 0,   26, 132, 54, "m-global",   "KV Projection", "[kv_c | k_pe]");
-      arrow(S, 132, 53, 148, 53);
-      box(S, 150, 26, 102, 54, "m-computed", "Tensor Split",  "kv_c , k_pe");
-      arrow(S, 252, 53, 268, 53);
-      box(S, 270, 26, 134, 54, "m-computed", "RMSNorm + RoPE","2 separate ops");
-      arrow(S, 404, 53, 420, 53);
-      box(S, 422, 26, 132, 54, "m-computed", "Cache Write",   "slotted KV HBM");
-      arrow(S, 554, 53, 570, 53);
-      box(S, 572, 26, 164, 54, "m-window",   "Inner Attention","too late to fuse");
-      FK.text(S, 0, 99, "4 separate launches and intermediate HBM reads/writes occur before AttentionBackend is called.", "t-sub-s");
+      FK.text(S, 0, 14, "AS-IS · DEFAULT MLA WRAPPER (SPLITS TENSOR BEFORE ATTENTION)", "t-head");
+      box(S, 0,   24, 130, 54, "m-global",   "KV Projection",  "[kv_c | k_pe]");
+      arrow(S, 130, 51, 146, 51);
+      box(S, 148, 24, 110, 54, "m-computed", "Tensor Split",   "kv_c , k_pe");
+      arrow(S, 258, 51, 274, 51);
+      box(S, 276, 24, 136, 54, "m-computed", "RMSNorm + RoPE", "2 launches");
+      arrow(S, 412, 51, 428, 51);
+      box(S, 430, 24, 126, 54, "m-computed", "Cache Write",    "slotted HBM");
+      arrow(S, 556, 51, 572, 51);
+      box(S, 574, 24, 162, 54, "m-skipped",  "Inner Attention","too late to fuse");
 
-      // Bottom: Ascend PluggableLayer
-      FK.text(S, 0, 136, "VLLM-ASCEND PLUGGABLELAYER · MULTIHEADLATENTATTENTIONWRAPPER", "t-head");
-      box(S, 0,   148, 132, 54, "m-global", "KV Projection", "intact [kv_c | k_pe]");
-      arrow(S, 132, 175, 150, 175, true);
-      box(S, 154, 148, 256, 54, "m-accent", "npu_kv_rmsnorm_rope_cache", "norm + RoPE + slotted cache in 1 kernel", "t-mono-s");
-      FK.svg("rect", { x: 150, y: 144, width: 264, height: 62, class: "m-focus" }, S);
-      arrow(S, 414, 175, 432, 175, true);
-      box(S, 434, 148, 152, 54, "m-green",  "Ascend MLA Attn", "CANN paged MLA");
-      box(S, 598, 148, 138, 54, "m-skipped","3 extra launches", "eliminated");
-      FK.text(S, 0, 224, "Upstream DeepSeek / Kimi model files remain untouched; same pattern powers MoERunner & GatedDeltaNet.", "t-gold");
+      FK.text(S, 0, 120, "TO-BE · PLUGGABLELAYER (SWAPS OUTER MLA WRAPPER)", "t-head-gold");
+      box(S, 0,   130, 144, 54, "m-global", "KV Projection", "intact [kv_c | k_pe]");
+      arrow(S, 144, 157, 164, 157, true);
+      box(S, 168, 130, 244, 54, "m-accent", "npu_kv_rmsnorm_rope_cache", "1 fused CANN kernel", "t-mono-s");
+      FK.svg("rect", { x: 164, y: 126, width: 252, height: 62, class: "m-focus" }, S);
+      arrow(S, 416, 157, 436, 157, true);
+      box(S, 438, 130, 150, 54, "m-green",  "Ascend MLA",    "paged attention");
+      box(S, 600, 130, 136, 54, "m-skipped","3 Launches",    "eliminated");
 
-      cap.innerHTML = "<strong>Why PluggableLayer:</strong> Replacing only the inner attention backend cannot recover an already-split projection. Swapping the outer <code>MultiHeadLatentAttentionWrapper</code> preserves the intact <code>[kv_c | k_pe]</code> tensor for a single fused CANN kernel.";
+      cap.innerHTML = "<strong>AS-IS vs. TO-BE:</strong> Hooking only inner attention cannot recover an already-split projection. Swapping the outer <code>MultiHeadLatentAttentionWrapper</code> via <code>PluggableLayer</code> feeds intact <code>[kv_c | k_pe]</code> straight into one fused CANN kernel (reused pattern for <code>MoERunner</code> and <code>GatedDeltaNet</code>).";
     } else if (mode === "oot") {
-      // Top: Construction-time lifecycle
-      FK.text(S, 0, 14, "CONSTRUCTION-TIME CLASS SWAP · REGISTERED_ASCEND_OPS (30+ OPERATORS)", "t-head");
-      box(S, 0,   26, 162, 54, "m-global", "Model Construction", "CustomOp.register_oot");
-      arrow(S, 162, 53, 180, 53);
-      box(S, 182, 26, 172, 54, "m-window", "1. __init__()",       "NPU buffers & _310p route");
-      arrow(S, 354, 53, 372, 53);
-      box(S, 374, 26, 182, 54, "m-accent", "2. Weight Post-Load", "repack to FRACTAL_NZ");
-      FK.svg("rect", { x: 370, y: 22, width: 190, height: 62, class: "m-focus" }, S);
-      arrow(S, 560, 53, 576, 53, true);
-      box(S, 578, 26, 158, 54, "m-green",  "3. forward()",        "csrc _C_ascend aclnn");
-      FK.text(S, 0, 99, "Overrides initialization and post-load Cube FRACTAL_NZ weight formatting—not just forward().", "t-sub-s");
+      FK.text(S, 0, 14, "AS-IS · FORWARD-ONLY OVERRIDES & MODEL MONKEY-PATCHES", "t-head");
+      box(S, 0,   24, 168, 54, "m-skipped", "Fixed __init__()",    "no NPU RoPE buffers");
+      arrow(S, 168, 51, 186, 51);
+      box(S, 188, 24, 172, 54, "m-skipped", "Generic Weights",     "no FRACTAL_NZ layout");
+      arrow(S, 360, 51, 378, 51);
+      box(S, 380, 24, 176, 54, "m-skipped", "patch_qwen2_5_vl.py", "full forward patch", "t-mono-s");
+      arrow(S, 556, 51, 574, 51);
+      box(S, 576, 24, 160, 54, "m-empty",   "Per-Model Debt",      "drifts on updates");
 
-      // Bottom: Multimodal reuse multiplier
-      FK.text(S, 0, 136, "COMPOUNDING MULTIMODAL REUSE · MMENCODERATTENTION", "t-head");
-      box(S, 0,   148, 172, 54, "m-skipped",     "patch_qwen2_5_vl.py",       "retired monkey-patch");
-      arrow(S, 172, 175, 192, 175, true);
-      box(S, 194, 148, 228, 54, "m-accent",      "AscendMMEncoderAttention",  "1 registered OOT subclass", "t-mono-s");
-      arrow(S, 422, 175, 442, 175, true);
-      box(S, 444, 148, 292, 54, "m-green-strong","50+ upstream model files",  "reused across vision & audio encoders");
-      FK.text(S, 0, 224, "New multimodal models (Qwen2.5-VL, InternViT, FunASR, and newer VLMs) inherit NPU acceleration automatically.", "t-gold");
+      FK.text(S, 0, 120, "TO-BE · @CUSTOMOP.REGISTER_OOT (CONSTRUCTION-TIME SUBCLASS)", "t-head-gold");
+      box(S, 0,   130, 168, 54, "m-window",       "1. __init__()",   "buffers & _310p route");
+      arrow(S, 168, 157, 186, 157, true);
+      box(S, 188, 130, 174, 54, "m-accent",       "2. FRACTAL_NZ",   "post-load repack");
+      FK.svg("rect", { x: 184, y: 126, width: 182, height: 62, class: "m-focus" }, S);
+      arrow(S, 366, 157, 384, 157, true);
+      box(S, 386, 130, 160, 54, "m-accent",       "3. aclnn Kernel", "30+ CustomOps");
+      arrow(S, 546, 157, 564, 157, true);
+      box(S, 566, 130, 170, 54, "m-green-strong", "50+ VLM / Audio", "auto-accelerated");
 
-      cap.innerHTML = "<strong>Why CustomOp.register_oot:</strong> Swaps in Ascend subclasses at construction time so RoPE buffers, <code>FRACTAL_NZ</code> quantized weight layouts, and <code>HardwareProfile</code> <code>_310p</code> fallbacks work uniformly across 50+ upstream multimodal model files.";
+      cap.innerHTML = "<strong>AS-IS vs. TO-BE:</strong> Instead of patching whole model methods like <code>VisionAttention.forward</code>, <code>@CustomOp.register_oot</code> swaps in Ascend subclasses at construction time—handling RoPE buffers, <code>FRACTAL_NZ</code> quantization layouts, and 50+ multimodal models automatically.";
     } else {
-      // Top: Before Triton Dispatcher
-      FK.text(S, 0, 14, 'BEFORE · PYTHON "FROM MODULE IMPORT FUNC" COPIES LOCAL REFERENCES', "t-head");
-      box(S, 0,   26, 110, 54, "m-skipped", "Caller Patch 1", "sampler.py");
-      box(S, 118, 26, 110, 54, "m-skipped", "Caller Patch 2", "worker.py");
-      box(S, 236, 26, 110, 54, "m-skipped", "Caller Patch 3", "model_runner.py");
-      box(S, 354, 26, 118, 54, "m-skipped", "Caller Patch 4–5","JIT warmup cache");
-      box(S, 486, 26, 250, 54, "m-empty",   "New 6th Upstream Import", "silently bypasses NPU override!");
-      FK.text(S, 0, 99, "Standalone @triton.jit kernels in sampling and structured outputs live outside nn.Module trees.", "t-sub-s");
+      FK.text(S, 0, 14, "AS-IS · PER-FILE MONKEY-PATCHES (LOCAL IMPORT COPIES)", "t-head");
+      box(S, 0,   24, 152, 54, "m-skipped", "Caller Patches 1–2", "sampler · worker");
+      box(S, 162, 24, 152, 54, "m-skipped", "Caller Patches 3–4", "runner · bitmask");
+      box(S, 324, 24, 152, 54, "m-skipped", "Caller Patch 5",     "JIT warmup cache");
+      box(S, 492, 24, 244, 54, "m-empty",   "New 6th Import",     "silently bypasses NPU!");
 
-      // Bottom: Triton Dispatcher
-      FK.text(S, 0, 136, "NOW · NPUPLATFORM.REGISTER_TRITON_KERNEL_OVERRIDES()", "t-head");
-      box(S, 0,   148, 232, 54, "m-accent", "Single Override Table", "kernel swap + BLOCK_SIZE tune");
-      FK.svg("rect", { x: -3, y: 144, width: 238, height: 62, class: "m-focus" }, S);
-      arrow(S, 236, 175, 254, 175, true);
-      box(S, 256, 148, 224, 54, "m-global-new", "Triton Dispatcher", "matches object identity & JIT");
-      arrow(S, 480, 175, 498, 175, true);
-      box(S, 500, 148, 236, 54, "m-green",  "Every Reference Updated", "gumbel_sample · grammar_bitmask");
-      FK.text(S, 0, 224, "Rebinds all loaded modules and warmup caches by kernel identity; also reused by vLLM's CPU backend.", "t-gold");
+      FK.text(S, 0, 120, "TO-BE · TRITON DISPATCHER (IDENTITY-BASED REBINDING)", "t-head-gold");
+      box(S, 0,   130, 232, 54, "m-accent",       "1 Override Table",    "swap + BLOCK_SIZE tune");
+      FK.svg("rect", { x: -3, y: 126, width: 238, height: 62, class: "m-focus" }, S);
+      arrow(S, 236, 157, 254, 157, true);
+      box(S, 256, 130, 224, 54, "m-global-new",   "Triton Dispatcher",   "matches kernel identity");
+      arrow(S, 480, 157, 498, 157, true);
+      box(S, 500, 130, 236, 54, "m-green-strong", "All Callers Updated", "sampling · bitmask");
 
-      cap.innerHTML = "<strong>Why Triton Dispatcher:</strong> Matches <code>@triton.jit</code> kernel objects by identity across all loaded Python modules and JIT warmup caches from one declarative table, eliminating fragile per-file monkey-patches.";
+      cap.innerHTML = "<strong>AS-IS vs. TO-BE:</strong> Python's <code>from module import func</code> copies local references into every caller. <code>NPUPlatform.register_triton_kernel_overrides</code> matches <code>@triton.jit</code> kernels by identity across all loaded modules and warmup caches from one table.";
     }
   }
 

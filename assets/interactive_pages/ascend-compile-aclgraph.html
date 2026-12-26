@@ -508,30 +508,31 @@ body {
 </script>
 <style>
 .fig-stage .t-sub-s { font-size: 11.5px; fill: var(--muted); }
-.fig-stage .t-mono-s { font-family: var(--mono) !important; font-size: 10.5px; font-weight: 500; fill: var(--ink); }
-.fig-stage .t-tiny { font-size: 11.5px; font-weight: 500; fill: var(--ink); }
-.fig-stage .t-mut { fill: var(--muted); }
-.fig-stage .t-gold { fill: var(--gold-text); }
+.fig-stage .t-mono-s { font-family: var(--mono) !important; font-size: 11px; font-weight: 500; fill: var(--ink); }
+.fig-stage .t-tiny { font-size: 12px; font-weight: 500; fill: var(--ink); }
+.fig-stage .t-mut { font-size: 12px; fill: var(--muted); }
+.fig-stage .t-head-gold { font-family: var(--mono) !important; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; fill: var(--gold-text) !important; }
+.fig-stage .t-tag-mut { font-family: var(--mono) !important; font-size: 11px; font-weight: 600; letter-spacing: .06em; fill: var(--muted); }
+.fig-stage .t-tag-gold { font-family: var(--mono) !important; font-size: 11px; font-weight: 600; letter-spacing: .06em; fill: var(--gold-text); }
 </style>
 </head>
 <body>
 <div class="fig" id="fig">
   <div class="fig-head">
-    <p class="fig-kicker">Figure 3 · Compilation &amp; Static Graph Stack</p>
-    <h1 class="fig-title">Compile-time FX fusion and runtime ACLGraph replay</h1>
-    <p class="fig-sub">Capability-gated Inductor passes fuse fine-grained ops during lowering; <code>ACLGraphWrapper</code> replays the decode step as a static NPU graph.</p>
+    <p class="fig-kicker">Figure 3 · Compilation &amp; Static Graph Stack (AS-IS vs. TO-BE)</p>
+    <h1 class="fig-title">From eager unfused ops to FX fusion and ACLGraph replay</h1>
+    <p class="fig-sub">Compile-time Inductor passes fuse adjacent ops; runtime <code>ACLGraphWrapper</code> replays the decode step in a single launch.</p>
   </div>
   <div class="fig-frame"><span class="fig-corners"></span>
-    <svg class="fig-stage" id="stage" viewBox="0 0 736 312" role="img"
-      aria-label="Top: torch.compile FX lowering fuses Residual Add, RMSNorm, and Quant into AddRMSNormQuant, and QK RMSNorm plus RoPE into QKNormRope, with PyTorch meta functions enabling graph-safe aclnn and EPLB ops. Bottom: Eager per-op dispatch leaves NPU idle launch gaps, whereas ACLGraph replays the fused step in one launch with in-place EPLB routing updates and zero host sync."></svg>
-    <p class="fig-note">Schematic decode step timeline (not to scale). Custom C++ / aclnn ops register PyTorch meta functions for Dynamo &amp; NPUGraph capture.</p>
+    <svg class="fig-stage" id="stage" viewBox="0 0 736 286" role="img"
+      aria-label="AS-IS vs TO-BE at compile time and runtime: FX passes fuse Add+RMSNorm+Quant and QKNorm+RoPE while PyTorch meta ops enable graph capture; ACLGraph static replay eliminates eager per-op CPU launch gaps."></svg>
   </div>
   <div class="fig-legend">
-    <span><i class="m-computed"></i>unfused op</span>
-    <span><i class="m-accent"></i>FX fused pass / fused NPU kernel</span>
-    <span><i class="m-window"></i>attention &amp; FRACTAL_NZ MoE</span>
-    <span><i class="m-skipped"></i>NPU idle (host launch gap)</span>
-    <span><i class="m-green"></i>graph-safe meta &amp; in-place EPLB</span>
+    <span><i class="m-computed"></i>AS-IS unfused op</span>
+    <span><i class="m-skipped"></i>AS-IS NPU idle gap</span>
+    <span><i class="m-accent"></i>TO-BE FX fused kernel</span>
+    <span><i class="m-window"></i>attention &amp; NZ MoE</span>
+    <span><i class="m-green"></i>meta ops &amp; 1-launch replay</span>
   </div>
 </div>
 <script>
@@ -552,83 +553,83 @@ body {
     }, S);
   }
 
-  // Part A: Compile-time FX GraphFusionPassManager
-  FK.text(S, 0, 14, "COMPILE TIME · TORCH.COMPILE + GRAPHFUSIONPASSMANAGER (VLLMINDUCTORPASS)", "t-head");
+  // Part 1: Compile-Time AS-IS -> TO-BE
+  FK.text(S, 0, 14, "1 · COMPILE TIME · FX GRAPH FUSION PASSES", "t-head");
+  FK.text(S, 0, 42, "AS-IS", "t-tag-mut");
+  FK.text(S, 0, 90, "TO-BE", "t-tag-gold");
 
-  // Group 1: Add + RMSNorm + Quant -> AddRMSNormQuantFusionPass
-  box(0,   24, 84, 26, "m-computed", "Res Add");
-  box(88,  24, 88, 26, "m-computed", "RMSNorm");
-  box(180, 24, 84, 26, "m-computed", "Quant");
-  arrow(132, 50, 132, 66, true);
-  box(0,   68, 264, 28, "m-accent", "AddRMSNormQuantFusionPass", "t-mono-s");
+  // Group 1: Add + RMSNorm + Quant -> AddRMSNormQuant
+  box(60,  24, 78, 28, "m-computed", "Add");
+  box(142, 24, 88, 28, "m-computed", "RMSNorm");
+  box(234, 24, 76, 28, "m-computed", "Quant");
+  arrow(185, 52, 185, 70, true);
+  box(60,  72, 250, 28, "m-accent", "AddRMSNormQuant Pass", "t-mono-s");
 
-  // Group 2: QK RMSNorm + RoPE -> QKNormRopeFusionPass
-  box(284, 24, 104, 26, "m-computed", "QK RMSNorm");
-  box(392, 24, 104, 26, "m-computed", "RoPE");
-  arrow(390, 50, 390, 66, true);
-  box(284, 68, 212, 28, "m-accent", "QKNormRopeFusionPass", "t-mono-s");
+  // Group 2: QK Norm + RoPE -> QKNormRope
+  box(328, 24, 98, 28, "m-computed", "QK Norm");
+  box(430, 24, 98, 28, "m-computed", "RoPE");
+  arrow(428, 52, 428, 70, true);
+  box(328, 72, 200, 28, "m-accent", "QKNormRope Pass", "t-mono-s");
 
-  // Group 3: Meta functions -> Graph-safe aclnn & EPLB
-  box(516, 24, 220, 26, "m-global", "C++ / aclnn Meta Functions");
-  arrow(626, 50, 626, 66, false);
-  box(516, 68, 220, 28, "m-green", "Graph-safe MoE & EPLB tables", "t-mono-s");
+  // Group 3: Custom C++ / aclnn -> Meta Ops
+  box(546, 24, 190, 28, "m-global", "Custom C++ / aclnn");
+  arrow(641, 52, 641, 70, true);
+  box(546, 72, 190, 28, "m-green", "Meta Ops (Graph-Safe)", "t-mono-s");
 
-  FK.svg("line", { x1: 0, y1: 112, x2: 736, y2: 112, class: "m-rule" }, S);
+  FK.svg("line", { x1: 0, y1: 116, x2: 736, y2: 116, class: "m-rule" }, S);
 
-  // Part B: Runtime Timeline (Before: Eager, After: ACLGraph)
-  const X0 = 52, H = 25;
-  FK.text(S, 0, 132, "RUNTIME · EAGER PER-OP DISPATCH", "t-head");
-  FK.text(S, 0, 158, "CPU", "t-mut");
+  // Part 2: Runtime AS-IS vs TO-BE
+  const X0 = 60, H = 24;
+  FK.text(S, 0, 136, "2 · RUNTIME AS-IS · EAGER PER-OP DISPATCH", "t-head");
+  FK.text(S, 0, 160, "CPU", "t-mut");
   FK.text(S, 0, 188, "NPU", "t-mut");
 
   const eagerSegs = [
-    { gap: 44, w: 88,  cls: "m-computed", lab: "Add·Norm·Q" },
-    { gap: 44, w: 82,  cls: "m-computed", lab: "QKNorm·RoPE" },
-    { gap: 44, w: 100, cls: "m-window",   lab: "MLA Attn" },
-    { gap: 44, w: 84,  cls: "m-computed", lab: "Gate + EPLB" },
-    { gap: 44, w: 110, cls: "m-window",   lab: "NZ Experts" }
+    { gap: 42, w: 88,  cls: "m-computed", lab: "Add·Norm·Q" },
+    { gap: 42, w: 82,  cls: "m-computed", lab: "QK·RoPE" },
+    { gap: 42, w: 96,  cls: "m-window",   lab: "MLA Attn" },
+    { gap: 42, w: 88,  cls: "m-computed", lab: "Gate·EPLB" },
+    { gap: 42, w: 112, cls: "m-window",   lab: "NZ Experts" }
   ];
   let x = X0;
   eagerSegs.forEach((s) => {
-    box(x, 141, s.gap, H, "m-computed", "launch", "t-mono-s");
-    box(x, 171, s.gap, H, "m-skipped");
+    box(x, 144, s.gap, H, "m-computed", "launch", "t-mono-s");
+    box(x, 172, s.gap, H, "m-skipped");
     x += s.gap;
-    box(x, 171, s.w, H, s.cls, s.lab);
+    box(x, 172, s.w, H, s.cls, s.lab);
     x += s.w;
   });
-  const endBefore = x; // 52 + (44*5 + 464) = 52 + 684 = 736
+  const endBefore = x; // 60 + 210 + 466 = 736
 
-  // After: ACLGraph Replay
-  const Y = 224;
-  FK.text(S, 0, Y, "RUNTIME · ACLGRAPHWRAPPER (TORCH.NPU.NPUGRAPH)", "t-head");
-  FK.text(S, 0, Y + 26, "CPU", "t-mut");
-  FK.text(S, 0, Y + 56, "NPU", "t-mut");
+  const Y = 218;
+  FK.text(S, 0, Y, "2 · RUNTIME TO-BE · ACLGRAPH STATIC REPLAY", "t-head-gold");
+  FK.text(S, 0, Y + 24, "CPU", "t-mut");
+  FK.text(S, 0, Y + 54, "NPU", "t-mut");
 
-  box(X0, Y + 9, 64, H, "m-green", "replay", "t-mono-s");
-  FK.text(S, X0 + 74, Y + 25, "in-place [1024, E] EPLB copy_ (0 host sync)", "t-sub-s");
+  box(X0, Y + 8, 72, H, "m-green-strong", "1 replay", "t-mono-s");
+  FK.text(S, X0 + 84, Y + 24, "0 host sync · in-place EPLB", "t-sub-s");
 
   let gx = X0 + 14;
   const g0 = gx;
   const graphSegs = [
     { w: 76,  cls: "m-accent", lab: "NormQuant" },
-    { w: 72,  cls: "m-accent", lab: "QKRoPE" },
-    { w: 100, cls: "m-window", lab: "MLA Attn" },
-    { w: 74,  cls: "m-accent", lab: "GateEPLB" },
-    { w: 110, cls: "m-window", lab: "NZ Experts" }
+    { w: 70,  cls: "m-accent", lab: "QKRoPE" },
+    { w: 96,  cls: "m-window", lab: "MLA Attn" },
+    { w: 76,  cls: "m-accent", lab: "GateEPLB" },
+    { w: 112, cls: "m-window", lab: "NZ Experts" }
   ];
   graphSegs.forEach((s) => {
-    box(gx, Y + 39, s.w, H, s.cls, s.lab);
+    box(gx, Y + 38, s.w, H, s.cls, s.lab);
     gx += s.w;
   });
 
-  FK.svg("rect", { x: g0 - 3, y: Y + 35, width: gx - g0 + 6, height: H + 8, class: "m-focus" }, S);
-  FK.text(S, (g0 + gx) / 2, Y + 84, "one captured NPUGraph (FULL / FULL_DECODE_ONLY)", "t-gold", mid);
+  FK.svg("rect", { x: g0 - 3, y: Y + 34, width: gx - g0 + 6, height: H + 8, class: "m-focus" }, S);
 
   FK.svg("line", {
-    x1: gx + 8, y1: Y + 51.5, x2: endBefore - 2, y2: Y + 51.5,
+    x1: gx + 10, y1: Y + 54, x2: endBefore - 2, y2: Y + 54,
     class: "m-line", "marker-start": "url(#fk-arrow)", "marker-end": "url(#fk-arrow)"
   }, S);
-  FK.text(S, (gx + endBefore) / 2 + 3, Y + 73, "launch & fusion savings", "t-sub-s", mid);
+  FK.text(S, (gx + endBefore) / 2 + 4, Y + 45, "Saved launch & fusion time", "t-sub-s", mid);
   FK.svg("line", { x1: endBefore, y1: 198, x2: endBefore, y2: Y + 64, class: "m-ghost" }, S);
 })();
 </script>
