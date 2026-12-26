@@ -58,16 +58,16 @@ Working with the vLLM community, `vllm-ascend` helped push extension points much
 
 <iframe class="vllm-embed" src="/assets/interactive_pages/ascend-plugin-architecture.html" title="vLLM Ascend full-stack plugin architecture" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 690px; border: 0; overflow: hidden;"></iframe>
 
-*Figure 1. Full-stack vLLM Ascend plugin architecture across V1 multi-process discovery, scoped compute dispatch, and FX / ACLGraph execution.*
+*Figure 1. Full-stack vLLM Ascend plugin architecture across multi-process plugin discovery, scoped compute dispatch, and FX / ACLGraph execution.*
 
 Here is how those mechanisms fit together across three architectural layers in the `vllm-ascend` codebase today.
 
 ### 1. Platform & Multi-Process Runtime Layer
 
-In vLLM's V1 architecture, the front-end API server, the `EngineCore` scheduler, and per-device workers run in **separate processes**. To handle that without leaking device state across processes, `vllm-ascend` coordinates two distinct `entry_points` groups in `setup.py`:
+In vLLM's V1 engine architecture, the front-end API server, the `EngineCore` scheduler, and per-device workers run in **separate processes**. To handle that without leaking device state across processes, `vllm-ascend` coordinates two distinct `entry_points` groups in `setup.py`:
 
 ```python
-# setup.py — Dual entry-point groups for V1 multi-process discovery
+# setup.py — Dual entry-point groups for multi-process plugin discovery
 entry_points={
     "vllm.platform_plugins": ["ascend = vllm_ascend:register"],
     "vllm.general_plugins": [
@@ -146,7 +146,7 @@ To fuse across those steps without editing DeepSeek model files, we worked with 
 
 #### Non-module kernel dispatch (`Triton Dispatcher`)
 
-Outside `nn.Module` trees, V1 sampling (`gumbel_sample`) and structured-output grammar masking (`apply_grammar_bitmask`) call `@triton.jit` kernels directly from worker loops. Because Python's `from module import func` binds a local reference in every importing file, replacing `gumbel_sample` used to require patching five different upstream modules—and a sixth import added upstream could silently bypass the NPU implementation.
+Outside `nn.Module` trees, sampling (`gumbel_sample`) and structured-output grammar masking (`apply_grammar_bitmask`) call `@triton.jit` kernels directly from worker loops. Because Python's `from module import func` binds a local reference in every importing file, replacing `gumbel_sample` used to require patching five different upstream modules—and a sixth import added upstream could silently bypass the NPU implementation.
 
 vLLM's **Triton Dispatcher** (`NPUPlatform.register_triton_kernel_overrides`) solves this by matching kernel objects by identity across loaded modules and JIT warmup caches, rebinding all references from a single declarative table while also supporting in-place launch parameter overrides (such as `BLOCK_SIZE` tuning).
 
@@ -155,7 +155,7 @@ vLLM's **Triton Dispatcher** (`NPUPlatform.register_triton_kernel_overrides`) so
 | **`get_attn_backend_cls`** | Standard self-attention backend selection | CANN FlashAttention, PagedAttention, and paged MLA kernels |
 | **`CustomOp.register_oot`** | Construction-time single-op swap, state init, and `FRACTAL_NZ` weight repacking | RoPE, RMSNorm, quantized Linear, `MMEncoderAttention` (reused across 50+ VLM/audio model files) |
 | **`PluggableLayer`** | Multi-operator composite fusion preserving unsplit tensors across submodules | DeepSeek / Kimi MLA wrappers (`npu_kv_rmsnorm_rope_cache`), `MoERunner`, `GatedDeltaNetAttention` |
-| **`Triton Dispatcher`** | Identity-based override or launch tuning for `@triton.jit` kernels outside `nn.Module` | V1 sampling (`gumbel_sample`), structured-output bitmasking (`apply_grammar_bitmask`) |
+| **`Triton Dispatcher`** | Identity-based override or launch tuning for `@triton.jit` kernels outside `nn.Module` | Sampling (`gumbel_sample`), structured-output bitmasking (`apply_grammar_bitmask`) |
 
 ### 3. Compilation & Static Graph Layer: FX Graph Fusion and `ACLGraph`
 
@@ -185,7 +185,7 @@ Building a fast-moving NPU plugin outside `vllm` core comes down to balancing **
 When frontier models introduce novel sparse attention mechanisms, host-memory lookup tables (such as Engram), or specialized speculative drafters (`MTP`, `DSpark`, or `DFlash`) before generic upstream hooks exist, `vllm-ascend` does not wait to ship. Instead, we run a deliberate two-stage loop:
 
 - **Fast out-of-tree incubation:** `vllm-ascend` delivers Day-0 NPU optimizations immediately by registering lazy architecture overrides via `ModelRegistry.register_model` (`ascend_model`) and isolating any transitional runtime shims inside `vllm_ascend/patch/` with tracked upstream PR plans.
-- **Graduating shared hooks into upstream vLLM:** Once an execution pattern stabilizes, `vllm-ascend` maintainers work with `#sig-extensible-hardware` to upstream a clean contract and retire the local shim. Interfaces co-designed through this loop now benefit backends across the ecosystem: `register_oot` (shaped jointly by Gaudi and Ascend), `PluggableLayer` (driven by Ascend's MLA and MoE fusion), the `Triton Dispatcher` (contributed by Ascend for sampling and later reused by CPU contributors to tune `apply_grammar_bitmask` block sizes in place), and V1's `--scheduler-cls` (introduced by IBM Spyre, used by `vllm-ascend`'s specialized schedulers, and adopted by Tenstorrent for phase-homogeneous tracing). Upstream **Plugin Interface** is now a dedicated committer subsystem in vLLM, with two of its three maintainers also serving as `vllm-ascend` committers.
+- **Graduating shared hooks into upstream vLLM:** Once an execution pattern stabilizes, `vllm-ascend` maintainers work with `#sig-extensible-hardware` to upstream a clean contract and retire the local shim. Interfaces co-designed through this loop now benefit backends across the ecosystem: `register_oot` (shaped jointly by Gaudi and Ascend), `PluggableLayer` (driven by Ascend's MLA and MoE fusion), the `Triton Dispatcher` (contributed by Ascend for sampling and later reused by CPU contributors to tune `apply_grammar_bitmask` block sizes in place), and vLLM's `--scheduler-cls` (introduced by IBM Spyre, used by `vllm-ascend`'s specialized schedulers, and adopted by Tenstorrent for phase-homogeneous tracing). Upstream **Plugin Interface** is now a dedicated committer subsystem in vLLM, with two of its three maintainers also serving as `vllm-ascend` committers.
 
 ### Cross-Repository CI Guardrails
 

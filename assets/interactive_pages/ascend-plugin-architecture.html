@@ -517,12 +517,12 @@ body {
 <div class="fig" id="fig">
   <div class="fig-head">
     <p class="fig-kicker">Figure 1 · Full-Stack Plugin Architecture</p>
-    <h1 class="fig-title">How vllm-ascend plugs into unmodified vLLM V1</h1>
+    <h1 class="fig-title">How vllm-ascend plugs into unmodified vLLM</h1>
     <p class="fig-sub">Step through multi-process plugin discovery, CLI/config injection, scoped compute dispatch, and graph execution.</p>
   </div>
   <div class="fig-frame"><span class="fig-corners"></span>
     <svg class="fig-stage" id="stage" viewBox="0 0 736 410" role="img"
-      aria-label="Three-layer architecture of vLLM Ascend: V1 multi-process discovery across API server and EngineCore/NPUWorker subprocesses, four scoped compute hooks plus governed Day-0 patches, and FX graph fusion, ACLGraph replay, HCCL/KVConnector scale-out over HardwareProfile (310P, Atlas A2/A3, and Next-Gen A5)."></svg>
+      aria-label="Three-layer architecture of vLLM Ascend: multi-process plugin discovery across API server and EngineCore/NPUWorker subprocesses, four scoped compute hooks plus governed Day-0 patches, and FX graph fusion, ACLGraph replay, HCCL/KVConnector scale-out over HardwareProfile (310P, Atlas A2/A3, and Next-Gen A5)."></svg>
   </div>
   <div class="fig-legend">
     <span><i class="m-global"></i>upstream vLLM process &amp; hook contract</span>
@@ -555,7 +555,7 @@ body {
   // Tier 1: Multi-process discovery & config
   const gProc = group("g-proc");
   const gCfg  = group("g-cfg");
-  FK.text(gProc, 0, 13, "1 · V1 MULTI-PROCESS DISCOVERY & CONFIG LIFECYCLE", "t-head");
+  FK.text(gProc, 0, 13, "1 · MULTI-PROCESS PLUGIN DISCOVERY & CONFIG LIFECYCLE", "t-head");
 
   // Left: API Server
   rect(gProc, 0, 24, 232, 82, "m-global");
