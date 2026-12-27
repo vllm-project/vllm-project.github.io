@@ -629,8 +629,8 @@ body {
     FK.text(gHw, 14, 397, "HardwareProfile · CANN / aclnn", "t-lab-b");
     [
       { x: 320, w: 128, t: "310P" },
-      { x: 456, w: 136, t: "Atlas A2 / A3" },
-      { x: 600, w: 128, t: "Next-Gen A5" },
+      { x: 456, w: 136, t: "A2 / A3" },
+      { x: 600, w: 128, t: "A5" },
     ].forEach((c) => {
       rect(gHw, c.x, 381, c.w, 22, "m-green-strong");
       FK.text(gHw, c.x + c.w / 2, 396, c.t, "t-mono-s", mid);
@@ -692,7 +692,7 @@ body {
     [
       { x: 132, w: 64, t: "310P" },
       { x: 202, w: 78, t: "A2 / A3" },
-      { x: 286, w: 66, t: "Next A5" },
+      { x: 286, w: 66, t: "A5" },
     ].forEach((c) => {
       rect(gHw, c.x, 636, c.w, 22, "m-green-strong");
       FK.text(gHw, c.x + c.w / 2, 651, c.t, "t-mono-s", mid);
@@ -782,7 +782,7 @@ body {
       {
         label: "Hardware",
         title: "One capability-driven codebase across chip generations",
-        text: "<span class='gold'>HardwareProfile</span> replaces scattered chip-name checks with semantic capability queries across Triton-free <code>310P</code> cards, mainstream <code>Atlas A2/A3</code> clusters, and next-generation <code>A5</code> hardware."
+        text: "<span class='gold'>HardwareProfile</span> replaces scattered chip-name checks with semantic capability queries across Triton-free <code>310P</code> cards, <code>A2</code> and <code>A3</code> clusters, and <code>A5</code> hardware."
       }
     ]
   });
