@@ -521,7 +521,7 @@ body {
   <div class="fig-head">
     <p class="fig-kicker">Figure 3 · Compilation &amp; Static Graph Stack (AS-IS vs. TO-BE)</p>
     <h1 class="fig-title">From eager unfused ops to FX fusion and ACLGraph replay</h1>
-    <p class="fig-sub">Compile-time Inductor passes fuse adjacent ops; runtime <code>ACLGraphWrapper</code> replays the decode step in a single launch.</p>
+    <p class="fig-sub">FX pattern passes merge adjacent ops; <code>ACLGraphWrapper</code> &amp; <code>BreakableACLGraphWrapper</code> replay decode steps with stream updates.</p>
   </div>
   <div class="fig-frame"><span class="fig-corners"></span>
     <svg class="fig-stage" id="stage" viewBox="0 0 736 286" role="img"
@@ -611,7 +611,7 @@ body {
     FK.text(S, 0, Y + 54, "NPU", "t-mut");
 
     box(X0, Y + 8, 72, H, "m-green-strong", "1 replay", "t-mono-s");
-    FK.text(S, X0 + 84, Y + 24, "0 host sync · in-place EPLB", "t-sub-s");
+    FK.text(S, X0 + 84, Y + 24, "UpdatableGraph · in-place EPLB (0 sync)", "t-sub-s");
 
     let gx = X0 + 14;
     const g0 = gx;
@@ -619,7 +619,7 @@ body {
       { w: 76,  cls: "m-accent", lab: "NormQuant" },
       { w: 70,  cls: "m-accent", lab: "QKRoPE" },
       { w: 96,  cls: "m-window", lab: "Paged Attn" },
-      { w: 76,  cls: "m-accent", lab: "GateEPLB" },
+      { w: 76,  cls: "m-green",  lab: "GateEPLB" },
       { w: 112, cls: "m-window", lab: "NZ Experts" }
     ];
     graphSegs.forEach((s) => {
@@ -680,7 +680,7 @@ body {
     FK.text(S, 0, Y + 23, "CPU", "t-mut");
     FK.text(S, 0, Y + 51, "NPU", "t-mut");
     box(42, Y + 8, 76, 22, "m-green-strong", "1 replay", "t-mono-s");
-    FK.text(S, 128, Y + 23, "0 host sync · in-place EPLB", "t-sub-s");
+    FK.text(S, 128, Y + 23, "UpdatableGraph · 0 host sync", "t-sub-s");
 
     let gx = 52;
     [

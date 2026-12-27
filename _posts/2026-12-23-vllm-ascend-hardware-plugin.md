@@ -96,9 +96,9 @@ Once active, `NPUPlatform` hooks into configuration parsing and wires Ascend's r
 
 When a frontier model launches on Day 0, upstream vLLM does not always have an extension hook at every new boundary yet. Rather than letting ad-hoc monkey-patches sprawl across the codebase, `vllm-ascend` pairs **scoped upstream compute hooks** with a **strictly governed transitional `patch/` lifecycle**.
 
-Whenever a temporary runtime patch is needed to unblock Day-0 support, it is isolated under `vllm_ascend/patch/` (`patch/platform` for pre-worker setup and `patch/worker` for worker initialization), where repository rules require a documented `Target`, `Why`, `Related PR`, and `Future plan`. As soon as a general hook lands upstream and enters supported releases, the temporary patch is deleted.
+Whenever a temporary runtime patch is needed to unblock Day-0 support, it is isolated under `vllm_ascend/patch/` (`patch/platform` for pre-worker setup and `patch/worker` for worker initialization—deliberately keeping the middle `EngineCore` scheduler process free of ad-hoc monkey-patches so scheduling extensions route through `--scheduler-cls`), where repository rules require a documented `Target`, `Why`, `Related PR`, and `Future plan` linked to a dedicated sunset issue. As soon as a general hook lands upstream and enters supported releases, the temporary patch is deleted.
 
-Standard self-attention layers route through `NPUPlatform.get_attn_backend_cls()` to select CANN FlashAttention, PagedAttention, or MLA backends. For everything surrounding or spanning beyond standard attention, three finer-grained upstream hooks eliminate model-file patches, guided by one rule: **intercept at the narrowest boundary where all inputs required for hardware fusion are still available together.**
+Standard self-attention and MoE execution backends route through `NPUPlatform.get_attn_backend_cls()` and `NPUPlatform.get_moe_backends()` to select CANN FlashAttention, PagedAttention, MLA, and Ascend MoE backends. For everything surrounding or spanning beyond standard attention, three finer-grained upstream hooks eliminate model-file patches, guided by one rule: **intercept at the narrowest boundary where all inputs required for hardware fusion are still available together.**
 
 <iframe class="vllm-embed" src="/assets/interactive_pages/ascend-compute-hooks.html" title="vLLM Ascend scoped compute hooks" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 495px; border: 0; overflow: hidden;"></iframe>
 
@@ -159,16 +159,16 @@ vLLM's **Triton Dispatcher** (`NPUPlatform.register_triton_kernel_overrides`) so
 
 ### 2.3 Compilation & Static Graph Layer: FX Graph Fusion and `ACLGraph`
 
-In May 2025, graph mode support for hardware plugins was still on the wish list, and early Ascend integrations relied on separate external graph toolchains (such as legacy TorchAir adapters) outside vLLM's compilation pipeline. Today, `vllm-ascend` plugs into vLLM's unified compilation stack at both **compile time** and **runtime**:
+In May 2025, graph mode support for hardware plugins was still on the wish list, and early Ascend integrations relied on separate external graph toolchains (such as legacy TorchAir adapters) outside vLLM's graph pipeline. Today, `vllm-ascend` integrates across **compile-time FX optimization** and **compilation-free static graph replay**:
 
 <iframe class="vllm-embed" src="/assets/interactive_pages/ascend-compile-aclgraph.html" title="vLLM Ascend FX graph fusion and ACLGraph" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 495px; border: 0; overflow: hidden;"></iframe>
 
 *Figure 3. AS-IS vs. TO-BE compile-time FX graph fusion passes and runtime ACLGraph static replay.*
 
-- **Compile-time FX fusion passes (`GraphFusionPassManager`):** Through `NPUPlatform.get_pass_manager_cls()`, `vllm-ascend` injects capability-gated `VllmInductorPass` graph passes—such as `AddRMSNormQuantFusionPass` and `QKNormRopeFusionPass`—directly into `torch.compile` FX graph lowering, automatically fusing adjacent norm, residual, RoPE, and quantization ops.
-- **Runtime static graph capture (`ACLGraph`):** Wiring `ACLGraphWrapper` into `NPUPlatform.get_static_graph_wrapper_cls()` enables static graph capture and replay via `torch.npu.NPUGraph` (`FULL` and `FULL_DECODE_ONLY` modes) alongside `torch.compile` piecewise graph capture, breakable graphs, and in-place updatable graph buffers.
+- **Compile-time FX fusion passes (`GraphFusionPassManager` + `npugraph_ex`):** With `use_inductor=False`, `NPUPlatform.get_pass_manager_cls()` runs capability-gated FX pattern passes (`VllmInductorPass` subclasses such as `AddRMSNormQuantFusionPass` and `QKNormRopeFusionPass`) via Ascend's custom compiler interface to fuse adjacent residual, norm, RoPE, and quantization ops ahead of graph capture.
+- **Runtime `ACLGraph`, `BreakableACLGraphWrapper`, and `UpdatableGraph`:** Wiring `ACLGraphWrapper` into `NPUPlatform.get_static_graph_wrapper_cls()` captures and replays static execution via `torch.npu.NPUGraph`, using `UpdatableGraph` (`torch.npu.graph_task_update_begin/end` on a dedicated update stream) to refresh attention task parameters in place without recapturing full graphs. As `vllm-ascend` phases out the `torch.compile` model-compilation path, newer frontier models (such as `DeepSeek-V4`, `DeepSeek-V4.1-Flash`, and `GLM-5.3-Flash`) already run directly on compilation-free **`BreakableACLGraphWrapper`** by default.
 
-All custom C++ / `aclnn` operators in `vllm-ascend` register complete PyTorch meta functions, keeping fused attention/MoE kernels and dynamic [asynchronous Expert Parallelism Load Balancer (EPLB)](https://vllm.ai/blog/2026-12-18-vllm-ascend-eplb) in-place routing updates graph-safe with zero host synchronization stalls.
+All custom C++ / `aclnn` operators register PyTorch meta functions for zero-break tracing, while dynamic [asynchronous Expert Parallelism Load Balancer (EPLB)](https://vllm.ai/blog/2026-12-18-vllm-ascend-eplb) reuses upstream vLLM's `EPLBController` control plane and plugs in HIXL one-sided expert transfers plus in-place routing table updates with zero host synchronization stalls.
 
 ---
 
@@ -192,7 +192,7 @@ When frontier models introduce novel sparse attention mechanisms, host-memory lo
 Keeping `vllm-ascend` reliable against daily upstream commits requires automated checks in both repositories:
 
 - **Static interface analysis on upstream PRs:** Pull requests touching core vLLM paths run an `Ascend NPU Test` compatibility analyzer maintained in `vllm-ascend` (`tests/e2e/vllm_interface`). Rather than compiling custom C++ kernels or running full NPU model inference on every upstream PR, it performs fast static AST signature and override diffs against `vllm-ascend` to surface interface breaks during code review.
-- **Dual-baseline (`main2main`) CI and patch retirement:** `vllm-ascend` pins both the latest stable vLLM release tag and a verified upstream `main` commit. Whenever we advance the `main` pointer, CI runs unit and live NPU end-to-end suites against both baselines. That caught a subtle break when upstream packed new-request KV `block_ids` into `int32` arrays: read-only callers kept working through a compatibility property, while custom schedulers in `vllm-ascend` that construct request objects were caught and updated together.
+- **Dual-baseline (`main2main`) CI and patch retirement:** `vllm-ascend` pins both the latest stable vLLM release tag and a verified upstream `main` commit. Whenever we advance the `main` pointer, CI runs unit and live NPU end-to-end suites against both baselines—using line-level coverage routing to dispatch affected tests across `310P`, `A2`, `A3`, and `A5` hardware partitions. That caught a subtle break when upstream packed new-request KV `block_ids` into `int32` arrays: read-only callers kept working through a compatibility property, while custom schedulers in `vllm-ascend` that construct request objects were caught and updated together.
 
 ### 3.3 Next Up: Data-Readiness Contracts in Model Runner V2
 

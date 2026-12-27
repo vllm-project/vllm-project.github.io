@@ -596,7 +596,7 @@ body {
       arrow(S, 416, 157, 436, 157, true);
       box(S, 438, 130, 146, 54, "m-green",  "Ascend MLA",    "paged attention");
       FK.svg("line", { x1: 594, y1: 128, x2: 594, y2: 186, class: "m-ghost" }, S);
-      box(S, 604, 130, 132, 54, "m-skipped","3 Launches",    "eliminated");
+      box(S, 604, 130, 132, 54, "m-skipped","3 Ops → 1 Kernel", "2 launches saved");
     } else if (mode === "oot") {
       // AS-IS: 3 parallel limitations -> resulting per-model patch debt (no fake pipeline arrows!)
       FK.text(S, 0, 14, "AS-IS · FORWARD-ONLY OVERRIDES & MODEL MONKEY-PATCHES", "t-head");
@@ -653,7 +653,7 @@ body {
       arrow(S, 140, 220, 156, 220, true);
       box(S, 158, 196, 202, 48, "m-accent", "npu_kv_rmsnorm_rope_cache", "1 fused CANN kernel", "t-mono-s");
       arrow(S, 259, 244, 259, 260, true);
-      box(S, 0,   262, 140, 48, "m-skipped","3 Launches",    "eliminated");
+      box(S, 0,   262, 140, 48, "m-skipped","3 Ops → 1",     "2 launches saved");
       box(S, 158, 262, 202, 48, "m-green",  "Ascend MLA",    "paged attention");
     } else if (mode === "oot") {
       FK.text(S, 0, 14, "AS-IS · FORWARD-ONLY & PATCHES", "t-head");

@@ -611,7 +611,7 @@ body {
     gGraph = group("g-graph");
     gHw    = group("g-hw");
     FK.text(gGraph, 0, 312, "3 · Compilation, Static Graph, Scale-Out & HardwareProfile", "t-sub-h");
-    card(gGraph, 0,   320, 362, 48, "m-accent", "FX Fusion + ACLGraph",    "Inductor passes · Static NPUGraph");
+    card(gGraph, 0,   320, 362, 48, "m-accent", "FX Fusion + ACLGraph",    "FX passes · Breakable ACLGraph");
     card(gGraph, 374, 320, 362, 48, "m-window", "HCCL & Disaggregated KV", "TP · Wide-EP · PCP · Mooncake/HIXL");
 
     rect(gHw, 0, 376, 736, 32, "m-green");
@@ -673,7 +673,7 @@ body {
     gGraph = group("g-graph");
     gHw    = group("g-hw");
     FK.text(gGraph, 0, 570, "3 · Graph, Scale-Out & HardwareProfile", "t-sub-h");
-    card(gGraph, 0,   578, 176, 46, "m-accent", "FX + ACLGraph",  "Passes · NPUGraph");
+    card(gGraph, 0,   578, 176, 46, "m-accent", "FX + ACLGraph",  "FX · Breakable Graph");
     card(gGraph, 184, 578, 176, 46, "m-window", "HCCL & KV Pool", "Wide-EP · Mooncake");
 
     rect(gHw, 0, 632, 360, 30, "m-green");
@@ -749,8 +749,8 @@ body {
       },
       {
         label: "3 · Graph",
-        title: "Compile-time FX fusion, ACLGraph replay, and scale-out",
-        text: "<code>GraphFusionPassManager</code> lowers fused norm/RoPE/quant passes into <code>torch.compile</code>, <code>ACLGraphWrapper</code> replays static <code>NPUGraph</code> steps, and HCCL + Mooncake/HIXL power Wide-EP and PD disaggregation."
+        title: "FX fusion passes, Breakable ACLGraph, and scale-out",
+        text: "<code>GraphFusionPassManager</code> runs FX pattern passes (<code>use_inductor=False</code>), while <code>ACLGraphWrapper</code> and compilation-free <code>BreakableACLGraphWrapper</code> replay <code>NPUGraph</code> steps with <code>UpdatableGraph</code> stream updates alongside HCCL + Mooncake/HIXL scale-out."
       },
       {
         label: "Hardware",
