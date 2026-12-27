@@ -455,6 +455,7 @@ body {
       if (cur === n - 1) go(0); else { schedule(); setPlayBtn(); }
     }
     function stop() {
+      started = true; // A manual selection can precede the first visibility callback.
       playing = false; clearTimeout(timer);
       const f = pills[cur] && pills[cur].querySelector(".fill");
       if (f) { f.style.transition = "none"; f.style.width = "0"; }
@@ -512,25 +513,33 @@ body {
 .fig-stage .t-mono-b { font-family: var(--mono) !important; font-size: 12.5px; font-weight: 600; fill: var(--ink); }
 .fig-stage .t-head-gold { font-family: var(--mono) !important; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; fill: var(--gold-text) !important; }
 .fig-stage .t-sub-h { font-family: var(--mono) !important; font-size: 11px; font-weight: 500; letter-spacing: .05em; text-transform: uppercase; fill: var(--muted) !important; }
+@media (max-width: 640px) {
+  .fig-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; }
+  .fig-legend i { flex-shrink: 0; }
+}
+.fig-stage [role="button"] { cursor: pointer; }
+.fig-stage [role="button"].dim { opacity: .65; }
+.fig-stage [role="button"]:hover, .fig-stage [role="button"]:focus-visible { opacity: 1; }
+.fig-stage [role="button"]:focus-visible { outline: 2px solid var(--blue-line); outline-offset: 2px; }
+.fig-stage .m-focus { pointer-events: none; }
+.fig-explain { overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
 <div class="fig" id="fig">
   <div class="fig-head">
-    <p class="fig-kicker">Figure 1 · Full-Stack Plugin Architecture (AS-IS vs. TO-BE)</p>
-    <h1 class="fig-title">From intrusive core coupling to a three-layer native plugin</h1>
-    <p class="fig-sub">Step through how <code>vllm-ascend</code> decouples process startup, compute hooks, and graph execution from <code>vllm</code> core.</p>
+    <p class="fig-kicker">Plugin architecture</p>
+    <h1 class="fig-title">Where Ascend plugs into vLLM</h1>
   </div>
   <div class="fig-frame"><span class="fig-corners"></span>
-    <svg class="fig-stage" id="stage" viewBox="0 0 736 416" role="img"
-      aria-label="AS-IS vs TO-BE architecture: Intrusive integrations leak NPU state into the API server, copy whole model files, and maintain external graph/chip branches; vLLM Ascend plugs into unmodified vLLM across lazy multi-process discovery, four scoped compute hooks, and unified FX/ACLGraph execution over HardwareProfile."></svg>
+    <svg class="fig-stage" id="stage" viewBox="0 0 736 416" role="group"
+      aria-label="Select a layer to explore the vLLM Ascend plugin."></svg>
   </div>
   <div class="fig-legend">
-    <span><i class="m-skipped"></i>AS-IS coupling</span>
-    <span><i class="m-global"></i>upstream vLLM contract</span>
-    <span><i class="m-accent"></i>vllm-ascend plugin path</span>
-    <span><i class="m-green"></i>HardwareProfile &amp; CANN</span>
-    <span><i class="m-empty"></i>governed Day-0 patch/</span>
+    <span><i class="m-skipped"></i>Core coupling</span>
+    <span><i class="m-global"></i>Upstream vLLM</span>
+    <span><i class="m-accent"></i>Ascend plugin</span>
+    <span><i class="m-green"></i>Hardware profile</span>
   </div>
   <div id="player"></div>
 </div>
@@ -544,6 +553,8 @@ body {
   let focusMap = [];
   let isNarrow = null;
   let curStep = 0;
+  let stepGroups;
+  const stepLabels = ["Compare architectures", "Runtime", "Compute hooks", "Graph execution", "Hardware profile"];
 
   function group(id) { return FK.svg("g", { id: id }, S); }
   function rect(p, x, y, w, h, cls) { return FK.svg("rect", { x, y, width: w, height: h, class: cls }, p); }
@@ -577,7 +588,7 @@ body {
     FK.svg("line", { x1: 0, y1: 88, x2: 736, y2: 88, class: "m-rule" }, S);
 
     gToBeHead = group("g-tobe-h");
-    FK.text(gToBeHead, 0, 107, "TO-BE · VLLM-ASCEND THREE-LAYER PLUGIN (UNMODIFIED VLLM)", "t-head-gold");
+    FK.text(gToBeHead, 0, 107, "TO-BE · VLLM-ASCEND THREE-LAYER PLUGIN", "t-head-gold");
 
     // Tier 1: Multi-process discovery & config
     gProc = group("g-proc");
@@ -596,7 +607,7 @@ body {
     // Tier 2: Scoped Model & Compute Hooks
     gComp = group("g-comp");
     FK.text(gComp, 0, 219, "2 · Scoped Compute Hooks (Upstream Models Reused)", "t-sub-h");
-    card(gComp, 0,   227, 140, 52, "m-window", "Attn Backend",    "Flash · Paged · MLA");
+    card(gComp, 0,   227, 140, 52, "m-window", "Backends",        "Attention · MoE");
     card(gComp, 149, 227, 140, 52, "m-accent", "register_oot",    "30+ CustomOps",   "t-mono-b");
     card(gComp, 298, 227, 142, 52, "m-accent", "PluggableLayer",  "MLA · MoE · GDN", "t-mono-b");
     card(gComp, 449, 227, 142, 52, "m-window", "Triton Dispatch", "Worker JIT kernels");
@@ -661,7 +672,7 @@ body {
 
     gComp = group("g-comp");
     FK.text(gComp, 0, 398, "2 · Scoped Compute Hooks", "t-sub-h");
-    card(gComp, 0,   406, 176, 44, "m-window", "Attn Backend",    "Flash · Paged · MLA");
+    card(gComp, 0,   406, 176, 44, "m-window", "Backends",        "Attention · MoE");
     card(gComp, 184, 406, 176, 44, "m-accent", "register_oot",    "30+ CustomOps",   "t-mono-b");
     card(gComp, 0,   456, 176, 44, "m-accent", "PluggableLayer",  "MLA · MoE · GDN", "t-mono-b");
     card(gComp, 184, 456, 176, 44, "m-window", "Triton Dispatch", "Worker JIT kernels");
@@ -698,6 +709,7 @@ body {
 
   function applyStep(i) {
     curStep = i;
+    stepGroups.forEach((g, index) => g.setAttribute("aria-pressed", index === i));
     const allGroups = [gAsIs, gToBeHead, gProc, gConn12, gComp, gConn23, gGraph, gHw];
     const keepMap = [
       allGroups,
@@ -721,6 +733,21 @@ body {
     S.innerHTML = "";
     FK.defs(S);
     if (narrow) buildNarrow(); else buildWide();
+    stepGroups = [gAsIs, gProc, gComp, gGraph, gHw];
+    stepGroups.forEach((g, i) => {
+      g.setAttribute("role", "button");
+      g.setAttribute("tabindex", "0");
+      g.setAttribute("aria-label", stepLabels[i]);
+      g.setAttribute("aria-controls", "player");
+      const select = () => { player.stop(); player.go(i); };
+      g.addEventListener("click", select);
+      g.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          select();
+        }
+      });
+    });
     focus = FK.svg("rect", { x: 0, y: 0, width: 10, height: 10, class: "m-focus fade-out" }, S);
     applyStep(curStep);
   }
@@ -728,7 +755,7 @@ body {
   isNarrow = (figEl.clientWidth || 736) < 560;
   draw(isNarrow);
 
-  FK.player(document.getElementById("player"), {
+  const player = FK.player(document.getElementById("player"), {
     ms: 4400,
     render: (i) => applyStep(i),
     steps: [
@@ -744,8 +771,8 @@ body {
       },
       {
         label: "2 · Compute",
-        title: "Four scoped hooks plus governed Day-0 patches",
-        text: "Standard attention uses <code>get_attn_backend_cls()</code>, single ops use <code>CustomOp.register_oot</code>, composite blocks use <code>PluggableLayer</code>, and standalone Triton kernels use the <code>Triton Dispatcher</code>, while temporary Day-0 shims stay isolated in <code>patch/</code>."
+        title: "Backend selection and three finer-grained hooks",
+        text: "Ascend selects attention and MoE backends via <code>get_attn_backend_cls()</code> and <code>get_moe_backends()</code>. The other hooks replace single operators, fuse whole layers, or redirect Triton kernels. Temporary Day-0 patches stay in <code>patch/</code>."
       },
       {
         label: "3 · Graph",

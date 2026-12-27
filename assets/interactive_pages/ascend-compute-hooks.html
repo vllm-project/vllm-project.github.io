@@ -511,22 +511,28 @@ body {
 .fig-stage .t-mono-s { font-family: var(--mono) !important; font-size: 11.5px; font-weight: 600; fill: var(--ink); }
 .fig-stage .t-head-gold { font-family: var(--mono) !important; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; fill: var(--gold-text) !important; }
 .fig-caption-box {
+  overflow-wrap: anywhere;
   background: var(--card); border: var(--hair) solid var(--rule);
   padding: 11px 14px; margin-top: 12px; min-height: 56px; font-size: 13.5px; color: var(--muted);
 }
 .fig-caption-box strong { color: var(--ink); font-weight: 600; }
 .fig-caption-box code { font-family: var(--mono); font-size: 12px; color: var(--ink); }
 @media (max-width: 560px) {
-  .fig-seg button { padding: 0 8px; font-size: 10.5px; letter-spacing: .03em; }
+  .fig-seg { max-width: 100%; }
+  .fig-seg button { padding: 0 clamp(2px, 1.5vw, 8px); font-size: 10.5px; letter-spacing: .03em; }
+}
+@media (max-width: 640px) {
+  .fig-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; }
+  .fig-legend i { flex-shrink: 0; }
 }
 </style>
 </head>
 <body>
 <div class="fig" id="fig">
   <div class="fig-head">
-    <p class="fig-kicker">Figure 2 · Scoped Compute Interception (AS-IS vs. TO-BE)</p>
+    <p class="fig-kicker">Compute hooks</p>
     <div class="fig-head-row">
-      <h1 class="fig-title">Intercept at the narrowest fusion-ready boundary</h1>
+      <h1 class="fig-title">Where to intercept execution</h1>
       <div class="fig-seg" role="tablist" aria-label="Compute hook comparison">
         <button type="button" data-mode="mla" aria-pressed="true">PluggableLayer</button>
         <button type="button" data-mode="oot" aria-pressed="false">register_oot</button>
@@ -539,10 +545,10 @@ body {
       aria-label="AS-IS vs TO-BE comparison of upstream execution boundaries and vllm-ascend scoped hooks across PluggableLayer MLA fusion, CustomOp.register_oot construction-time replacement, and Triton Dispatcher identity rebinding."></svg>
   </div>
   <div class="fig-legend">
-    <span><i class="m-skipped"></i>AS-IS overhead / retired patch</span>
-    <span><i class="m-global"></i>upstream vLLM boundary</span>
-    <span><i class="m-accent"></i>TO-BE vllm-ascend hook</span>
-    <span><i class="m-green"></i>fused CANN kernel / model reuse</span>
+    <span><i class="m-skipped"></i>Cost or savings</span>
+    <span><i class="m-global"></i>Upstream vLLM</span>
+    <span><i class="m-accent"></i>Ascend hook</span>
+    <span><i class="m-green"></i>Result</span>
   </div>
   <div class="fig-caption-box" id="cap" aria-live="polite"></div>
 </div>
@@ -615,7 +621,7 @@ body {
       arrow(S, 336, 157, 352, 157, true);
       box(S, 354, 130, 150, 54, "m-accent",       "3. aclnn forward","30+ CustomOps");
       FK.svg("line", { x1: 516, y1: 128, x2: 516, y2: 186, class: "m-ghost" }, S);
-      box(S, 528, 130, 208, 54, "m-green-strong", "50+ VLM / Audio", "auto-accelerated");
+      box(S, 528, 130, 208, 54, "m-green-strong", "50+ model files", "vision and audio");
     } else {
       FK.text(S, 0, 14, "AS-IS · PER-FILE MONKEY-PATCHES (LOCAL IMPORT COPIES)", "t-head");
       box(S, 0,   24, 152, 54, "m-skipped", "Caller Patches 1–2", "sampler · worker");

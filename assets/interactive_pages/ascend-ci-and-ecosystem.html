@@ -455,6 +455,7 @@ body {
       if (cur === n - 1) go(0); else { schedule(); setPlayBtn(); }
     }
     function stop() {
+      started = true; // A manual selection can precede the first visibility callback.
       playing = false; clearTimeout(timer);
       const f = pills[cur] && pills[cur].querySelector(".fill");
       if (f) { f.style.transition = "none"; f.style.width = "0"; }
@@ -510,25 +511,33 @@ body {
 .fig-stage .t-sub-s { font-size: 11.5px; fill: var(--muted); }
 .fig-stage .t-mono-s { font-family: var(--mono) !important; font-size: 11px; font-weight: 500; fill: var(--ink); }
 .fig-stage .t-head-gold { font-family: var(--mono) !important; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; fill: var(--gold-text) !important; }
+@media (max-width: 640px) {
+  .fig-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; }
+  .fig-legend i { flex-shrink: 0; }
+}
+.fig-stage [role="button"] { cursor: pointer; }
+.fig-stage [role="button"].dim { opacity: .65; }
+.fig-stage [role="button"]:hover, .fig-stage [role="button"]:focus-visible { opacity: 1; }
+.fig-stage [role="button"]:focus-visible { outline: 2px solid var(--blue-line); outline-offset: 2px; }
+.fig-stage .m-focus { pointer-events: none; }
+.fig-explain { overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
 <div class="fig" id="fig">
   <div class="fig-head">
-    <p class="fig-kicker">Figure 4 · Co-Design &amp; CI Lifecycle (AS-IS vs. TO-BE)</p>
-    <h1 class="fig-title">From reactive patch debt to Day-0 co-design and dual-baseline CI</h1>
-    <p class="fig-sub">How <code>vllm-ascend</code> delivers frontier models on Day 0, upstreams shared hooks, and prevents breaks before merge.</p>
+    <p class="fig-kicker">Upstream collaboration</p>
+    <h1 class="fig-title">How a Day-0 patch gets retired</h1>
   </div>
   <div class="fig-frame"><span class="fig-corners"></span>
-    <svg class="fig-stage" id="stage" viewBox="0 0 736 270" role="img"
-      aria-label="AS-IS vs TO-BE lifecycle: Ad-hoc monkey-patches, siloed backend hacks, and post-merge CI breakages are replaced by governed Day-0 patch/ shims, shared upstream Plugin Interface hooks, pre-merge static AST + dual-baseline main2main CI, and verified matrix releases."></svg>
+    <svg class="fig-stage" id="stage" viewBox="0 0 736 270" role="group"
+      aria-label="Select a stage to explore upstream collaboration and testing."></svg>
   </div>
   <div class="fig-legend">
-    <span><i class="m-skipped"></i>AS-IS patch &amp; CI debt</span>
-    <span><i class="m-window"></i>Day-0 incubation</span>
-    <span><i class="m-global"></i>upstream hook &amp; AST check</span>
-    <span><i class="m-accent"></i>main2main NPU CI</span>
-    <span><i class="m-green"></i>ecosystem reuse &amp; release</span>
+    <span><i class="m-window"></i>Day-0 support</span>
+    <span><i class="m-global"></i>Shared hooks</span>
+    <span><i class="m-accent"></i>Dual-baseline CI</span>
+    <span><i class="m-green"></i>Release</span>
   </div>
   <div id="player"></div>
 </div>
@@ -542,6 +551,7 @@ body {
   let stageFocus = [], subFocus = [];
   let isNarrow = null;
   let curStep = 0;
+  let stepGroups;
 
   function group(id) { return FK.svg("g", { id }, S); }
   function card(p, x, y, w, h, cls, l1, l2, l2cls) {
@@ -569,6 +579,7 @@ body {
     { id: "s3", cls: "m-accent",       t: "03 · Dual-Baseline CI", s: "PR AST diff + main2main",scls: "t-mono-s" },
     { id: "s4", cls: "m-green-strong", t: "04 · Retire & Ship",    s: "Delete patch · Matrix",  scls: "t-sub-s" }
   ];
+  const stepLabels = ["Compare workflows", ...STAGES.map(s => s.t)];
 
   function buildWide() {
     S.setAttribute("viewBox", "0 0 736 270");
@@ -653,6 +664,7 @@ body {
 
   function applyStep(i) {
     curStep = i;
+    stepGroups.forEach((g, index) => g.setAttribute("aria-pressed", index === i));
     const all = [gAsIs, gToBeHead].concat(stageGroups, [gLeft, gRight]);
     let keep = all, f1 = null, f2 = null;
     if (i === 1) { keep = [gToBeHead, stageGroups[0]]; f1 = stageFocus[0]; }
@@ -677,6 +689,21 @@ body {
     S.innerHTML = "";
     FK.defs(S);
     if (narrow) buildNarrow(); else buildWide();
+    stepGroups = [gAsIs, ...stageGroups];
+    stepGroups.forEach((g, i) => {
+      g.setAttribute("role", "button");
+      g.setAttribute("tabindex", "0");
+      g.setAttribute("aria-label", stepLabels[i]);
+      g.setAttribute("aria-controls", "player");
+      const select = () => { player.stop(); player.go(i); };
+      g.addEventListener("click", select);
+      g.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          select();
+        }
+      });
+    });
     focus = FK.svg("rect", { x: 0, y: 0, width: 10, height: 10, class: "m-focus fade-out" }, S);
     focusSub = FK.svg("rect", { x: 0, y: 0, width: 10, height: 10, class: "m-focus fade-out" }, S);
     applyStep(curStep);
@@ -685,7 +712,7 @@ body {
   isNarrow = (figEl.clientWidth || 736) < 560;
   draw(isNarrow);
 
-  FK.player(document.getElementById("player"), {
+  const player = FK.player(document.getElementById("player"), {
     ms: 4200,
     render: (i) => applyStep(i),
     steps: [

@@ -514,25 +514,27 @@ body {
 .fig-stage .t-head-gold { font-family: var(--mono) !important; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; fill: var(--gold-text) !important; }
 .fig-stage .t-tag-mut { font-family: var(--mono) !important; font-size: 11px; font-weight: 600; letter-spacing: .06em; fill: var(--muted); }
 .fig-stage .t-tag-gold { font-family: var(--mono) !important; font-size: 11px; font-weight: 600; letter-spacing: .06em; fill: var(--gold-text); }
+@media (max-width: 640px) {
+  .fig-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; }
+  .fig-legend i { flex-shrink: 0; }
+}
 </style>
 </head>
 <body>
 <div class="fig" id="fig">
   <div class="fig-head">
-    <p class="fig-kicker">Figure 3 · Compilation &amp; Static Graph Stack (AS-IS vs. TO-BE)</p>
-    <h1 class="fig-title">From eager unfused ops to FX fusion and ACLGraph replay</h1>
-    <p class="fig-sub">FX pattern passes merge adjacent ops; <code>ACLGraphWrapper</code> &amp; <code>BreakableACLGraphWrapper</code> replay decode steps with stream updates.</p>
+    <p class="fig-kicker">Graph execution</p>
+    <h1 class="fig-title">From eager ops to graph replay</h1>
   </div>
   <div class="fig-frame"><span class="fig-corners"></span>
     <svg class="fig-stage" id="stage" viewBox="0 0 736 286" role="img"
       aria-label="AS-IS vs TO-BE at compile time and runtime: FX passes fuse Add+RMSNorm+Quant and QKNorm+RoPE while PyTorch meta functions eliminate custom C++ op graph breaks; ACLGraph static replay eliminates eager per-op CPU launch gaps across a GQA MoE decode step."></svg>
   </div>
   <div class="fig-legend">
-    <span><i class="m-computed"></i>AS-IS unfused op</span>
-    <span><i class="m-skipped"></i>AS-IS graph break / idle gap</span>
-    <span><i class="m-accent"></i>TO-BE FX fused kernel</span>
-    <span><i class="m-window"></i>Paged Attn &amp; NZ MoE</span>
-    <span><i class="m-green"></i>meta ops &amp; 1-launch replay</span>
+    <span><i class="m-computed"></i>Unfused op</span>
+    <span><i class="m-skipped"></i>Break or idle gap</span>
+    <span><i class="m-accent"></i>Fused kernel</span>
+    <span><i class="m-green"></i>Meta ops or replay</span>
   </div>
 </div>
 <script>
