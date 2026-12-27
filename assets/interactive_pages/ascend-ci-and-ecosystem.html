@@ -516,15 +516,15 @@ body {
 <div class="fig" id="fig">
   <div class="fig-head">
     <p class="fig-kicker">Figure 4 · Co-Design &amp; CI Lifecycle (AS-IS vs. TO-BE)</p>
-    <h1 class="fig-title">From fork drift to Day-0 co-design and dual-baseline CI</h1>
-    <p class="fig-sub">How <code>vllm-ascend</code> delivers frontier models on Day 0, upstreams shared hooks, and stays lockstep with <code>vllm</code>.</p>
+    <h1 class="fig-title">From reactive patch debt to Day-0 co-design and dual-baseline CI</h1>
+    <p class="fig-sub">How <code>vllm-ascend</code> delivers frontier models on Day 0, upstreams shared hooks, and prevents breaks before merge.</p>
   </div>
   <div class="fig-frame"><span class="fig-corners"></span>
     <svg class="fig-stage" id="stage" viewBox="0 0 736 270" role="img"
-      aria-label="AS-IS vs TO-BE lifecycle: Isolated vendor forks accumulate rebase conflicts and release lag, whereas vLLM Ascend runs a four-stage loop from Day-0 incubation to shared upstream hooks, dual-baseline main2main CI, and verified matrix releases."></svg>
+      aria-label="AS-IS vs TO-BE lifecycle: Ad-hoc monkey-patches, siloed backend hacks, and post-merge CI breakages are replaced by governed Day-0 patch/ shims, shared upstream Plugin Interface hooks, pre-merge static AST + dual-baseline main2main CI, and verified matrix releases."></svg>
   </div>
   <div class="fig-legend">
-    <span><i class="m-skipped"></i>AS-IS fork drift</span>
+    <span><i class="m-skipped"></i>AS-IS patch &amp; CI debt</span>
     <span><i class="m-window"></i>Day-0 incubation</span>
     <span><i class="m-global"></i>upstream hook &amp; AST check</span>
     <span><i class="m-accent"></i>main2main NPU CI</span>
@@ -534,9 +534,14 @@ body {
 </div>
 <script>
 (function () {
+  const figEl = document.getElementById("fig");
   const S = document.getElementById("stage");
-  FK.defs(S);
   const mid = { "text-anchor": "middle" };
+
+  let gAsIs, gToBeHead, stageGroups = [], gLeft, gRight, focus, focusSub;
+  let stageFocus = [], subFocus = [];
+  let isNarrow = null;
+  let curStep = 0;
 
   function group(id) { return FK.svg("g", { id }, S); }
   function card(p, x, y, w, h, cls, l1, l2, l2cls) {
@@ -552,51 +557,109 @@ body {
     }, p);
   }
 
-  // AS-IS: Isolated Vendor Fork Drift
-  const gAsIs = group("g-asis");
-  FK.text(gAsIs, 0, 13, "AS-IS · ISOLATED VENDOR FORK (ACCUMULATING DRIFT)", "t-head");
-  const asis = [
-    { x: 0,   cls: "m-skipped", t: "Fork Core Files",   s: "Ad-hoc model edits" },
-    { x: 188, cls: "m-skipped", t: "Upstream Moves On", s: "Daily breaking PRs" },
-    { x: 376, cls: "m-skipped", t: "Manual Rebases",    s: "Fragile merge conflicts" },
-    { x: 564, cls: "m-empty",   t: "Lagging Releases",  s: "Months behind vLLM" }
+  const ASIS_ITEMS = [
+    { cls: "m-skipped", t: "Ad-Hoc Patches",     s: "Unscoped, no exit plan" },
+    { cls: "m-skipped", t: "Siloed NPU Hacks",   s: "No shared vLLM contract" },
+    { cls: "m-skipped", t: "Post-Merge Breaks",  s: "Upstream PRs break late" },
+    { cls: "m-empty",   t: "Permanent Debt",     s: "Patches pile up across tags" }
   ];
-  asis.forEach((a, idx) => {
-    card(gAsIs, a.x, 22, 172, 52, a.cls, a.t, a.s);
-    if (idx < 3) arrow(gAsIs, a.x + 172, 48, a.x + 186, 48, false);
-  });
-
-  FK.svg("line", { x1: 0, y1: 90, x2: 736, y2: 90, class: "m-rule" }, S);
-
-  // TO-BE: 4-Stage Co-Design & CI Loop
-  const gToBeHead = group("g-tobe-h");
-  FK.text(gToBeHead, 0, 110, "TO-BE · DUAL-TRACK CO-DESIGN & MAIN2MAIN CI", "t-head-gold");
-
-  const stages = [
-    { id: "s1", x: 0,   cls: "m-window",       t: "01 · Day-0 Bring-Up",   s: "ModelRegistry & patch/", scls: "t-mono-s" },
-    { id: "s2", x: 188, cls: "m-global-new",   t: "02 · Upstream Hooks",   s: "Plugin Interface SIG",   scls: "t-sub-s" },
-    { id: "s3", x: 376, cls: "m-accent",       t: "03 · Dual-Baseline CI", s: "AST diff + main2main",   scls: "t-mono-s" },
-    { id: "s4", x: 564, cls: "m-green-strong", t: "04 · Retire & Ship",    s: "Delete patch · Matrix",  scls: "t-sub-s" }
+  const STAGES = [
+    { id: "s1", cls: "m-window",       t: "01 · Day-0 Bring-Up",   s: "ModelRegistry & patch/", scls: "t-mono-s" },
+    { id: "s2", cls: "m-global-new",   t: "02 · Upstream Hooks",   s: "Plugin Interface SIG",   scls: "t-sub-s" },
+    { id: "s3", cls: "m-accent",       t: "03 · Dual-Baseline CI", s: "PR AST diff + main2main",scls: "t-mono-s" },
+    { id: "s4", cls: "m-green-strong", t: "04 · Retire & Ship",    s: "Delete patch · Matrix",  scls: "t-sub-s" }
   ];
-  const stageGroups = stages.map((s, idx) => {
-    const g = group(s.id);
-    card(g, s.x, 120, 172, 58, s.cls, s.t, s.s, s.scls);
-    if (idx < 3) arrow(g, s.x + 172, 149, s.x + 186, 149, true);
-    return g;
-  });
 
-  // Bottom 2 clean summary cards
-  const gLeft = group("g-left");
-  card(gLeft, 0, 196, 360, 62, "m-global", "Shared Upstream Hooks (Ecosystem Reuse)", "register_oot · PluggableLayer · Triton Dispatch", "t-mono-s");
+  function buildWide() {
+    S.setAttribute("viewBox", "0 0 736 270");
 
-  const gRight = group("g-right");
-  card(gRight, 376, 196, 360, 62, "m-green", "Continuous Cross-Repo Guardrails", "vLLM PR AST check + pinned & main NPU E2E", "t-mono-s");
+    gAsIs = group("g-asis");
+    FK.text(gAsIs, 0, 13, "AS-IS · UNMANAGED MONKEY-PATCHES & REACTIVE CI BREAKAGES", "t-head");
+    ASIS_ITEMS.forEach((a, idx) => {
+      const x = idx * 188;
+      card(gAsIs, x, 22, 172, 52, a.cls, a.t, a.s);
+    });
 
-  const focus = FK.svg("rect", { x: -3, y: 117, width: 178, height: 64, class: "m-focus fade-out" }, S);
-  const focusSub = FK.svg("rect", { x: -3, y: 193, width: 366, height: 68, class: "m-focus fade-out" }, S);
+    FK.svg("line", { x1: 0, y1: 90, x2: 736, y2: 90, class: "m-rule" }, S);
 
-  const all = [gAsIs, gToBeHead].concat(stageGroups, [gLeft, gRight]);
-  function highlight(keep, f1, f2) {
+    gToBeHead = group("g-tobe-h");
+    FK.text(gToBeHead, 0, 110, "TO-BE · GOVERNED CO-DESIGN & PRE-MERGE / MAIN2MAIN CI", "t-head-gold");
+
+    stageGroups = STAGES.map((s, idx) => {
+      const x = idx * 188;
+      const g = group(s.id);
+      card(g, x, 120, 172, 58, s.cls, s.t, s.s, s.scls);
+      if (idx < 3) arrow(g, x + 172, 149, x + 186, 149, true);
+      return g;
+    });
+
+    gLeft = group("g-left");
+    card(gLeft, 0, 196, 360, 62, "m-global", "Shared Upstream Hooks (Ecosystem Reuse)", "register_oot · PluggableLayer · Triton Dispatch", "t-mono-s");
+
+    gRight = group("g-right");
+    card(gRight, 376, 196, 360, 62, "m-green", "Continuous Cross-Repo Guardrails", "vLLM PR AST check + pinned & main NPU E2E", "t-mono-s");
+
+    stageFocus = [
+      { x: -3,  y: 117, w: 178, h: 64 },
+      { x: 185, y: 117, w: 178, h: 64 },
+      { x: 373, y: 117, w: 178, h: 64 },
+      { x: 561, y: 117, w: 178, h: 64 }
+    ];
+    subFocus = [
+      { x: -3,  y: 193, w: 366, h: 68 },
+      { x: 373, y: 193, w: 366, h: 68 }
+    ];
+  }
+
+  function buildNarrow() {
+    S.setAttribute("viewBox", "0 0 360 398");
+
+    gAsIs = group("g-asis");
+    FK.text(gAsIs, 0, 13, "AS-IS · PATCH DEBT & REACTIVE BREAKS", "t-head");
+    ASIS_ITEMS.forEach((a, idx) => {
+      const x = (idx % 2) * 184, y = 22 + Math.floor(idx / 2) * 52;
+      card(gAsIs, x, y, 176, 46, a.cls, a.t, a.s);
+    });
+
+    FK.svg("line", { x1: 0, y1: 132, x2: 360, y2: 132, class: "m-rule" }, S);
+
+    gToBeHead = group("g-tobe-h");
+    FK.text(gToBeHead, 0, 150, "TO-BE · GOVERNED CO-DESIGN & DUAL CI", "t-head-gold");
+
+    stageGroups = STAGES.map((s, idx) => {
+      const x = (idx % 2) * 184, y = 160 + Math.floor(idx / 2) * 56;
+      const g = group(s.id);
+      card(g, x, y, 176, 48, s.cls, s.t, s.s, s.scls);
+      return g;
+    });
+
+    gLeft = group("g-left");
+    card(gLeft, 0, 282, 360, 50, "m-global", "Shared Upstream Hooks", "register_oot · PluggableLayer · Triton Dispatch", "t-mono-s");
+
+    gRight = group("g-right");
+    card(gRight, 0, 340, 360, 50, "m-green", "Cross-Repo CI Guardrails", "vLLM PR AST check + pinned & main NPU E2E", "t-mono-s");
+
+    stageFocus = [
+      { x: -3,  y: 157, w: 182, h: 54 },
+      { x: 181, y: 157, w: 182, h: 54 },
+      { x: -3,  y: 213, w: 182, h: 54 },
+      { x: 181, y: 213, w: 182, h: 54 }
+    ];
+    subFocus = [
+      { x: -3, y: 279, w: 366, h: 56 },
+      { x: -3, y: 337, w: 366, h: 56 }
+    ];
+  }
+
+  function applyStep(i) {
+    curStep = i;
+    const all = [gAsIs, gToBeHead].concat(stageGroups, [gLeft, gRight]);
+    let keep = all, f1 = null, f2 = null;
+    if (i === 1) { keep = [gToBeHead, stageGroups[0]]; f1 = stageFocus[0]; }
+    else if (i === 2) { keep = [gToBeHead, stageGroups[1], gLeft]; f1 = stageFocus[1]; f2 = subFocus[0]; }
+    else if (i === 3) { keep = [gToBeHead, stageGroups[2], gRight]; f1 = stageFocus[2]; f2 = subFocus[1]; }
+    else if (i === 4) { keep = [gToBeHead, stageGroups[3], gRight]; f1 = stageFocus[3]; f2 = subFocus[1]; }
+
     all.forEach((g) => g.classList.toggle("dim", keep.indexOf(g) === -1));
     if (f1) {
       focus.setAttribute("x", f1.x); focus.setAttribute("y", f1.y);
@@ -610,26 +673,26 @@ body {
     } else focusSub.classList.add("fade-out");
   }
 
+  function draw(narrow) {
+    S.innerHTML = "";
+    FK.defs(S);
+    if (narrow) buildNarrow(); else buildWide();
+    focus = FK.svg("rect", { x: 0, y: 0, width: 10, height: 10, class: "m-focus fade-out" }, S);
+    focusSub = FK.svg("rect", { x: 0, y: 0, width: 10, height: 10, class: "m-focus fade-out" }, S);
+    applyStep(curStep);
+  }
+
+  isNarrow = (figEl.clientWidth || 736) < 560;
+  draw(isNarrow);
+
   FK.player(document.getElementById("player"), {
     ms: 4200,
-    render: (i) => {
-      if (i === 0) {
-        highlight(all, null, null);
-      } else if (i === 1) {
-        highlight([gToBeHead, stageGroups[0]], { x: -3, y: 117, w: 178, h: 64 }, null);
-      } else if (i === 2) {
-        highlight([gToBeHead, stageGroups[1], gLeft], { x: 185, y: 117, w: 178, h: 64 }, { x: -3, y: 193, w: 366, h: 68 });
-      } else if (i === 3) {
-        highlight([gToBeHead, stageGroups[2], gRight], { x: 373, y: 117, w: 178, h: 64 }, { x: 373, y: 193, w: 366, h: 68 });
-      } else {
-        highlight([gToBeHead, stageGroups[3], gRight], { x: 561, y: 117, w: 178, h: 64 }, { x: 373, y: 193, w: 366, h: 68 });
-      }
-    },
+    render: (i) => applyStep(i),
     steps: [
       {
         label: "Contrast",
-        title: "Replace fork rebase debt with a governed Day-0 to upstream loop",
-        text: "<strong>AS-IS:</strong> Isolated forks break against daily upstream commits and lag by months. <strong>TO-BE:</strong> <code>vllm-ascend</code> pairs fast Day-0 out-of-tree incubation with shared upstream hooks and continuous cross-repo CI."
+        title: "Replace unscoped patch debt and late CI breaks with a governed loop",
+        text: "<strong>AS-IS:</strong> Ad-hoc monkey-patches pile up without exit plans and break after upstream PRs merge. <strong>TO-BE:</strong> Each pain point maps 1-to-1 to governed Day-0 shims, shared upstream hooks, pre-merge + <code>main2main</code> CI, and clean patch retirement."
       },
       {
         label: "01 · Day-0",
@@ -643,8 +706,8 @@ body {
       },
       {
         label: "03 · Dual CI",
-        title: "Static PR AST checks plus dual-baseline main2main NPU CI",
-        text: "Upstream vLLM PRs run fast static AST signature analysis against <code>vllm-ascend</code>, while <code>main2main</code> CI validates both the latest stable vLLM release and rolling <code>main</code> on live NPUs."
+        title: "Pre-merge static AST checks plus dual-baseline main2main NPU CI",
+        text: "Upstream vLLM PRs run source-only AST contract analysis against <code>vllm-ascend</code> before merge, while <code>main2main</code> CI validates both the latest stable vLLM release and rolling <code>main</code> on live NPUs."
       },
       {
         label: "04 · Ship",
@@ -653,6 +716,13 @@ body {
       }
     ]
   });
+
+  if (window.ResizeObserver) {
+    new ResizeObserver(() => {
+      const n = (figEl.clientWidth || 736) < 560;
+      if (n !== isNarrow) { isNarrow = n; draw(n); }
+    }).observe(figEl);
+  }
 })();
 </script>
 </body>

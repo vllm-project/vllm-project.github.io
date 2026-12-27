@@ -525,21 +525,22 @@ body {
   </div>
   <div class="fig-frame"><span class="fig-corners"></span>
     <svg class="fig-stage" id="stage" viewBox="0 0 736 286" role="img"
-      aria-label="AS-IS vs TO-BE at compile time and runtime: FX passes fuse Add+RMSNorm+Quant and QKNorm+RoPE while PyTorch meta ops enable graph capture; ACLGraph static replay eliminates eager per-op CPU launch gaps."></svg>
+      aria-label="AS-IS vs TO-BE at compile time and runtime: FX passes fuse Add+RMSNorm+Quant and QKNorm+RoPE while PyTorch meta functions eliminate custom C++ op graph breaks; ACLGraph static replay eliminates eager per-op CPU launch gaps across a GQA MoE decode step."></svg>
   </div>
   <div class="fig-legend">
     <span><i class="m-computed"></i>AS-IS unfused op</span>
-    <span><i class="m-skipped"></i>AS-IS NPU idle gap</span>
+    <span><i class="m-skipped"></i>AS-IS graph break / idle gap</span>
     <span><i class="m-accent"></i>TO-BE FX fused kernel</span>
-    <span><i class="m-window"></i>attention &amp; NZ MoE</span>
+    <span><i class="m-window"></i>Paged Attn &amp; NZ MoE</span>
     <span><i class="m-green"></i>meta ops &amp; 1-launch replay</span>
   </div>
 </div>
 <script>
 (function () {
+  const figEl = document.getElementById("fig");
   const S = document.getElementById("stage");
-  FK.defs(S);
   const mid = { "text-anchor": "middle" };
+  let isNarrow = null;
 
   function box(x, y, w, h, cls, label, tcls) {
     FK.svg("rect", { x, y, width: w, height: h, class: cls }, S);
@@ -553,84 +554,158 @@ body {
     }, S);
   }
 
-  // Part 1: Compile-Time AS-IS -> TO-BE
-  FK.text(S, 0, 14, "1 · COMPILE TIME · FX GRAPH FUSION PASSES", "t-head");
-  FK.text(S, 0, 42, "AS-IS", "t-tag-mut");
-  FK.text(S, 0, 90, "TO-BE", "t-tag-gold");
+  function drawWide() {
+    S.setAttribute("viewBox", "0 0 736 286");
 
-  // Group 1: Add + RMSNorm + Quant -> AddRMSNormQuant
-  box(60,  24, 78, 28, "m-computed", "Add");
-  box(142, 24, 88, 28, "m-computed", "RMSNorm");
-  box(234, 24, 76, 28, "m-computed", "Quant");
-  arrow(185, 52, 185, 70, true);
-  box(60,  72, 250, 28, "m-accent", "AddRMSNormQuant Pass", "t-mono-s");
+    // Part 1: Compile-Time AS-IS -> TO-BE
+    FK.text(S, 0, 14, "1 · COMPILE TIME · FX LOWERING & GRAPH CAPTURE", "t-head");
+    FK.text(S, 0, 42, "AS-IS", "t-tag-mut");
+    FK.text(S, 0, 90, "TO-BE", "t-tag-gold");
 
-  // Group 2: QK Norm + RoPE -> QKNormRope
-  box(328, 24, 98, 28, "m-computed", "QK Norm");
-  box(430, 24, 98, 28, "m-computed", "RoPE");
-  arrow(428, 52, 428, 70, true);
-  box(328, 72, 200, 28, "m-accent", "QKNormRope Pass", "t-mono-s");
+    // Group 1: Add + RMSNorm + Quant -> AddRMSNormQuant
+    box(60,  24, 76, 28, "m-computed", "Add");
+    box(140, 24, 86, 28, "m-computed", "RMSNorm");
+    box(230, 24, 74, 28, "m-computed", "Quant");
+    arrow(182, 52, 182, 70, true);
+    box(60,  72, 244, 28, "m-accent", "AddRMSNormQuant Pass", "t-mono-s");
 
-  // Group 3: Custom C++ / aclnn -> Meta Ops
-  box(546, 24, 190, 28, "m-global", "Custom C++ / aclnn");
-  arrow(641, 52, 641, 70, true);
-  box(546, 72, 190, 28, "m-green", "Meta Ops (Graph-Safe)", "t-mono-s");
+    // Group 2: QK Norm + RoPE -> QKNormRope
+    box(320, 24, 96, 28, "m-computed", "QK Norm");
+    box(420, 24, 96, 28, "m-computed", "RoPE");
+    arrow(418, 52, 418, 70, true);
+    box(320, 72, 196, 28, "m-accent", "QKNormRope Pass", "t-mono-s");
 
-  FK.svg("line", { x1: 0, y1: 116, x2: 736, y2: 116, class: "m-rule" }, S);
+    // Group 3: Opaque C++ graph break -> aclnn Meta Ops (0 breaks)
+    box(532, 24, 204, 28, "m-skipped", "No Meta (Graph Break)");
+    arrow(634, 52, 634, 70, true);
+    box(532, 72, 204, 28, "m-green",   "aclnn Meta Ops (0 Breaks)", "t-mono-s");
 
-  // Part 2: Runtime AS-IS vs TO-BE
-  const X0 = 60, H = 24;
-  FK.text(S, 0, 136, "2 · RUNTIME AS-IS · EAGER PER-OP DISPATCH", "t-head");
-  FK.text(S, 0, 160, "CPU", "t-mut");
-  FK.text(S, 0, 188, "NPU", "t-mut");
+    FK.svg("line", { x1: 0, y1: 116, x2: 736, y2: 116, class: "m-rule" }, S);
 
-  const eagerSegs = [
-    { gap: 42, w: 88,  cls: "m-computed", lab: "Add·Norm·Q" },
-    { gap: 42, w: 82,  cls: "m-computed", lab: "QK·RoPE" },
-    { gap: 42, w: 96,  cls: "m-window",   lab: "MLA Attn" },
-    { gap: 42, w: 88,  cls: "m-computed", lab: "Gate·EPLB" },
-    { gap: 42, w: 112, cls: "m-window",   lab: "NZ Experts" }
-  ];
-  let x = X0;
-  eagerSegs.forEach((s) => {
-    box(x, 144, s.gap, H, "m-computed", "launch", "t-mono-s");
-    box(x, 172, s.gap, H, "m-skipped");
-    x += s.gap;
-    box(x, 172, s.w, H, s.cls, s.lab);
-    x += s.w;
-  });
-  const endBefore = x; // 60 + 210 + 466 = 736
+    // Part 2: Runtime AS-IS vs TO-BE (consistent GQA + MoE decode step, e.g. Qwen3.6-35B-A3B)
+    const X0 = 60, H = 24;
+    FK.text(S, 0, 136, "2 · RUNTIME AS-IS · EAGER PER-OP DISPATCH", "t-head");
+    FK.text(S, 0, 160, "CPU", "t-mut");
+    FK.text(S, 0, 188, "NPU", "t-mut");
 
-  const Y = 218;
-  FK.text(S, 0, Y, "2 · RUNTIME TO-BE · ACLGRAPH STATIC REPLAY", "t-head-gold");
-  FK.text(S, 0, Y + 24, "CPU", "t-mut");
-  FK.text(S, 0, Y + 54, "NPU", "t-mut");
+    const eagerSegs = [
+      { gap: 42, w: 88,  cls: "m-computed", lab: "Add·Norm·Q" },
+      { gap: 42, w: 82,  cls: "m-computed", lab: "QK·RoPE" },
+      { gap: 42, w: 96,  cls: "m-window",   lab: "Paged Attn" },
+      { gap: 42, w: 88,  cls: "m-computed", lab: "Gate·EPLB" },
+      { gap: 42, w: 112, cls: "m-window",   lab: "NZ Experts" }
+    ];
+    let x = X0;
+    eagerSegs.forEach((s) => {
+      box(x, 144, s.gap, H, "m-computed", "launch", "t-mono-s");
+      box(x, 172, s.gap, H, "m-skipped");
+      x += s.gap;
+      box(x, 172, s.w, H, s.cls, s.lab);
+      x += s.w;
+    });
+    const endBefore = x; // 736
 
-  box(X0, Y + 8, 72, H, "m-green-strong", "1 replay", "t-mono-s");
-  FK.text(S, X0 + 84, Y + 24, "0 host sync · in-place EPLB", "t-sub-s");
+    const Y = 218;
+    FK.text(S, 0, Y, "2 · RUNTIME TO-BE · ACLGRAPH STATIC REPLAY", "t-head-gold");
+    FK.text(S, 0, Y + 24, "CPU", "t-mut");
+    FK.text(S, 0, Y + 54, "NPU", "t-mut");
 
-  let gx = X0 + 14;
-  const g0 = gx;
-  const graphSegs = [
-    { w: 76,  cls: "m-accent", lab: "NormQuant" },
-    { w: 70,  cls: "m-accent", lab: "QKRoPE" },
-    { w: 96,  cls: "m-window", lab: "MLA Attn" },
-    { w: 76,  cls: "m-accent", lab: "GateEPLB" },
-    { w: 112, cls: "m-window", lab: "NZ Experts" }
-  ];
-  graphSegs.forEach((s) => {
-    box(gx, Y + 38, s.w, H, s.cls, s.lab);
-    gx += s.w;
-  });
+    box(X0, Y + 8, 72, H, "m-green-strong", "1 replay", "t-mono-s");
+    FK.text(S, X0 + 84, Y + 24, "0 host sync · in-place EPLB", "t-sub-s");
 
-  FK.svg("rect", { x: g0 - 3, y: Y + 34, width: gx - g0 + 6, height: H + 8, class: "m-focus" }, S);
+    let gx = X0 + 14;
+    const g0 = gx;
+    const graphSegs = [
+      { w: 76,  cls: "m-accent", lab: "NormQuant" },
+      { w: 70,  cls: "m-accent", lab: "QKRoPE" },
+      { w: 96,  cls: "m-window", lab: "Paged Attn" },
+      { w: 76,  cls: "m-accent", lab: "GateEPLB" },
+      { w: 112, cls: "m-window", lab: "NZ Experts" }
+    ];
+    graphSegs.forEach((s) => {
+      box(gx, Y + 38, s.w, H, s.cls, s.lab);
+      gx += s.w;
+    });
 
-  FK.svg("line", {
-    x1: gx + 10, y1: Y + 54, x2: endBefore - 2, y2: Y + 54,
-    class: "m-line", "marker-start": "url(#fk-arrow)", "marker-end": "url(#fk-arrow)"
-  }, S);
-  FK.text(S, (gx + endBefore) / 2 + 4, Y + 45, "Saved launch & fusion time", "t-sub-s", mid);
-  FK.svg("line", { x1: endBefore, y1: 198, x2: endBefore, y2: Y + 64, class: "m-ghost" }, S);
+    FK.svg("rect", { x: g0 - 3, y: Y + 34, width: gx - g0 + 6, height: H + 8, class: "m-focus" }, S);
+
+    FK.svg("line", {
+      x1: gx + 10, y1: Y + 54, x2: endBefore - 2, y2: Y + 54,
+      class: "m-line", "marker-start": "url(#fk-arrow)", "marker-end": "url(#fk-arrow)"
+    }, S);
+    FK.text(S, (gx + endBefore) / 2 + 4, Y + 45, "Saved launch & fusion time", "t-sub-s", mid);
+    FK.svg("line", { x1: endBefore, y1: 198, x2: endBefore, y2: Y + 64, class: "m-ghost" }, S);
+  }
+
+  function drawNarrow() {
+    S.setAttribute("viewBox", "0 0 360 356");
+
+    FK.text(S, 0, 14, "1 · COMPILE TIME (AS-IS → TO-BE)", "t-head");
+    // Row 1
+    box(0,   24, 156, 28, "m-computed", "Add + Norm + Quant");
+    arrow(158, 38, 174, 38, true);
+    box(176, 24, 184, 28, "m-accent",   "AddRMSNormQuant", "t-mono-s");
+    // Row 2
+    box(0,   60, 156, 28, "m-computed", "QK Norm + RoPE");
+    arrow(158, 74, 174, 74, true);
+    box(176, 60, 184, 28, "m-accent",   "QKNormRope Pass", "t-mono-s");
+    // Row 3
+    box(0,   96, 156, 28, "m-skipped",  "No Meta (Graph Break)");
+    arrow(158, 110, 174, 110, true);
+    box(176, 96, 184, 28, "m-green",    "aclnn Meta (0 Breaks)", "t-mono-s");
+
+    FK.svg("line", { x1: 0, y1: 140, x2: 360, y2: 140, class: "m-rule" }, S);
+
+    // Runtime AS-IS
+    FK.text(S, 0, 160, "2 · RUNTIME AS-IS · EAGER DISPATCH", "t-head");
+    FK.text(S, 0, 183, "CPU", "t-mut");
+    FK.text(S, 0, 211, "NPU", "t-mut");
+    let x = 42;
+    [
+      { g: 22, w: 56, c: "m-computed", l: "NormQ" },
+      { g: 20, w: 52, c: "m-computed", l: "RoPE" },
+      { g: 20, w: 56, c: "m-window",   l: "Attn" },
+      { g: 20, w: 72, c: "m-window",   l: "MoE" }
+    ].forEach((s) => {
+      box(x, 168, s.g, 22, "m-computed", "×", "t-mono-s");
+      box(x, 196, s.g, 22, "m-skipped");
+      x += s.g;
+      box(x, 196, s.w, 22, s.c, s.l);
+      x += s.w;
+    });
+
+    // Runtime TO-BE
+    const Y = 246;
+    FK.text(S, 0, Y, "2 · RUNTIME TO-BE · ACLGRAPH REPLAY", "t-head-gold");
+    FK.text(S, 0, Y + 23, "CPU", "t-mut");
+    FK.text(S, 0, Y + 51, "NPU", "t-mut");
+    box(42, Y + 8, 76, 22, "m-green-strong", "1 replay", "t-mono-s");
+    FK.text(S, 128, Y + 23, "0 host sync · in-place EPLB", "t-sub-s");
+
+    let gx = 52;
+    [
+      { w: 54, c: "m-accent", l: "NormQ" },
+      { w: 50, c: "m-accent", l: "RoPE" },
+      { w: 56, c: "m-window", l: "Attn" },
+      { w: 72, c: "m-window", l: "MoE" }
+    ].forEach((s) => {
+      box(gx, Y + 36, s.w, 22, s.c, s.l);
+      gx += s.w;
+    });
+    FK.svg("rect", { x: 49, y: Y + 33, width: gx - 46, height: 28, class: "m-focus" }, S);
+    FK.text(S, 42, Y + 82, "Continuous NPU execution (launch gaps eliminated)", "t-sub-s");
+  }
+
+  function fit() {
+    const n = (figEl.clientWidth || 736) < 560;
+    if (n === isNarrow) return;
+    isNarrow = n;
+    S.innerHTML = "";
+    FK.defs(S);
+    if (n) drawNarrow(); else drawWide();
+  }
+  fit();
+  if (window.ResizeObserver) new ResizeObserver(fit).observe(figEl);
 })();
 </script>
 </body>

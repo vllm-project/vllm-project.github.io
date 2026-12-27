@@ -56,9 +56,9 @@ Swapping whole subsystems like `Worker` or `AttentionBackend` got `vllm-ascend` 
 
 Working with the vLLM community, `vllm-ascend` helped push extension points much deeper into the stack—covering multi-process lifecycle hooks, individual operators, composite model layers, standalone Triton kernels, and compiler graph passes.
 
-<iframe class="vllm-embed" src="/assets/interactive_pages/ascend-plugin-architecture.html" title="vLLM Ascend full-stack plugin architecture" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 690px; border: 0; overflow: hidden;"></iframe>
+<iframe class="vllm-embed" src="/assets/interactive_pages/ascend-plugin-architecture.html" title="vLLM Ascend full-stack plugin architecture" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 780px; border: 0; overflow: hidden;"></iframe>
 
-*Figure 1. AS-IS vendor fork maintenance vs. TO-BE three-layer vLLM Ascend plugin architecture across multi-process discovery, scoped compute hooks, and FX / ACLGraph execution.*
+*Figure 1. AS-IS intrusive core and model coupling vs. TO-BE three-layer vLLM Ascend plugin architecture across multi-process discovery, scoped compute hooks, and FX / ACLGraph execution.*
 
 Here is how those mechanisms fit together across three architectural layers in the `vllm-ascend` codebase today.
 
@@ -100,7 +100,7 @@ Whenever a temporary runtime patch is needed to unblock Day-0 support, it is iso
 
 Standard self-attention layers route through `NPUPlatform.get_attn_backend_cls()` to select CANN FlashAttention, PagedAttention, or MLA backends. For everything surrounding or spanning beyond standard attention, three finer-grained upstream hooks eliminate model-file patches, guided by one rule: **intercept at the narrowest boundary where all inputs required for hardware fusion are still available together.**
 
-<iframe class="vllm-embed" src="/assets/interactive_pages/ascend-compute-hooks.html" title="vLLM Ascend scoped compute hooks" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 450px; border: 0; overflow: hidden;"></iframe>
+<iframe class="vllm-embed" src="/assets/interactive_pages/ascend-compute-hooks.html" title="vLLM Ascend scoped compute hooks" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 495px; border: 0; overflow: hidden;"></iframe>
 
 *Figure 2. AS-IS vs. TO-BE scoped compute interception in vLLM Ascend. Use the tabs to compare PluggableLayer MLA fusion, CustomOp.register_oot construction-time replacement, and the Triton Dispatcher.*
 
@@ -161,7 +161,7 @@ vLLM's **Triton Dispatcher** (`NPUPlatform.register_triton_kernel_overrides`) so
 
 In May 2025, graph mode support for hardware plugins was still on the wish list, and early Ascend integrations relied on separate external graph toolchains (such as legacy TorchAir adapters) outside vLLM's compilation pipeline. Today, `vllm-ascend` plugs into vLLM's unified compilation stack at both **compile time** and **runtime**:
 
-<iframe class="vllm-embed" src="/assets/interactive_pages/ascend-compile-aclgraph.html" title="vLLM Ascend FX graph fusion and ACLGraph" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 450px; border: 0; overflow: hidden;"></iframe>
+<iframe class="vllm-embed" src="/assets/interactive_pages/ascend-compile-aclgraph.html" title="vLLM Ascend FX graph fusion and ACLGraph" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 495px; border: 0; overflow: hidden;"></iframe>
 
 *Figure 3. AS-IS vs. TO-BE compile-time FX graph fusion passes and runtime ACLGraph static replay.*
 
@@ -176,9 +176,9 @@ All custom C++ / `aclnn` operators in `vllm-ascend` register complete PyTorch me
 
 Building a fast-moving NPU plugin outside `vllm` core comes down to balancing **Day-0 delivery speed** with **long-term upstream convergence**. Three engineering practices define how `vllm-ascend` manages that balance today and where we are taking the architecture next.
 
-<iframe class="vllm-embed" src="/assets/interactive_pages/ascend-ci-and-ecosystem.html" title="vLLM Ascend co-design lifecycle and dual-baseline CI" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 590px; border: 0; overflow: hidden;"></iframe>
+<iframe class="vllm-embed" src="/assets/interactive_pages/ascend-ci-and-ecosystem.html" title="vLLM Ascend co-design lifecycle and dual-baseline CI" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 635px; border: 0; overflow: hidden;"></iframe>
 
-*Figure 4. How vLLM Ascend replaces lagging vendor forks with Day-0 incubation, shared upstream hooks, and dual-baseline main2main CI.*
+*Figure 4. AS-IS unmanaged monkey-patches and post-merge breakages vs. TO-BE governed Day-0 incubation, shared upstream hooks, and pre-merge AST + dual-baseline main2main CI.*
 
 ### 3.1 Dual-Track Day-0 Bring-Up and Upstream Hook Co-Design
 

@@ -518,15 +518,15 @@ body {
 <div class="fig" id="fig">
   <div class="fig-head">
     <p class="fig-kicker">Figure 1 · Full-Stack Plugin Architecture (AS-IS vs. TO-BE)</p>
-    <h1 class="fig-title">From lagging vendor forks to a three-layer native plugin</h1>
-    <p class="fig-sub">Step through how <code>vllm-ascend</code> replaces core forks with multi-process discovery, scoped hooks, and graph execution.</p>
+    <h1 class="fig-title">From intrusive core coupling to a three-layer native plugin</h1>
+    <p class="fig-sub">Step through how <code>vllm-ascend</code> decouples process startup, compute hooks, and graph execution from <code>vllm</code> core.</p>
   </div>
   <div class="fig-frame"><span class="fig-corners"></span>
-    <svg class="fig-stage" id="stage" viewBox="0 0 736 396" role="img"
-      aria-label="AS-IS vs TO-BE comparison: Legacy vendor forks scatter device branches and lag behind upstream, whereas vLLM Ascend plugs into unmodified vLLM across multi-process discovery, four scoped compute hooks, and FX/ACLGraph execution over HardwareProfile."></svg>
+    <svg class="fig-stage" id="stage" viewBox="0 0 736 416" role="img"
+      aria-label="AS-IS vs TO-BE architecture: Intrusive integrations leak NPU state into the API server, copy whole model files, and maintain external graph/chip branches; vLLM Ascend plugs into unmodified vLLM across lazy multi-process discovery, four scoped compute hooks, and unified FX/ACLGraph execution over HardwareProfile."></svg>
   </div>
   <div class="fig-legend">
-    <span><i class="m-skipped"></i>AS-IS fork debt</span>
+    <span><i class="m-skipped"></i>AS-IS coupling</span>
     <span><i class="m-global"></i>upstream vLLM contract</span>
     <span><i class="m-accent"></i>vllm-ascend plugin path</span>
     <span><i class="m-green"></i>HardwareProfile &amp; CANN</span>
@@ -536,16 +536,25 @@ body {
 </div>
 <script>
 (function () {
+  const figEl = document.getElementById("fig");
   const S = document.getElementById("stage");
-  FK.defs(S);
   const mid = { "text-anchor": "middle" };
+
+  let gAsIs, gToBeHead, gProc, gConn12, gComp, gConn23, gGraph, gHw, focus;
+  let focusMap = [];
+  let isNarrow = null;
+  let curStep = 0;
 
   function group(id) { return FK.svg("g", { id: id }, S); }
   function rect(p, x, y, w, h, cls) { return FK.svg("rect", { x, y, width: w, height: h, class: cls }, p); }
   function card(p, x, y, w, h, cls, l1, l2, l1cls, l2cls) {
     rect(p, x, y, w, h, cls);
-    FK.text(p, x + w / 2, y + h / 2 - 4, l1, l1cls || "t-lab-b", mid);
-    if (l2) FK.text(p, x + w / 2, y + h / 2 + 13, l2, l2cls || "t-sub-s", mid);
+    if (l2) {
+      FK.text(p, x + w / 2, y + h / 2 - 4, l1, l1cls || "t-lab-b", mid);
+      FK.text(p, x + w / 2, y + h / 2 + 13, l2, l2cls || "t-sub-s", mid);
+    } else {
+      FK.text(p, x + w / 2, y + h / 2 + 4.5, l1, l1cls || "t-lab-b", mid);
+    }
   }
   function arrow(p, x1, y1, x2, y2, gold) {
     return FK.svg("line", {
@@ -555,60 +564,151 @@ body {
     }, p);
   }
 
-  // AS-IS: Legacy Vendor Fork
-  const gAsIs = group("g-asis");
-  FK.text(gAsIs, 0, 13, "AS-IS · LEGACY VENDOR FORK", "t-head");
-  card(gAsIs, 0,   22, 228, 54, "m-skipped", "Forked vLLM Core",       "Scattered if/else branches");
-  arrow(gAsIs, 228, 49, 252, 49, false);
-  card(gAsIs, 254, 22, 228, 54, "m-skipped", "Copied Model & Runner",  "Manual rebases on updates");
-  arrow(gAsIs, 482, 49, 506, 49, false);
-  card(gAsIs, 508, 22, 228, 54, "m-empty",   "Months Behind Upstream", "Delayed models & features");
+  function buildWide() {
+    S.setAttribute("viewBox", "0 0 736 416");
 
-  FK.svg("line", { x1: 0, y1: 92, x2: 736, y2: 92, class: "m-rule" }, S);
+    // AS-IS: 3 spatial coupling pain points mirroring the 3 layers below
+    gAsIs = group("g-asis");
+    FK.text(gAsIs, 0, 13, "AS-IS · INTRUSIVE CORE & MODEL COUPLING", "t-head");
+    card(gAsIs, 0,   22, 236, 52, "m-skipped", "Eager Device Init",      "NPU ctx leaks into API process");
+    card(gAsIs, 250, 22, 236, 52, "m-skipped", "Whole-File Model Copies","Duplicate model to accelerate 1 op");
+    card(gAsIs, 500, 22, 236, 52, "m-empty",   "External Graph & If-Chip","Separate TorchAir & chip branches");
 
-  // TO-BE Header
-  const gToBeHead = group("g-tobe-h");
-  FK.text(gToBeHead, 0, 111, "TO-BE · VLLM-ASCEND THREE-LAYER PLUGIN (UNMODIFIED VLLM)", "t-head-gold");
+    FK.svg("line", { x1: 0, y1: 88, x2: 736, y2: 88, class: "m-rule" }, S);
 
-  // Tier 1: Multi-process discovery & config
-  const gProc = group("g-proc");
-  FK.text(gProc, 0, 131, "1 · Multi-Process Discovery & Config", "t-sub-h");
-  card(gProc, 0,   139, 228, 52, "m-global", "API Server Process",     "platform_plugins (0 NPU ctx)", "t-lab-b", "t-mono-s");
-  arrow(gProc, 228, 165, 252, 165, true);
-  card(gProc, 254, 139, 228, 52, "m-window", "NPUPlatform Config",     "CLI quant & AscendConfig");
-  arrow(gProc, 482, 165, 506, 165, true);
-  card(gProc, 508, 139, 228, 52, "m-accent", "EngineCore & NPUWorker", "general_plugins · Runner V2");
+    gToBeHead = group("g-tobe-h");
+    FK.text(gToBeHead, 0, 107, "TO-BE · VLLM-ASCEND THREE-LAYER PLUGIN (UNMODIFIED VLLM)", "t-head-gold");
 
-  // Tier 2: Scoped Model & Compute Hooks
-  const gComp = group("g-comp");
-  FK.text(gComp, 0, 213, "2 · Scoped Compute Hooks (Upstream Models Reused)", "t-sub-h");
-  card(gComp, 0,   221, 140, 52, "m-window", "Attn Backend",    "Flash · Paged · MLA");
-  card(gComp, 149, 221, 140, 52, "m-accent", "register_oot",    "30+ CustomOps",      "t-mono-b");
-  card(gComp, 298, 221, 142, 52, "m-accent", "PluggableLayer",  "MLA · MoE · GDN",    "t-mono-b");
-  card(gComp, 449, 221, 142, 52, "m-window", "Triton Dispatch", "Worker JIT kernels");
-  card(gComp, 600, 221, 136, 52, "m-empty",  "Governed patch/", "Day-0 shim only");
+    // Tier 1: Multi-process discovery & config
+    gProc = group("g-proc");
+    FK.text(gProc, 0, 126, "1 · Multi-Process Discovery & Config Lifecycle", "t-sub-h");
+    card(gProc, 0,   134, 228, 52, "m-global", "API Server Process",     "platform_plugins (0 NPU ctx)", "t-lab-b", "t-mono-s");
+    arrow(gProc, 228, 160, 252, 160, true);
+    card(gProc, 254, 134, 228, 52, "m-window", "NPUPlatform Config",     "CLI quant & AscendConfig");
+    arrow(gProc, 482, 160, 506, 160, true);
+    card(gProc, 508, 134, 228, 52, "m-accent", "EngineCore & NPUWorker", "general_plugins · Runner V2");
 
-  // Tier 3: Compiler, Static Graph, Scale-Out & HardwareProfile
-  const gGraph = group("g-graph");
-  const gHw    = group("g-hw");
-  FK.text(gGraph, 0, 295, "3 · Compilation, Static Graph, Scale-Out & HardwareProfile", "t-sub-h");
-  card(gGraph, 0,   303, 362, 48, "m-accent", "FX Fusion + ACLGraph",     "Inductor passes · Static NPUGraph");
-  card(gGraph, 374, 303, 362, 48, "m-window", "HCCL & Disaggregated KV",  "TP · Wide-EP · PCP · Mooncake/HIXL");
+    // Vertical connectors Tier 1 -> Tier 2
+    gConn12 = group("g-c12");
+    arrow(gConn12, 368, 186, 368, 204, false);
+    arrow(gConn12, 622, 186, 622, 204, true);
 
-  rect(gHw, 0, 359, 736, 32, "m-green");
-  FK.text(gHw, 14, 380, "HardwareProfile · CANN / aclnn", "t-lab-b");
-  const chips = [
-    { x: 320, w: 128, t: "310P" },
-    { x: 456, w: 136, t: "Atlas A2 / A3" },
-    { x: 600, w: 128, t: "Next-Gen A5" },
-  ];
-  chips.forEach((c) => {
-    rect(gHw, c.x, 364, c.w, 22, "m-green-strong");
-    FK.text(gHw, c.x + c.w / 2, 379, c.t, "t-mono-s", mid);
-  });
+    // Tier 2: Scoped Model & Compute Hooks
+    gComp = group("g-comp");
+    FK.text(gComp, 0, 219, "2 · Scoped Compute Hooks (Upstream Models Reused)", "t-sub-h");
+    card(gComp, 0,   227, 140, 52, "m-window", "Attn Backend",    "Flash · Paged · MLA");
+    card(gComp, 149, 227, 140, 52, "m-accent", "register_oot",    "30+ CustomOps",   "t-mono-b");
+    card(gComp, 298, 227, 142, 52, "m-accent", "PluggableLayer",  "MLA · MoE · GDN", "t-mono-b");
+    card(gComp, 449, 227, 142, 52, "m-window", "Triton Dispatch", "Worker JIT kernels");
+    card(gComp, 600, 227, 136, 52, "m-empty",  "Governed patch/", "Day-0 shim only");
 
-  const focus = FK.svg("rect", { x: -3, y: 19, width: 742, height: 60, class: "m-focus fade-out" }, S);
-  function setFocus(b) {
+    // Vertical connectors Tier 2 -> Tier 3
+    gConn23 = group("g-c23");
+    arrow(gConn23, 219, 279, 219, 297, true);
+    arrow(gConn23, 520, 279, 520, 297, false);
+
+    // Tier 3: Compiler, Static Graph, Scale-Out & HardwareProfile
+    gGraph = group("g-graph");
+    gHw    = group("g-hw");
+    FK.text(gGraph, 0, 312, "3 · Compilation, Static Graph, Scale-Out & HardwareProfile", "t-sub-h");
+    card(gGraph, 0,   320, 362, 48, "m-accent", "FX Fusion + ACLGraph",    "Inductor passes · Static NPUGraph");
+    card(gGraph, 374, 320, 362, 48, "m-window", "HCCL & Disaggregated KV", "TP · Wide-EP · PCP · Mooncake/HIXL");
+
+    rect(gHw, 0, 376, 736, 32, "m-green");
+    FK.text(gHw, 14, 397, "HardwareProfile · CANN / aclnn", "t-lab-b");
+    [
+      { x: 320, w: 128, t: "310P" },
+      { x: 456, w: 136, t: "Atlas A2 / A3" },
+      { x: 600, w: 128, t: "Next-Gen A5" },
+    ].forEach((c) => {
+      rect(gHw, c.x, 381, c.w, 22, "m-green-strong");
+      FK.text(gHw, c.x + c.w / 2, 396, c.t, "t-mono-s", mid);
+    });
+
+    focusMap = [
+      null,
+      { x: -3, y: 131, w: 742, h: 58 },
+      { x: -3, y: 224, w: 742, h: 58 },
+      { x: -3, y: 317, w: 742, h: 54 },
+      { x: -3, y: 373, w: 742, h: 38 }
+    ];
+  }
+
+  function buildNarrow() {
+    S.setAttribute("viewBox", "0 0 360 668");
+
+    gAsIs = group("g-asis");
+    FK.text(gAsIs, 0, 13, "AS-IS · INTRUSIVE CORE COUPLING", "t-head");
+    card(gAsIs, 0, 22,  360, 42, "m-skipped", "Eager Device Init",       "NPU ctx leaks into API process");
+    card(gAsIs, 0, 70,  360, 42, "m-skipped", "Whole-File Model Copies", "Duplicate model to accelerate 1 op");
+    card(gAsIs, 0, 118, 360, 42, "m-empty",   "External Graph & If-Chip","Separate TorchAir & chip branches");
+
+    FK.svg("line", { x1: 0, y1: 172, x2: 360, y2: 172, class: "m-rule" }, S);
+
+    gToBeHead = group("g-tobe-h");
+    FK.text(gToBeHead, 0, 190, "TO-BE · THREE-LAYER NATIVE PLUGIN", "t-head-gold");
+
+    gProc = group("g-proc");
+    FK.text(gProc, 0, 208, "1 · Multi-Process Discovery & Config", "t-sub-h");
+    card(gProc, 0, 216, 360, 42, "m-global", "API Server Process",     "platform_plugins (0 NPU ctx)", "t-lab-b", "t-mono-s");
+    arrow(gProc, 180, 258, 180, 270, true);
+    card(gProc, 0, 272, 360, 42, "m-window", "NPUPlatform Config",     "CLI quant & AscendConfig");
+    arrow(gProc, 180, 314, 180, 326, true);
+    card(gProc, 0, 328, 360, 42, "m-accent", "EngineCore & NPUWorker", "general_plugins · Runner V2");
+
+    gConn12 = group("g-c12");
+    arrow(gConn12, 180, 370, 180, 384, true);
+
+    gComp = group("g-comp");
+    FK.text(gComp, 0, 398, "2 · Scoped Compute Hooks", "t-sub-h");
+    card(gComp, 0,   406, 176, 44, "m-window", "Attn Backend",    "Flash · Paged · MLA");
+    card(gComp, 184, 406, 176, 44, "m-accent", "register_oot",    "30+ CustomOps",   "t-mono-b");
+    card(gComp, 0,   456, 176, 44, "m-accent", "PluggableLayer",  "MLA · MoE · GDN", "t-mono-b");
+    card(gComp, 184, 456, 176, 44, "m-window", "Triton Dispatch", "Worker JIT kernels");
+    card(gComp, 0,   506, 360, 36, "m-empty",  "Governed patch/ · Day-0 shim only");
+
+    gConn23 = group("g-c23");
+    arrow(gConn23, 180, 542, 180, 556, true);
+
+    gGraph = group("g-graph");
+    gHw    = group("g-hw");
+    FK.text(gGraph, 0, 570, "3 · Graph, Scale-Out & HardwareProfile", "t-sub-h");
+    card(gGraph, 0,   578, 176, 46, "m-accent", "FX + ACLGraph",  "Passes · NPUGraph");
+    card(gGraph, 184, 578, 176, 46, "m-window", "HCCL & KV Pool", "Wide-EP · Mooncake");
+
+    rect(gHw, 0, 632, 360, 30, "m-green");
+    FK.text(gHw, 10, 651, "HardwareProfile", "t-lab-b");
+    [
+      { x: 132, w: 64, t: "310P" },
+      { x: 202, w: 78, t: "A2 / A3" },
+      { x: 286, w: 66, t: "Next A5" },
+    ].forEach((c) => {
+      rect(gHw, c.x, 636, c.w, 22, "m-green-strong");
+      FK.text(gHw, c.x + c.w / 2, 651, c.t, "t-mono-s", mid);
+    });
+
+    focusMap = [
+      null,
+      { x: -3, y: 213, w: 366, h: 160 },
+      { x: -3, y: 403, w: 366, h: 142 },
+      { x: -3, y: 575, w: 366, h: 52 },
+      { x: -3, y: 629, w: 366, h: 36 }
+    ];
+  }
+
+  function applyStep(i) {
+    curStep = i;
+    const allGroups = [gAsIs, gToBeHead, gProc, gConn12, gComp, gConn23, gGraph, gHw];
+    const keepMap = [
+      allGroups,
+      [gToBeHead, gProc],
+      [gToBeHead, gComp],
+      [gToBeHead, gGraph],
+      [gToBeHead, gHw]
+    ];
+    const keep = keepMap[i] || allGroups;
+    allGroups.forEach((g) => g.classList.toggle("dim", keep.indexOf(g) === -1));
+    const b = focusMap[i];
     if (!b) focus.classList.add("fade-out");
     else {
       focus.setAttribute("x", b.x); focus.setAttribute("y", b.y);
@@ -617,36 +717,25 @@ body {
     }
   }
 
-  const allGroups = [gAsIs, gToBeHead, gProc, gComp, gGraph, gHw];
-  function activeOnly(keep) {
-    allGroups.forEach((g) => g.classList.toggle("dim", keep.indexOf(g) === -1));
+  function draw(narrow) {
+    S.innerHTML = "";
+    FK.defs(S);
+    if (narrow) buildNarrow(); else buildWide();
+    focus = FK.svg("rect", { x: 0, y: 0, width: 10, height: 10, class: "m-focus fade-out" }, S);
+    applyStep(curStep);
   }
+
+  isNarrow = (figEl.clientWidth || 736) < 560;
+  draw(isNarrow);
 
   FK.player(document.getElementById("player"), {
     ms: 4400,
-    render: (i) => {
-      if (i === 0) {
-        activeOnly(allGroups);
-        setFocus(null);
-      } else if (i === 1) {
-        activeOnly([gToBeHead, gProc]);
-        setFocus({ x: -3, y: 136, w: 742, h: 58 });
-      } else if (i === 2) {
-        activeOnly([gToBeHead, gComp]);
-        setFocus({ x: -3, y: 218, w: 742, h: 58 });
-      } else if (i === 3) {
-        activeOnly([gToBeHead, gGraph]);
-        setFocus({ x: -3, y: 300, w: 742, h: 54 });
-      } else {
-        activeOnly([gToBeHead, gHw]);
-        setFocus({ x: -3, y: 356, w: 742, h: 38 });
-      }
-    },
+    render: (i) => applyStep(i),
     steps: [
       {
         label: "Contrast",
-        title: "Replace lagging vendor forks with a dynamic three-layer plugin",
-        text: "<strong>AS-IS:</strong> Forking <code>vllm</code> core and copying model files leaves users months behind upstream. <strong>TO-BE:</strong> <code>vllm-ascend</code> plugs into unmodified vLLM across runtime startup, scoped compute hooks, and graph execution."
+        title: "Decouple process startup, model ops, and graph compilation",
+        text: "<strong>AS-IS:</strong> Intrusive integrations leak NPU contexts into the API server, copy model files for single-op speedups, and scatter chip branches. <strong>TO-BE:</strong> <code>vllm-ascend</code> plugs cleanly into unmodified vLLM across three connected layers."
       },
       {
         label: "1 · Runtime",
@@ -670,6 +759,13 @@ body {
       }
     ]
   });
+
+  if (window.ResizeObserver) {
+    new ResizeObserver(() => {
+      const n = (figEl.clientWidth || 736) < 560;
+      if (n !== isNarrow) { isNarrow = n; draw(n); }
+    }).observe(figEl);
+  }
 })();
 </script>
 </body>

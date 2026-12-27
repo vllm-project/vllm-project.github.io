@@ -516,6 +516,9 @@ body {
 }
 .fig-caption-box strong { color: var(--ink); font-weight: 600; }
 .fig-caption-box code { font-family: var(--mono); font-size: 12px; color: var(--ink); }
+@media (max-width: 560px) {
+  .fig-seg button { padding: 0 8px; font-size: 10.5px; letter-spacing: .03em; }
+}
 </style>
 </head>
 <body>
@@ -545,9 +548,12 @@ body {
 </div>
 <script>
 (function () {
+  const figEl = document.getElementById("fig");
   const S = document.getElementById("stage");
   const cap = document.getElementById("cap");
   const mid = { "text-anchor": "middle" };
+  let curMode = "mla";
+  let isNarrow = (figEl.clientWidth || 736) < 560;
 
   function box(p, x, y, w, h, cls, l1, l2, l1cls) {
     FK.svg("rect", { x, y, width: w, height: h, class: cls }, p);
@@ -566,9 +572,8 @@ body {
     }, p);
   }
 
-  function draw(mode) {
-    S.innerHTML = "";
-    FK.defs(S);
+  function drawWide(mode) {
+    S.setAttribute("viewBox", "0 0 736 194");
     FK.svg("line", { x1: 0, y1: 96, x2: 736, y2: 96, class: "m-rule" }, S);
 
     if (mode === "mla") {
@@ -589,37 +594,35 @@ body {
       box(S, 168, 130, 244, 54, "m-accent", "npu_kv_rmsnorm_rope_cache", "1 fused CANN kernel", "t-mono-s");
       FK.svg("rect", { x: 164, y: 126, width: 252, height: 62, class: "m-focus" }, S);
       arrow(S, 416, 157, 436, 157, true);
-      box(S, 438, 130, 150, 54, "m-green",  "Ascend MLA",    "paged attention");
-      box(S, 600, 130, 136, 54, "m-skipped","3 Launches",    "eliminated");
-
-      cap.innerHTML = "<strong>AS-IS vs. TO-BE:</strong> Hooking only inner attention cannot recover an already-split projection. Swapping the outer <code>MultiHeadLatentAttentionWrapper</code> via <code>PluggableLayer</code> feeds intact <code>[kv_c | k_pe]</code> straight into one fused CANN kernel (reused pattern for <code>MoERunner</code> and <code>GatedDeltaNet</code>).";
+      box(S, 438, 130, 146, 54, "m-green",  "Ascend MLA",    "paged attention");
+      FK.svg("line", { x1: 594, y1: 128, x2: 594, y2: 186, class: "m-ghost" }, S);
+      box(S, 604, 130, 132, 54, "m-skipped","3 Launches",    "eliminated");
     } else if (mode === "oot") {
+      // AS-IS: 3 parallel limitations -> resulting per-model patch debt (no fake pipeline arrows!)
       FK.text(S, 0, 14, "AS-IS · FORWARD-ONLY OVERRIDES & MODEL MONKEY-PATCHES", "t-head");
-      box(S, 0,   24, 168, 54, "m-skipped", "Fixed __init__()",    "no NPU RoPE buffers");
-      arrow(S, 168, 51, 186, 51);
-      box(S, 188, 24, 172, 54, "m-skipped", "Generic Weights",     "no FRACTAL_NZ layout");
-      arrow(S, 360, 51, 378, 51);
-      box(S, 380, 24, 176, 54, "m-skipped", "patch_qwen2_5_vl.py", "full forward patch", "t-mono-s");
-      arrow(S, 556, 51, 574, 51);
-      box(S, 576, 24, 160, 54, "m-empty",   "Per-Model Debt",      "drifts on updates");
+      box(S, 0,   24, 160, 54, "m-skipped", "Fixed __init__()",    "no NPU RoPE buffers");
+      box(S, 168, 24, 160, 54, "m-skipped", "Generic Weights",     "no FRACTAL_NZ layout");
+      box(S, 336, 24, 168, 54, "m-skipped", "patch_qwen2_5_vl.py", "whole-method patch", "t-mono-s");
+      FK.svg("line", { x1: 516, y1: 22, x2: 516, y2: 80, class: "m-ghost" }, S);
+      box(S, 528, 24, 208, 54, "m-empty",   "Per-Model Patch Debt","drifts when models change");
 
+      // TO-BE: 3 sequential single-op lifecycle phases | separated reuse outcome
       FK.text(S, 0, 120, "TO-BE · @CUSTOMOP.REGISTER_OOT (CONSTRUCTION-TIME SUBCLASS)", "t-head-gold");
-      box(S, 0,   130, 168, 54, "m-window",       "1. __init__()",   "buffers & _310p route");
-      arrow(S, 168, 157, 186, 157, true);
-      box(S, 188, 130, 174, 54, "m-accent",       "2. FRACTAL_NZ",   "post-load repack");
-      FK.svg("rect", { x: 184, y: 126, width: 182, height: 62, class: "m-focus" }, S);
-      arrow(S, 366, 157, 384, 157, true);
-      box(S, 386, 130, 160, 54, "m-accent",       "3. aclnn Kernel", "30+ CustomOps");
-      arrow(S, 546, 157, 564, 157, true);
-      box(S, 566, 130, 170, 54, "m-green-strong", "50+ VLM / Audio", "auto-accelerated");
-
-      cap.innerHTML = "<strong>AS-IS vs. TO-BE:</strong> Instead of patching whole model methods like <code>VisionAttention.forward</code>, <code>@CustomOp.register_oot</code> swaps in Ascend subclasses at construction time—handling RoPE buffers, <code>FRACTAL_NZ</code> quantization layouts, and 50+ multimodal models automatically.";
+      box(S, 0,   130, 152, 54, "m-window",       "1. __init__()",   "buffers & _310p");
+      arrow(S, 152, 157, 168, 157, true);
+      box(S, 170, 130, 162, 54, "m-accent",       "2. FRACTAL_NZ",   "post-load repack");
+      FK.svg("rect", { x: 166, y: 126, width: 170, height: 62, class: "m-focus" }, S);
+      arrow(S, 336, 157, 352, 157, true);
+      box(S, 354, 130, 150, 54, "m-accent",       "3. aclnn forward","30+ CustomOps");
+      FK.svg("line", { x1: 516, y1: 128, x2: 516, y2: 186, class: "m-ghost" }, S);
+      box(S, 528, 130, 208, 54, "m-green-strong", "50+ VLM / Audio", "auto-accelerated");
     } else {
       FK.text(S, 0, 14, "AS-IS · PER-FILE MONKEY-PATCHES (LOCAL IMPORT COPIES)", "t-head");
       box(S, 0,   24, 152, 54, "m-skipped", "Caller Patches 1–2", "sampler · worker");
       box(S, 162, 24, 152, 54, "m-skipped", "Caller Patches 3–4", "runner · bitmask");
       box(S, 324, 24, 152, 54, "m-skipped", "Caller Patch 5",     "JIT warmup cache");
-      box(S, 492, 24, 244, 54, "m-empty",   "New 6th Import",     "silently bypasses NPU!");
+      FK.svg("line", { x1: 486, y1: 22, x2: 486, y2: 80, class: "m-ghost" }, S);
+      box(S, 498, 24, 238, 54, "m-empty",   "New 6th Import",     "silently bypasses NPU!");
 
       FK.text(S, 0, 120, "TO-BE · TRITON DISPATCHER (IDENTITY-BASED REBINDING)", "t-head-gold");
       box(S, 0,   130, 232, 54, "m-accent",       "1 Override Table",    "swap + BLOCK_SIZE tune");
@@ -628,9 +631,75 @@ body {
       box(S, 256, 130, 224, 54, "m-global-new",   "Triton Dispatcher",   "matches kernel identity");
       arrow(S, 480, 157, 498, 157, true);
       box(S, 500, 130, 236, 54, "m-green-strong", "All Callers Updated", "sampling · bitmask");
-
-      cap.innerHTML = "<strong>AS-IS vs. TO-BE:</strong> Python's <code>from module import func</code> copies local references into every caller. <code>NPUPlatform.register_triton_kernel_overrides</code> matches <code>@triton.jit</code> kernels by identity across all loaded modules and warmup caches from one table.";
     }
+  }
+
+  function drawNarrow(mode) {
+    S.setAttribute("viewBox", "0 0 360 336");
+    FK.svg("line", { x1: 0, y1: 164, x2: 360, y2: 164, class: "m-rule" }, S);
+
+    if (mode === "mla") {
+      FK.text(S, 0, 14, "AS-IS · DEFAULT MLA (SPLITS EARLY)", "t-head");
+      box(S, 0,   24, 172, 46, "m-global",   "KV Projection",  "[kv_c | k_pe]");
+      arrow(S, 172, 47, 186, 47);
+      box(S, 188, 24, 172, 46, "m-computed", "Split + Norm/RoPE", "3 launches");
+      arrow(S, 274, 70, 274, 84);
+      box(S, 0,   86, 172, 46, "m-skipped",  "Inner Attention","too late to fuse");
+      arrow(S, 188, 109, 174, 109);
+      box(S, 188, 86, 172, 46, "m-computed", "Cache Write",    "slotted HBM");
+
+      FK.text(S, 0, 186, "TO-BE · PLUGGABLELAYER MLA", "t-head-gold");
+      box(S, 0,   196, 140, 48, "m-global", "KV Projection", "intact [kv_c|k_pe]");
+      arrow(S, 140, 220, 156, 220, true);
+      box(S, 158, 196, 202, 48, "m-accent", "npu_kv_rmsnorm_rope_cache", "1 fused CANN kernel", "t-mono-s");
+      arrow(S, 259, 244, 259, 260, true);
+      box(S, 0,   262, 140, 48, "m-skipped","3 Launches",    "eliminated");
+      box(S, 158, 262, 202, 48, "m-green",  "Ascend MLA",    "paged attention");
+    } else if (mode === "oot") {
+      FK.text(S, 0, 14, "AS-IS · FORWARD-ONLY & PATCHES", "t-head");
+      box(S, 0,   24, 176, 46, "m-skipped", "Fixed __init__()",    "no NPU buffers");
+      box(S, 184, 24, 176, 46, "m-skipped", "Generic Weights",     "no FRACTAL_NZ");
+      box(S, 0,   78, 176, 46, "m-skipped", "patch_qwen2_5_vl.py", "method patch", "t-mono-s");
+      box(S, 184, 78, 176, 46, "m-empty",   "Per-Model Debt",      "drifts on updates");
+
+      FK.text(S, 0, 186, "TO-BE · @CUSTOMOP.REGISTER_OOT", "t-head-gold");
+      box(S, 0,   196, 108, 48, "m-window", "1. __init__",    "buffers · 310P");
+      arrow(S, 108, 220, 122, 220, true);
+      box(S, 124, 196, 112, 48, "m-accent", "2. FRACTAL_NZ",  "weight repack");
+      arrow(S, 236, 220, 250, 220, true);
+      box(S, 252, 196, 108, 48, "m-accent", "3. aclnn",       "30+ CustomOps");
+      box(S, 0,   262, 360, 48, "m-green-strong", "Outcome: 50+ VLM / Audio Files", "auto-accelerated via 1 OOT subclass");
+    } else {
+      FK.text(S, 0, 14, "AS-IS · PER-FILE MONKEY-PATCHES", "t-head");
+      box(S, 0,   24, 176, 46, "m-skipped", "Caller Patches 1–3", "sampler · worker");
+      box(S, 184, 24, 176, 46, "m-skipped", "Caller Patches 4–5", "runner · JIT cache");
+      box(S, 0,   78, 360, 46, "m-empty",   "New 6th Upstream Import", "silently bypasses NPU override!");
+
+      FK.text(S, 0, 186, "TO-BE · TRITON DISPATCHER", "t-head-gold");
+      box(S, 0,   196, 172, 48, "m-accent",     "1 Override Table",  "swap + BLOCK_SIZE");
+      arrow(S, 172, 220, 186, 220, true);
+      box(S, 188, 196, 172, 48, "m-global-new", "Triton Dispatcher", "matches kernel ID");
+      arrow(S, 274, 244, 274, 260, true);
+      box(S, 0,   262, 360, 48, "m-green-strong", "All Callers Updated", "gumbel_sample · apply_grammar_bitmask");
+    }
+  }
+
+  function updateCaption(mode) {
+    if (mode === "mla") {
+      cap.innerHTML = "<strong>AS-IS vs. TO-BE:</strong> Hooking only inner attention cannot recover an already-split projection. Swapping the outer <code>MultiHeadLatentAttentionWrapper</code> via <code>PluggableLayer</code> feeds intact <code>[kv_c | k_pe]</code> straight into one fused CANN kernel (reused pattern for <code>MoERunner</code> and <code>GatedDeltaNet</code>).";
+    } else if (mode === "oot") {
+      cap.innerHTML = "<strong>AS-IS vs. TO-BE:</strong> Forward-only hooks left buffers and weights untouched, forcing per-model monkey-patches. <code>@CustomOp.register_oot</code> swaps in Ascend subclasses across <code>__init__</code>, post-load <code>FRACTAL_NZ</code> repacking, and <code>forward</code>—accelerating 50+ multimodal model files from one registration.";
+    } else {
+      cap.innerHTML = "<strong>AS-IS vs. TO-BE:</strong> Python's <code>from module import func</code> copies local references into every caller. <code>NPUPlatform.register_triton_kernel_overrides</code> sweeps all loaded modules and warmup caches by kernel identity from one table.";
+    }
+  }
+
+  function draw(mode) {
+    curMode = mode;
+    S.innerHTML = "";
+    FK.defs(S);
+    if (isNarrow) drawNarrow(mode); else drawWide(mode);
+    updateCaption(mode);
   }
 
   const btns = document.querySelectorAll(".fig-seg button");
@@ -646,6 +715,13 @@ body {
     draw(q[1]);
   } else {
     draw("mla");
+  }
+
+  if (window.ResizeObserver) {
+    new ResizeObserver(() => {
+      const n = (figEl.clientWidth || 736) < 560;
+      if (n !== isNarrow) { isNarrow = n; draw(curMode); }
+    }).observe(figEl);
   }
 })();
 </script>
