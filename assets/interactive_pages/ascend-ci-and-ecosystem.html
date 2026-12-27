@@ -608,7 +608,7 @@ body {
     card(gLeft, 0, 196, 360, 62, "m-global", "Shared Upstream Hooks (Ecosystem Reuse)", "register_oot · PluggableLayer · Triton Dispatch", "t-mono-s");
 
     gRight = group("g-right");
-    card(gRight, 376, 196, 360, 62, "m-green", "Continuous Cross-Repo Guardrails", "vLLM PR AST check + pinned & main NPU E2E", "t-mono-s");
+    card(gRight, 376, 196, 360, 62, "m-green", "Continuous Cross-Repo Guardrails", "AST check + release & verified main", "t-mono-s");
 
     stageFocus = [
       { x: -3,  y: 117, w: 178, h: 64 },
@@ -648,7 +648,7 @@ body {
     card(gLeft, 0, 282, 360, 50, "m-global", "Shared Upstream Hooks", "register_oot · PluggableLayer · Triton Dispatch", "t-mono-s");
 
     gRight = group("g-right");
-    card(gRight, 0, 340, 360, 50, "m-green", "Cross-Repo CI Guardrails", "vLLM PR AST check + pinned & main NPU E2E", "t-mono-s");
+    card(gRight, 0, 340, 360, 50, "m-green", "Cross-Repo CI Guardrails", "AST check + release & verified main", "t-mono-s");
 
     stageFocus = [
       { x: -3,  y: 157, w: 182, h: 54 },
@@ -724,7 +724,7 @@ body {
       {
         label: "01 · Day-0",
         title: "Frontier architectures ship immediately via ModelRegistry and patch/",
-        text: "Novel Day-0 models and drafters plug in via <code>ModelRegistry.register_model</code> and isolated shims in <code>vllm_ascend/patch/</code> carrying mandatory <code>Target</code>, <code>Related PR</code>, and retirement plans."
+        text: "Novel Day-0 models and drafters plug in via <code>ModelRegistry.register_model</code> and isolated shims in <code>vllm_ascend/patch/</code> that document the target, rationale and removal plan, with links to a tracking issue and any related upstream PR."
       },
       {
         label: "02 · Upstream",
@@ -734,7 +734,7 @@ body {
       {
         label: "03 · Dual CI",
         title: "Pre-merge static AST checks plus dual-baseline main2main NPU CI",
-        text: "Upstream vLLM PRs run source-only AST contract analysis against <code>vllm-ascend</code> before merge, while <code>main2main</code> CI validates both the latest stable vLLM release and rolling <code>main</code> on live NPUs."
+        text: "AST checks flag interface changes on upstream PRs. In <code>main2main</code> mode, CI runs the full suite against a pinned vLLM release and a verified <code>main</code> commit. Other PR checks can select tests by coverage."
       },
       {
         label: "04 · Ship",

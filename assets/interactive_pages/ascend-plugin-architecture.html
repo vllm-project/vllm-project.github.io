@@ -611,7 +611,7 @@ body {
     card(gComp, 149, 227, 140, 52, "m-accent", "register_oot",    "30+ CustomOps",   "t-mono-b");
     card(gComp, 298, 227, 142, 52, "m-accent", "PluggableLayer",  "MLA · MoE · GDN", "t-mono-b");
     card(gComp, 449, 227, 142, 52, "m-window", "Triton Dispatch", "Worker JIT kernels");
-    card(gComp, 600, 227, 136, 52, "m-empty",  "Governed patch/", "Day-0 shim only");
+    card(gComp, 600, 227, 136, 52, "m-empty",  "Governed patch/", "Temporary shims");
 
     // Vertical connectors Tier 2 -> Tier 3
     gConn23 = group("g-c23");
@@ -676,7 +676,7 @@ body {
     card(gComp, 184, 406, 176, 44, "m-accent", "register_oot",    "30+ CustomOps",   "t-mono-b");
     card(gComp, 0,   456, 176, 44, "m-accent", "PluggableLayer",  "MLA · MoE · GDN", "t-mono-b");
     card(gComp, 184, 456, 176, 44, "m-window", "Triton Dispatch", "Worker JIT kernels");
-    card(gComp, 0,   506, 360, 36, "m-empty",  "Governed patch/ · Day-0 shim only");
+    card(gComp, 0,   506, 360, 36, "m-empty",  "Governed patch/ · Temporary shims");
 
     gConn23 = group("g-c23");
     arrow(gConn23, 180, 542, 180, 556, true);
@@ -762,7 +762,7 @@ body {
       {
         label: "Contrast",
         title: "Decouple process startup, model ops, and graph compilation",
-        text: "<strong>AS-IS:</strong> Intrusive integrations leak NPU contexts into the API server, copy model files for single-op speedups, and scatter chip branches. <strong>TO-BE:</strong> <code>vllm-ascend</code> plugs cleanly into unmodified vLLM across three connected layers."
+        text: "<strong>AS-IS:</strong> Intrusive integrations leak NPU contexts into the API server, copy model files for single-op speedups, and scatter chip branches. <strong>TO-BE:</strong> <code>vllm-ascend</code> extends vLLM across three layers without maintaining a fork."
       },
       {
         label: "1 · Runtime",
@@ -772,7 +772,7 @@ body {
       {
         label: "2 · Compute",
         title: "Backend selection and three finer-grained hooks",
-        text: "Ascend selects attention and MoE backends via <code>get_attn_backend_cls()</code> and <code>get_moe_backends()</code>. The other hooks replace single operators, fuse whole layers, or redirect Triton kernels. Temporary Day-0 patches stay in <code>patch/</code>."
+        text: "<code>get_attn_backend_cls()</code> selects an attention backend. <code>get_moe_backends()</code> exposes candidates for vLLM to select. The other hooks replace single operators, fuse whole layers, or redirect Triton kernels. Temporary Day-0 patches stay in <code>patch/</code>."
       },
       {
         label: "3 · Graph",

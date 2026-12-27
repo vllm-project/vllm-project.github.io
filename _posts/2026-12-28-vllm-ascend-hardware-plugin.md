@@ -42,7 +42,7 @@ vllm serve Qwen/Qwen3.6-35B-A3B \
 
 ### 1.2 Day-0 Model Support with Native NPU Performance
 
-Leaving `vllm` core untouched does not mean falling back to slow generic execution. Because vLLM now exposes hooks across the execution stack, most standard upstream model definitions run directly on `vllm-ascend` without duplicating model files—while plugging in CANN / `aclnn` fused kernels, Cube-friendly fractal weight layouts (such as `FRACTAL_NZ` for W8A8, W4A8, and W4A4 quantization), FX graph fusion passes, and `ACLGraph` static graph replay underneath. Only when a frontier release introduces a brand-new sparse attention, memory table, or speculative draft architecture does `vllm-ascend` register targeted model or operator extensions.
+We can optimize execution on Ascend while keeping model definitions upstream. Through vLLM's hooks, `vllm-ascend` plugs in CANN / `aclnn` fused kernels, Cube-friendly fractal weight layouts (such as `FRACTAL_NZ` for W8A8, W4A8, and W4A4 quantization), FX graph fusion passes, and `ACLGraph` static graph replay. A new sparse attention mechanism, memory table, or speculative draft architecture may also need a targeted model or operator extension.
 
 ### 1.3 Predictable Upgrades Without Lagging Vendor Forks
 
@@ -60,7 +60,7 @@ Working with the vLLM community, `vllm-ascend` helped push extension points much
 
 *Figure 1. Select a layer to see which parts of startup, model execution, and graph replay the plugin takes over.*
 
-Here is how those mechanisms fit together across three architectural layers in the `vllm-ascend` codebase today.
+The serving example uses the `v0.30.0.post2` image. For the implementation details below, we follow [vLLM Ascend at `cf929ec`](https://github.com/vllm-project/vllm-ascend/blob/cf929ec9bcb1c03ea591e1459c8c8ad00d8cb26a/vllm_ascend/worker/worker.py#L708-L716) and [its verified upstream vLLM revision, `a29e776`](https://github.com/vllm-project/vllm-ascend/blob/cf929ec9bcb1c03ea591e1459c8c8ad00d8cb26a/.github/vllm-main-verified.commit#L1).
 
 ### 2.1 Platform & Multi-Process Runtime Layer
 
@@ -89,16 +89,16 @@ def register():
 Once active, `NPUPlatform` hooks into configuration parsing and wires Ascend's runtime subsystems into vLLM while abstracting hardware differences internally:
 
 - **CLI quantization, KV dtypes, and structured configuration:** Before argument parsing finishes, `NPUPlatform.pre_register_and_update()` dynamically injects Ascend quantization backends (such as `--quantization ascend` via ModelSlim) and low-bit KV-cache dtype handlers (`int8` and `mxfp8`). Once parsed, `check_and_update_config()` validates structured `--additional-config` options into `AscendConfig` and binds the worker, scheduler (`--scheduler-cls` when needed), and compiler backend.
-- **Worker, Model Runner V2, and `HardwareProfile`:** `NPUWorker` manages NPU memory pools while model execution runs on vLLM's standardized **Model Runner V2** with persistent batch state. Inside the plugin, a semantic **`HardwareProfile`** layer replaces scattered chip-name checks with capability queries (`HardwareCapability`), allowing a single codebase to span Triton-free `310P` cards, `A2` and `A3` clusters, and `A5` hardware.
+- **Worker, Model Runner V2, and `HardwareProfile`:** `NPUWorker` manages NPU memory pools and uses Ascend's `NPUModelRunner` for the **Model Runner V2** execution path. Inside the plugin, a semantic **`HardwareProfile`** layer replaces scattered chip-name checks with capability queries (`HardwareCapability`), allowing a single codebase to span Triton-free `310P` cards, `A2` and `A3` clusters, and `A5` hardware.
 - **Scale-out parallelism and disaggregated serving:** An **HCCL**-backed device communicator supports TP, DP, PP, EP—including 64-NPU Wide-EP deployments such as [DeepSeek-V4.1-Flash on Atlas 950 SuperPoD](https://vllm.ai/blog/2026-12-14-atlas-950-superpod-deepseek-v41-flash)—as well as Prefill / Decode Context Parallelism (PCP / DCP) for long contexts, while `KVConnector` integrations with Mooncake and HIXL power cross-node Prefill-Decode (PD) disaggregation.
 
 ### 2.2 Model & Operator Layer: Scoped Hooks and Governed Day-0 Patches
 
 When a frontier model launches on Day 0, upstream vLLM does not always have an extension hook at every new boundary yet. Rather than letting ad-hoc monkey-patches sprawl across the codebase, `vllm-ascend` pairs **scoped upstream compute hooks** with a **strictly governed transitional `patch/` lifecycle**.
 
-Whenever a temporary runtime patch is needed to unblock Day-0 support, it is isolated under `vllm_ascend/patch/` (`patch/platform` for pre-worker setup and `patch/worker` for worker initialization—deliberately keeping the middle `EngineCore` scheduler process free of ad-hoc monkey-patches so scheduling extensions route through `--scheduler-cls`), where repository rules require a documented `Target`, `Why`, `Related PR`, and `Future plan` linked to a dedicated sunset issue. As soon as a general hook lands upstream and enters supported releases, the temporary patch is deleted.
+We group temporary patches in `vllm_ascend/patch/` by when they load. Platform patches can wrap [`EngineCore` startup](https://github.com/vllm-project/vllm-ascend/blob/cf929ec9bcb1c03ea591e1459c8c8ad00d8cb26a/vllm_ascend/patch/platform/patch_engine_core.py#L56-L65) and [replace the default scheduler](https://github.com/vllm-project/vllm-ascend/blob/cf929ec9bcb1c03ea591e1459c8c8ad00d8cb26a/vllm_ascend/patch/platform/patch_balance_schedule.py#L1141-L1146) when no scheduler class is specified. Worker patches load during worker initialization. Our [review checklist](https://github.com/vllm-project/vllm-ascend/blob/cf929ec9bcb1c03ea591e1459c8c8ad00d8cb26a/.github/agent-review/L2/patch/checklist.md#L10-L38) asks authors to document the target, rationale and retirement plan, track removal in an issue and link any related upstream PR.
 
-For standard attention and MoE, `NPUPlatform.get_attn_backend_cls()` and `NPUPlatform.get_moe_backends()` select the corresponding Ascend backends. When backend selection alone is insufficient, we use three finer-grained hooks. Our rule is to **intercept at the narrowest boundary where all inputs required for hardware fusion are still available together.**
+`NPUPlatform.get_attn_backend_cls()` selects an attention backend. For MoE, [`NPUPlatform.get_moe_backends()`](https://github.com/vllm-project/vllm-ascend/blob/cf929ec9bcb1c03ea591e1459c8c8ad00d8cb26a/vllm_ascend/platform.py#L218-L223) returns a map of backend names to candidate implementations. [vLLM's MoE oracle](https://github.com/vllm-project/vllm/blob/a29e776ce1705c3976f375441aec6cb2afed8f1f/vllm/model_executor/layers/fused_moe/oracle/base.py#L113-L147) checks the configuration and selects a compatible backend. When backend selection alone is insufficient, we use three finer-grained hooks. Our rule is to **intercept at the narrowest boundary where all inputs required for hardware fusion are still available together.**
 
 <iframe class="vllm-embed" src="/assets/interactive_pages/ascend-compute-hooks.html" title="vLLM Ascend scoped compute hooks" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 495px; border: 0; overflow: hidden;"></iframe>
 
@@ -136,7 +136,7 @@ for name, op_cls in REGISTERED_ASCEND_OPS.items():
     CustomOp.register_oot(_decorated_op_cls=op_cls, name=name)
 ```
 
-Multimodal models show how much maintenance this eliminates. Earlier on, Qwen2.5-VL called vision RoPE via a plain function rather than a `CustomOp`, forcing a monkey-patch over all of `VisionAttention.forward` (`patch_qwen2_5_vl.py`). Once `MMEncoderAttention` and vision RoPE were extracted as standard upstream operators, we deleted that patch—and every new model built on those ops picked up the Ascend path automatically. Today, that single `AscendMMEncoderAttention` registration accelerates **over 50 vision and audio model files** in `vllm/model_executor/models` (including `Qwen2.5-VL`, `InternViT`, and `FunASR`).
+Multimodal models show how much maintenance this eliminates. Earlier on, Qwen2.5-VL called vision RoPE via a plain function rather than a `CustomOp`, forcing a monkey-patch over all of `VisionAttention.forward` (`patch_qwen2_5_vl.py`). Once vLLM exposed `MMEncoderAttention` and vision RoPE as standard operators, we could remove that patch. Dozens of vision and audio model files use `MMEncoderAttention`, including [Qwen2.5-VL](https://github.com/vllm-project/vllm/blob/a29e776ce1705c3976f375441aec6cb2afed8f1f/vllm/model_executor/models/qwen2_5_vl.py#L356), [InternViT](https://github.com/vllm-project/vllm/blob/a29e776ce1705c3976f375441aec6cb2afed8f1f/vllm/model_executor/models/intern_vit.py#L188), and [FunASR](https://github.com/vllm-project/vllm/blob/a29e776ce1705c3976f375441aec6cb2afed8f1f/vllm/model_executor/models/funasr.py#L509). One `AscendMMEncoderAttention` registration lets them share the same NPU implementation.
 
 #### 2.2.2 Composite Layer Fusion (`PluggableLayer`)
 
@@ -152,8 +152,8 @@ vLLM's **Triton Dispatcher** (`NPUPlatform.register_triton_kernel_overrides`) so
 
 | Extension Hook | Interception Scope | Representative Ascend Workloads |
 | :--- | :--- | :--- |
-| **`get_attn_backend_cls`** / **`get_moe_backends`** | Attention and MoE backend selection | CANN FlashAttention, PagedAttention, paged MLA, and Ascend MoE backends |
-| **`CustomOp.register_oot`** | Construction-time single-op swap, state init, and `FRACTAL_NZ` weight repacking | RoPE, RMSNorm, quantized Linear, `MMEncoderAttention` (reused across 50+ VLM/audio model files) |
+| **`get_attn_backend_cls`** / **`get_moe_backends`** | Attention backend selection and MoE backend registration | CANN FlashAttention, PagedAttention, paged MLA, and Ascend MoE backends |
+| **`CustomOp.register_oot`** | Construction-time single-op swap, state init, and `FRACTAL_NZ` weight repacking | RoPE, RMSNorm, quantized Linear, `MMEncoderAttention` (shared by dozens of vision and audio model files) |
 | **`PluggableLayer`** | Multi-operator composite fusion preserving unsplit tensors across submodules | DeepSeek / Kimi MLA wrappers (`npu_kv_rmsnorm_rope_cache`), `MoERunner`, `GatedDeltaNetAttention` |
 | **`Triton Dispatcher`** | Identity-based override or launch tuning for `@triton.jit` kernels outside `nn.Module` | Sampling (`gumbel_sample`), structured-output bitmasking (`apply_grammar_bitmask`) |
 
@@ -185,18 +185,20 @@ Building a fast-moving NPU plugin outside `vllm` core comes down to balancing **
 When frontier models introduce novel sparse attention mechanisms, host-memory lookup tables (such as Engram), or specialized speculative drafters (`MTP`, `DSpark`, or `DFlash`) before generic upstream hooks exist, `vllm-ascend` does not wait to ship. Instead, we run a deliberate two-stage loop:
 
 - **Fast out-of-tree incubation:** `vllm-ascend` delivers Day-0 NPU optimizations immediately by registering lazy architecture overrides via `ModelRegistry.register_model` (`ascend_model`) and isolating any transitional runtime shims inside `vllm_ascend/patch/` with tracked upstream PR plans.
-- **Graduating shared hooks into upstream vLLM:** Once an execution pattern stabilizes, `vllm-ascend` maintainers work with `#sig-extensible-hardware` to upstream a clean contract and retire the local shim. Interfaces co-designed through this loop now benefit backends across the ecosystem: `register_oot` (shaped jointly by Gaudi and Ascend), `PluggableLayer` (driven by Ascend's MLA and MoE fusion), the `Triton Dispatcher` (contributed by Ascend for sampling and later reused by CPU contributors to tune `apply_grammar_bitmask` block sizes in place), and vLLM's `--scheduler-cls` (introduced by IBM Spyre, used by `vllm-ascend`'s specialized schedulers, and adopted by Tenstorrent for phase-homogeneous tracing). Upstream **Plugin Interface** is now a dedicated committer subsystem in vLLM, with two of its three maintainers also serving as `vllm-ascend` committers.
+- **Graduating shared hooks into upstream vLLM:** Once an execution pattern stabilizes, `vllm-ascend` maintainers work with `#sig-extensible-hardware` to upstream a clean contract and retire the local shim. Hooks such as `register_oot` and `PluggableLayer` let backends reuse the same extension points for different kernels and layers. The `Triton Dispatcher` supports both Ascend sampling kernels and CPU launch-parameter tuning for `apply_grammar_bitmask`. At the scheduler level, `--scheduler-cls` lets users choose a custom scheduler explicitly. Two of the three committers listed for [vLLM's Plugin Interface](https://github.com/vllm-project/vllm/blob/a29e776ce1705c3976f375441aec6cb2afed8f1f/docs/governance/committers.md#L198-L200) are also [vLLM Ascend committers](https://github.com/vllm-project/vllm-ascend/blob/cf929ec9bcb1c03ea591e1459c8c8ad00d8cb26a/docs/source/community/contributors.md#L3-L8).
 
 ### 3.2 Cross-Repository CI Guardrails
 
 Keeping `vllm-ascend` reliable against daily upstream commits requires automated checks in both repositories:
 
-- **Static interface analysis on upstream PRs:** Pull requests touching core vLLM paths run an `Ascend NPU Test` compatibility analyzer maintained in `vllm-ascend` (`tests/e2e/vllm_interface`). Rather than compiling custom C++ kernels or running full NPU model inference on every upstream PR, it performs fast static AST signature and override diffs against `vllm-ascend` to surface interface breaks during code review.
-- **Dual-baseline (`main2main`) CI and patch retirement:** `vllm-ascend` pins both the latest stable vLLM release tag and a verified upstream `main` commit. Whenever we advance the `main` pointer, CI runs unit and live NPU end-to-end suites against both baselines—using line-level coverage routing to dispatch affected tests across `310P`, `A2`, `A3`, and `A5` hardware partitions. That caught a subtle break when upstream packed new-request KV `block_ids` into `int32` arrays: read-only callers kept working through a compatibility property, while custom schedulers in `vllm-ascend` that construct request objects were caught and updated together.
+- **Static interface analysis on upstream PRs:** On relevant vLLM pull requests, we use an `Ascend NPU Test` compatibility analyzer maintained in `vllm-ascend` (`tests/e2e/vllm_interface`). Rather than compiling custom C++ kernels or running full NPU model inference on every upstream PR, it performs fast static AST signature and override diffs against `vllm-ascend` to surface interface breaks during code review.
+- **Dual-baseline CI:** In [`main2main` mode](https://github.com/vllm-project/vllm-ascend/blob/cf929ec9bcb1c03ea591e1459c8c8ad00d8cb26a/.github/workflows/pr_test.yaml#L22-L28), CI runs the full suite against both a pinned vLLM release and a verified upstream `main` commit. Separate PR checks can use [coverage data](https://github.com/vllm-project/vllm-ascend/blob/cf929ec9bcb1c03ea591e1459c8c8ad00d8cb26a/.github/workflows/scripts/selection_mode.py#L96-L112) to select affected tests.
+
+Why test both baselines? When vLLM [packed new-request KV block IDs into `int32` arrays](https://github.com/vllm-project/vllm/blob/a29e776ce1705c3976f375441aec6cb2afed8f1f/vllm/v1/core/sched/output.py#L101-L110), callers could still read `block_ids` through a compatibility property. [Ascend schedulers that construct requests](https://github.com/vllm-project/vllm-ascend/blob/cf929ec9bcb1c03ea591e1459c8c8ad00d8cb26a/vllm_ascend/patch/platform/patch_balance_schedule.py#L971-L978) had to account for the new storage format.
 
 ### 3.3 Next Up: Data-Readiness Contracts in Model Runner V2
 
-Today, the **Model Runner** remains the largest subsystem that `vllm-ascend` customizes. As we deepen our **Model Runner V2 (MRV2)** integration, we are working to move past choosing between brittle positional callbacks (which drift whenever upstream reorders internal steps) and completely separate runner forks (which force manual feature porting).
+The **Model Runner** is one of the most heavily customized parts of `vllm-ascend`. As we deepen our **Model Runner V2 (MRV2)** integration, we are working to move past choosing between brittle positional callbacks (which drift whenever upstream reorders internal steps) and completely separate runner forks (which force manual feature porting).
 
 On Ascend, we are pushing for **behavioral contracts defined around data readiness and synchronization timing**. During speculative decoding (such as MTP or DSpark), for instance, the NPU may reject draft tokens. Host code that only needs an optimistic sequence-length *upper bound* can continue immediately on the CPU without stalling the pipeline, while consumers that require *exact* post-rejection lengths read them in the updated batch order once NPU synchronization completes. Encoding those value and timing invariants in shared unit tests lets upstream evolve internal runner control flow without breaking `vllm-ascend`.
 
@@ -204,7 +206,7 @@ On Ascend, we are pushing for **behavioral contracts defined around data readine
 
 ## 4. Getting Started and Joining the Community
 
-Looking back at the four challenges from May 2025, we can now load the plugin across V1 processes and reuse a single attention implementation across more than 50 vision and audio model files. Operator and graph hooks let Ascend use fused CANN kernels and `ACLGraph` replay behind the familiar `vllm serve` command. Across releases, interface checks on upstream PRs and NPU tests against both stable vLLM and a verified `main` commit help us catch regressions.
+Looking back at the four challenges from May 2025, we can now load the plugin across V1 processes and reuse a single attention implementation across dozens of vision and audio model files. Operator and graph hooks let Ascend use fused CANN kernels and `ACLGraph` replay behind the familiar `vllm serve` command. Across releases, interface checks on upstream PRs and NPU tests against both a pinned vLLM release and a verified `main` commit help us catch regressions.
 
 In Model Runner V2, we’re still working out how to express when each piece of data is ready. If your backend faces similar synchronization choices, we’d like to hear about them.
 
