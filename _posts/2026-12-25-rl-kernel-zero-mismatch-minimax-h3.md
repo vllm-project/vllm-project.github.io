@@ -1,7 +1,7 @@
 ---
 layout: post
 title: "verl-omni × RL-Kernel: Zero Train-Rollout Mismatch on MiniMax H3"
-author: "RL-Kernel Team"
+author: "RL-Kernel Team and verl-omni Team"
 date: 2026-12-25
 summary: "RL-Kernel runs one MiniMax H3 model on both sides of verl-omni's FlowGRPO loop. Rollout and trainer agree bit for bit at every stochastic denoising step of 100-step LoRA runs on H100 and B200."
 image: /assets/figures/2026-12-25-rl-kernel-zero-mismatch-minimax-h3/cover.png
