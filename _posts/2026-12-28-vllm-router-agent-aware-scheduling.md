@@ -205,7 +205,7 @@ To match an incoming request, the scheduler queries the index using the engine's
 
 **Workload.** We replayed AgentX Full (`semianalysis_cc_traces_weka_062126`) on both clusters. The dataset contains 393 source sessions and 98,827 model requests. The [InferenceX AgentX Harness 1.0.14](https://github.com/SemiAnalysisAI/agentx-harness/tree/agentx-v1.0.14) sent streaming HTTP requests in the original turn order, preserving subagent dependencies. When a trace and all its subtasks were idle, the harness capped the gap at 300 seconds. When the entire replay was idle, it capped the gap at 10 seconds. On both platforms, each data point came from a single replay with a one-hour measurement window and random seed 42.
 
-**Systems under test.** In the figures, *vLLM-Router* denotes the experimental build. On H20-3e, we used [`d6d2811`](https://github.com/vllm-project/router/commit/d6d2811e386acc51dca5d5999b32aee568f6282f) for colocated serving and [`afd9ba3`](https://github.com/vllm-project/router/commit/afd9ba37c240f6cae703c4c8d4b11b23790c2d08) with additional patches for disaggregated serving. We kept each system's settings fixed within each deployment and varied the number of concurrent sessions (C). We tested C8, C32, C64, and C128 on H20-3e and C16, C32, C64, and C96 on Ascend 910C.
+**Systems under test.** Our baseline is vLLM-Router 0.1.15 with session-based consistent hashing. On H20-3e, the *vLLM-Router* series uses separate builds for [colocated serving](https://github.com/vllm-project/router/commit/d6d2811e386acc51dca5d5999b32aee568f6282f) and [disaggregated serving](https://github.com/vllm-project/router/commit/afd9ba37c240f6cae703c4c8d4b11b23790c2d08), with additional patches for the latter. We kept each system's settings fixed within each deployment and varied only the number of concurrent sessions (C). We tested C8, C32, C64, and C128 on H20-3e and C16, C32, C64, and C96 on Ascend 910C.
 
 | System | Router-to-worker protocol | Features enabled |
 | --- | --- | --- |
@@ -214,7 +214,7 @@ To match an incoming request, the scheduler queries the index using the engine's
 | Dynamo v1.7.0 | gRPC | Tokenizer cache, KV-aware routing, session affinity, ThunderAgent admission |
 | SMG v1.15.0 | gRPC | Tokenizer cache, KV-aware routing, session affinity, global priority admission with one request class |
 
-**Why 0.1.15?** We wanted a baseline that keeps sessions on the same replica using consistent hashing, without program admission or KV-aware routing. The newer 0.1.18.1 release already supports both features. We did not test it. The results compare complete configurations, including differences in worker protocol and tokenization. We ran no ablations to isolate individual effects.
+These results compare complete configurations. The worker protocol, tokenizer cache, and scheduling policies vary across systems, so the measurements cannot isolate the effect of any one feature.
 
 **Metrics.** We counted successful requests that started and finished within the measurement window. Output throughput is their total output tokens divided by 3,600 seconds. We report the mean, P50, P95, and P99 for time to first token (TTFT), time per output token (TPOT), and end-to-end request latency (E2E). Both TTFT and E2E include time spent waiting at the gateway and in the engine.
 
