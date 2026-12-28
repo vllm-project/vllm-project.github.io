@@ -554,7 +554,7 @@ body {
   let isNarrow = null;
   let curStep = 0;
   let stepGroups;
-  const stepLabels = ["Compare architectures", "Runtime", "Compute hooks", "Graph execution", "Hardware profile"];
+  const stepLabels = ["Compare architectures", "Runtime", "Compute hooks", "KV cache and graph execution", "Hardware profile"];
 
   function group(id) { return FK.svg("g", { id: id }, S); }
   function rect(p, x, y, w, h, cls) { return FK.svg("rect", { x, y, width: w, height: h, class: cls }, p); }
@@ -582,22 +582,22 @@ body {
     gAsIs = group("g-asis");
     FK.text(gAsIs, 0, 13, "AS-IS · INTRUSIVE CORE & MODEL COUPLING", "t-head");
     card(gAsIs, 0,   22, 236, 52, "m-skipped", "Eager Device Init",      "NPU ctx leaks into API process");
-    card(gAsIs, 250, 22, 236, 52, "m-skipped", "Whole-File Model Copies","Duplicate model to accelerate 1 op");
-    card(gAsIs, 500, 22, 236, 52, "m-empty",   "External Graph & If-Chip","Separate TorchAir & chip branches");
+    card(gAsIs, 250, 22, 236, 52, "m-skipped", "Shared-Model Copies",    "Duplicate file to accelerate 1 op");
+    card(gAsIs, 500, 22, 236, 52, "m-empty",   "Rigid KV & External Graph","Fixed KV layout & TorchAir forks");
 
     FK.svg("line", { x1: 0, y1: 88, x2: 736, y2: 88, class: "m-rule" }, S);
 
     gToBeHead = group("g-tobe-h");
-    FK.text(gToBeHead, 0, 107, "TO-BE · VLLM-ASCEND THREE-LAYER PLUGIN", "t-head-gold");
+    FK.text(gToBeHead, 0, 107, "TO-BE · VLLM-ASCEND FULL-STACK PLUGIN", "t-head-gold");
 
     // Tier 1: Multi-process discovery & config
     gProc = group("g-proc");
     FK.text(gProc, 0, 126, "1 · Multi-Process Discovery & Config Lifecycle", "t-sub-h");
     card(gProc, 0,   134, 228, 52, "m-global", "API Server Process",     "platform_plugins (0 NPU ctx)", "t-lab-b", "t-mono-s");
     arrow(gProc, 228, 160, 252, 160, true);
-    card(gProc, 254, 134, 228, 52, "m-window", "NPUPlatform Config",     "CLI quant & AscendConfig");
+    card(gProc, 254, 134, 228, 52, "m-window", "NPUPlatform Config",     "CLI quant, KV dtypes & Config");
     arrow(gProc, 482, 160, 506, 160, true);
-    card(gProc, 508, 134, 228, 52, "m-accent", "EngineCore & NPUWorker", "general_plugins · Runner V2");
+    card(gProc, 508, 134, 228, 52, "m-accent", "EngineCore & NPUWorker", "general_plugins · OOT Models");
 
     // Vertical connectors Tier 1 -> Tier 2
     gConn12 = group("g-c12");
@@ -606,7 +606,7 @@ body {
 
     // Tier 2: Scoped Model & Compute Hooks
     gComp = group("g-comp");
-    FK.text(gComp, 0, 219, "2 · Scoped Compute Hooks (Upstream Models Reused)", "t-sub-h");
+    FK.text(gComp, 0, 219, "2 · Model, Operator & Kernel Extension Hooks", "t-sub-h");
     card(gComp, 0,   227, 140, 52, "m-window", "Backends",        "Attention · MoE");
     card(gComp, 149, 227, 140, 52, "m-accent", "register_oot",    "30+ CustomOps",   "t-mono-b");
     card(gComp, 298, 227, 142, 52, "m-accent", "PluggableLayer",  "MLA · MoE · GDN", "t-mono-b");
@@ -618,12 +618,13 @@ body {
     arrow(gConn23, 219, 279, 219, 297, true);
     arrow(gConn23, 520, 279, 520, 297, false);
 
-    // Tier 3: Compiler, Static Graph, Scale-Out & HardwareProfile
+    // Tier 3: Custom KV Cache, Static Graph, Scale-Out & HardwareProfile
     gGraph = group("g-graph");
     gHw    = group("g-hw");
-    FK.text(gGraph, 0, 312, "3 · Compilation, Static Graph, Scale-Out & HardwareProfile", "t-sub-h");
-    card(gGraph, 0,   320, 362, 48, "m-accent", "FX Fusion + ACLGraph",    "FX passes · Breakable ACLGraph");
-    card(gGraph, 374, 320, 362, 48, "m-window", "HCCL & Disaggregated KV", "TP · Wide-EP · PCP · Mooncake/HIXL");
+    FK.text(gGraph, 0, 312, "3 · Custom KV Cache, Static Graph, Scale-Out & HardwareProfile", "t-sub-h");
+    card(gGraph, 0,   320, 236, 48, "m-accent", "Custom KV Cache",   "Dtypes · Specs · Builder");
+    card(gGraph, 250, 320, 236, 48, "m-accent", "ACLGraph Replay",   "Breakable · UpdatableGraph");
+    card(gGraph, 500, 320, 236, 48, "m-window", "HCCL & KV Transfer","Wide-EP · PCP · Mooncake/HIXL");
 
     rect(gHw, 0, 376, 736, 32, "m-green");
     FK.text(gHw, 14, 397, "HardwareProfile · CANN / aclnn", "t-lab-b");
@@ -646,32 +647,32 @@ body {
   }
 
   function buildNarrow() {
-    S.setAttribute("viewBox", "0 0 360 668");
+    S.setAttribute("viewBox", "0 0 360 710");
 
     gAsIs = group("g-asis");
     FK.text(gAsIs, 0, 13, "AS-IS · INTRUSIVE CORE COUPLING", "t-head");
     card(gAsIs, 0, 22,  360, 42, "m-skipped", "Eager Device Init",       "NPU ctx leaks into API process");
-    card(gAsIs, 0, 70,  360, 42, "m-skipped", "Whole-File Model Copies", "Duplicate model to accelerate 1 op");
-    card(gAsIs, 0, 118, 360, 42, "m-empty",   "External Graph & If-Chip","Separate TorchAir & chip branches");
+    card(gAsIs, 0, 70,  360, 42, "m-skipped", "Shared-Model Copies",     "Duplicate file to accelerate 1 op");
+    card(gAsIs, 0, 118, 360, 42, "m-empty",   "Rigid KV & External Graph","Fixed KV layout & TorchAir forks");
 
     FK.svg("line", { x1: 0, y1: 172, x2: 360, y2: 172, class: "m-rule" }, S);
 
     gToBeHead = group("g-tobe-h");
-    FK.text(gToBeHead, 0, 190, "TO-BE · THREE-LAYER NATIVE PLUGIN", "t-head-gold");
+    FK.text(gToBeHead, 0, 190, "TO-BE · FULL-STACK NATIVE PLUGIN", "t-head-gold");
 
     gProc = group("g-proc");
     FK.text(gProc, 0, 208, "1 · Multi-Process Discovery & Config", "t-sub-h");
     card(gProc, 0, 216, 360, 42, "m-global", "API Server Process",     "platform_plugins (0 NPU ctx)", "t-lab-b", "t-mono-s");
     arrow(gProc, 180, 258, 180, 270, true);
-    card(gProc, 0, 272, 360, 42, "m-window", "NPUPlatform Config",     "CLI quant & AscendConfig");
+    card(gProc, 0, 272, 360, 42, "m-window", "NPUPlatform Config",     "CLI quant, KV dtypes & Config");
     arrow(gProc, 180, 314, 180, 326, true);
-    card(gProc, 0, 328, 360, 42, "m-accent", "EngineCore & NPUWorker", "general_plugins · Runner V2");
+    card(gProc, 0, 328, 360, 42, "m-accent", "EngineCore & NPUWorker", "general_plugins · OOT Models");
 
     gConn12 = group("g-c12");
     arrow(gConn12, 180, 370, 180, 384, true);
 
     gComp = group("g-comp");
-    FK.text(gComp, 0, 398, "2 · Scoped Compute Hooks", "t-sub-h");
+    FK.text(gComp, 0, 398, "2 · Model, Operator & Kernel Hooks", "t-sub-h");
     card(gComp, 0,   406, 176, 44, "m-window", "Backends",        "Attention · MoE");
     card(gComp, 184, 406, 176, 44, "m-accent", "register_oot",    "30+ CustomOps",   "t-mono-b");
     card(gComp, 0,   456, 176, 44, "m-accent", "PluggableLayer",  "MLA · MoE · GDN", "t-mono-b");
@@ -683,27 +684,28 @@ body {
 
     gGraph = group("g-graph");
     gHw    = group("g-hw");
-    FK.text(gGraph, 0, 570, "3 · Graph, Scale-Out & HardwareProfile", "t-sub-h");
-    card(gGraph, 0,   578, 176, 46, "m-accent", "FX + ACLGraph",  "FX · Breakable Graph");
-    card(gGraph, 184, 578, 176, 46, "m-window", "HCCL & KV Pool", "Wide-EP · Mooncake");
+    FK.text(gGraph, 0, 570, "3 · KV Cache, Static Graph & Scale-Out", "t-sub-h");
+    card(gGraph, 0,   578, 176, 46, "m-accent", "Custom KV Cache", "Specs · ConfigBuilder");
+    card(gGraph, 184, 578, 176, 46, "m-accent", "ACLGraph Replay", "Breakable · Updatable");
+    card(gGraph, 0,   630, 360, 36, "m-window", "HCCL & KV Transfer · Wide-EP · Mooncake");
 
-    rect(gHw, 0, 632, 360, 30, "m-green");
-    FK.text(gHw, 10, 651, "HardwareProfile", "t-lab-b");
+    rect(gHw, 0, 674, 360, 30, "m-green");
+    FK.text(gHw, 10, 693, "HardwareProfile", "t-lab-b");
     [
       { x: 132, w: 64, t: "310P" },
       { x: 202, w: 78, t: "A2 / A3" },
       { x: 286, w: 66, t: "A5" },
     ].forEach((c) => {
-      rect(gHw, c.x, 636, c.w, 22, "m-green-strong");
-      FK.text(gHw, c.x + c.w / 2, 651, c.t, "t-mono-s", mid);
+      rect(gHw, c.x, 678, c.w, 22, "m-green-strong");
+      FK.text(gHw, c.x + c.w / 2, 693, c.t, "t-mono-s", mid);
     });
 
     focusMap = [
       null,
       { x: -3, y: 213, w: 366, h: 160 },
       { x: -3, y: 403, w: 366, h: 142 },
-      { x: -3, y: 575, w: 366, h: 52 },
-      { x: -3, y: 629, w: 366, h: 36 }
+      { x: -3, y: 575, w: 366, h: 94 },
+      { x: -3, y: 671, w: 366, h: 36 }
     ];
   }
 
@@ -761,23 +763,23 @@ body {
     steps: [
       {
         label: "Contrast",
-        title: "Decouple process startup, model ops, and graph compilation",
-        text: "<strong>AS-IS:</strong> Intrusive integrations leak NPU contexts into the API server, copy model files for single-op speedups, and scatter chip branches. <strong>TO-BE:</strong> <code>vllm-ascend</code> extends vLLM across three layers without maintaining a fork."
+        title: "Decouple process startup, model hooks, KV cache, and graph replay",
+        text: "<strong>AS-IS:</strong> Intrusive integrations leak NPU contexts into the API server, copy shared model files for single-op speedups, and hardcode KV layouts. <strong>TO-BE:</strong> <code>vllm-ascend</code> extends vLLM across runtime, compute, KV cache, and graph layers without maintaining a fork."
       },
       {
         label: "1 · Runtime",
         title: "Dual entry points isolate NPU state across processes",
-        text: "<code>vllm.platform_plugins</code> lazily returns <code>\"vllm_ascend.platform.NPUPlatform\"</code> in the API server, config hooks inject <code>--quantization ascend</code> and <code>mxfp8</code>, and <code>vllm.general_plugins</code> wires <code>NPUWorker</code> with Model Runner V2."
+        text: "<code>vllm.platform_plugins</code> lazily returns <code>\"vllm_ascend.platform.NPUPlatform\"</code> in the API server, config hooks inject <code>--quantization ascend</code> and Ascend KV dtypes, and <code>vllm.general_plugins</code> wires <code>NPUWorker</code>, <code>KVConnector</code>, and out-of-tree <code>ModelRegistry</code> entries."
       },
       {
         label: "2 · Compute",
-        title: "Backend selection and three finer-grained hooks",
-        text: "<code>get_attn_backend_cls()</code> selects an attention backend. <code>get_moe_backends()</code> exposes candidates for vLLM to select. The other hooks replace single operators, fuse whole layers, or redirect Triton kernels. Temporary Day-0 patches stay in <code>patch/</code>."
+        title: "Scoped hooks for shared models, ModelRegistry for frontier Day-0",
+        text: "<code>get_attn_backend_cls()</code> selects attention and <code>get_moe_backends()</code> exposes MoE candidates, while <code>register_oot</code>, <code>PluggableLayer</code>, and <code>Triton Dispatcher</code> accelerate shared operators. Frontier Day-0 models register out-of-tree classes via <code>ascend_model</code> alongside governed <code>patch/</code> shims."
       },
       {
-        label: "3 · Graph",
-        title: "FX fusion passes, Breakable ACLGraph, and scale-out",
-        text: "<code>GraphFusionPassManager</code> runs FX pattern passes (<code>use_inductor=False</code>), while <code>ACLGraphWrapper</code> and compilation-free <code>BreakableACLGraphWrapper</code> replay <code>NPUGraph</code> steps with <code>UpdatableGraph</code> stream updates alongside HCCL + Mooncake/HIXL scale-out."
+        label: "3 · KV & Graph",
+        title: "Customized KV cache, compilation-free ACLGraph, and scale-out",
+        text: "<code>AscendKVCacheConfigBuilder</code> and custom <code>KVCacheSpec</code> descriptors plan heterogeneous KV layouts, while <code>ACLGraphWrapper</code> and compilation-free <code>BreakableACLGraphWrapper</code> replay <code>NPUGraph</code> steps with <code>UpdatableGraph</code> stream updates alongside HCCL + Mooncake/HIXL scale-out."
       },
       {
         label: "Hardware",

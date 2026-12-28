@@ -2,12 +2,13 @@
 layout: post
 title: "From Vendor Forks to Native Plugins: Inside vLLM Ascend's Plugin Architecture and Evolution"
 author: "The Ascend Team on vLLM"
-summary: "Two years after vLLM's hardware plugin RFC, here is how vLLM Ascend evolved across multi-process hooks, CustomOp and PluggableLayer dispatch, FX graph fusion, ACLGraph, and cross-repo CI."
+summary: "Two years after vLLM's hardware plugin RFC, here is how vLLM Ascend evolved across multi-process hooks, CustomOp and PluggableLayer dispatch, customized KV cache, ACLGraph, and cross-repo CI."
 image: /assets/figures/ascend-hardware-plugin/hero.png
 social_image: /assets/figures/ascend-hardware-plugin/hero.png
 tags:
   - hardware
   - ecosystem
+  - kv-cache
   - vllm-ascend
 ---
 
@@ -20,13 +21,13 @@ At the end of that May 2025 post, we listed four open challenges for `vllm-ascen
 3. Native hardware performance without sacrificing the standard vLLM experience;
 4. Long-term stability across fast-moving upstream releases.
 
-Running vLLM on 310P, Atlas A2, Atlas A3, and A5 taught us how much the placement of a hook matters. A well-placed hook lets the NPU backend fuse operations while the model definition stays in upstream vLLM.
+Running vLLM on 310P, Atlas A2, Atlas A3, and A5 taught us how much the placement of a hook matters. Well-placed operator, layer, and KV cache hooks let shared models pick up NPU fusions directly, while out-of-tree `ModelRegistry` hooks let recent frontier architectures ship Ascend-tailored model definitions on Day 0 without forking `vllm` core.
 
 ---
 
 ## 1. What the Plugin Model Delivers for Ascend Users
 
-Upstream vLLM owns the API server, request scheduler, KV cache manager, and standard model definitions, while Ascend-specific runtime management, fused kernels, compiler passes, and collective communication live in `vllm-ascend` and load dynamically at startup. In day-to-day serving, that split pays off in three ways.
+Upstream vLLM owns the API server, request scheduler, core KV cache coordinator, and shared model library, while Ascend-specific runtime management, out-of-tree frontier model implementations, customized KV cache layouts, fused kernels, static graph replay, and collective communication live in `vllm-ascend` and load dynamically at startup. In day-to-day serving, that split pays off in three ways.
 
 ### 1.1 The Standard vLLM Experience with Zero Extra Learning Curve
 
@@ -42,7 +43,7 @@ vllm serve Qwen/Qwen3.6-35B-A3B \
 
 ### 1.2 Day-0 Model Support with Native NPU Performance
 
-We can optimize execution on Ascend while keeping model definitions upstream. Through vLLM's hooks, `vllm-ascend` plugs in CANN / `aclnn` fused kernels, Cube-friendly fractal weight layouts (such as `FRACTAL_NZ` for W8A8, W4A8, and W4A4 quantization), FX graph fusion passes, and `ACLGraph` static graph replay. A new sparse attention mechanism, memory table, or speculative draft architecture may also need a targeted model or operator extension.
+Model bring-up on Ascend follows two complementary paths. For established architectures in upstream vLLM, `vllm-ascend` accelerates execution in place by plugging in CANN / `aclnn` fused kernels, Cube-friendly fractal weight layouts (such as `FRACTAL_NZ` for W8A8, W4A8, and W4A4 quantization), customized KV cache specs, and `ACLGraph` static graph replay. For recent frontier models and speculative drafters—including `DeepSeek-V4`, `DeepSeek-V4.1`, `Qwen4-Exp`, `Qwen3.5-VL`, `GLM-5-Next`, `Kimi-K3` / `K3.1`, `MiniMax-M3`, `Mistral-Large-4`, `Step-5`, and `HY-V4-Flash`, along with `MTP`, `DSpark`, and `DFlash` drafters—`vllm-ascend` registers dedicated out-of-tree model definitions in [`vllm_ascend/models/`](https://github.com/vllm-project/vllm-ascend/blob/cf929ec9bcb1c03ea591e1459c8c8ad00d8cb26a/vllm_ascend/models/__init__.py#L24-L185) through `ModelRegistry.register_model`. Shipping those model definitions in the plugin lets us land custom sparse attention pipelines, heterogeneous KV cache topologies, NPU-side multimodal preprocessing, and host-memory lookup tables (such as Engram) on Day 0 without waiting on upstream model refactors.
 
 ### 1.3 Predictable Upgrades Without Lagging Vendor Forks
 
@@ -50,15 +51,15 @@ Instead of stranding users on a fork months behind upstream, automated upstream 
 
 ---
 
-## 2. Inside the Architecture: How vLLM Ascend Plugs In Across Three Layers
+## 2. Inside the Architecture: How vLLM Ascend Plugs In Across the Stack
 
-Swapping whole subsystems like `Worker` or `AttentionBackend` got `vllm-ascend` out of tree in 2025, but production optimization quickly exposed a gap: if accelerating one operator forces a plugin to copy an entire model file or fork a runner, maintenance debt comes right back.
+Swapping whole subsystems like `Worker` or `AttentionBackend` got `vllm-ascend` out of tree in 2025, but production optimization quickly exposed a gap: while frontier Day-0 models often need dedicated out-of-tree model definitions, duplicating shared upstream model files or forking a runner just to accelerate one common operator brings maintenance debt right back.
 
-Working with the vLLM community, `vllm-ascend` helped push extension points much deeper into the stack—covering multi-process lifecycle hooks, individual operators, composite model layers, standalone Triton kernels, and compiler graph passes.
+Working with the vLLM community, `vllm-ascend` helped push extension points much deeper into the stack—covering multi-process lifecycle hooks, individual operators, composite model layers, standalone Triton kernels, customized KV cache planning, and static graph replay.
 
 <iframe class="vllm-embed" src="/assets/interactive_pages/ascend-plugin-architecture.html" title="vLLM Ascend full-stack plugin architecture" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 780px; border: 0; overflow: hidden;"></iframe>
 
-*Figure 1. Select a layer to see which parts of startup, model execution, and graph replay the plugin takes over.*
+*Figure 1. Select a layer to see which parts of startup, model execution, KV cache planning, and graph replay the plugin takes over.*
 
 The serving example uses the `v0.30.0.post2` image. For the implementation details below, we follow [vLLM Ascend at `cf929ec`](https://github.com/vllm-project/vllm-ascend/blob/cf929ec9bcb1c03ea591e1459c8c8ad00d8cb26a/vllm_ascend/worker/worker.py#L708-L716) and [its verified upstream vLLM revision, `a29e776`](https://github.com/vllm-project/vllm-ascend/blob/cf929ec9bcb1c03ea591e1459c8c8ad00d8cb26a/.github/vllm-main-verified.commit#L1).
 
@@ -88,7 +89,7 @@ def register():
 
 Once active, `NPUPlatform` hooks into configuration parsing and wires Ascend's runtime subsystems into vLLM while abstracting hardware differences internally:
 
-- **CLI quantization, KV dtypes, and structured configuration:** Before argument parsing finishes, `NPUPlatform.pre_register_and_update()` dynamically injects Ascend quantization backends (such as `--quantization ascend` via ModelSlim) and low-bit KV-cache dtype handlers (`int8` and `mxfp8`). Once parsed, `check_and_update_config()` validates structured `--additional-config` options into `AscendConfig` and binds the worker, scheduler (`--scheduler-cls` when needed), and compiler backend.
+- **CLI quantization, KV dtypes, and structured configuration:** Before argument parsing finishes, `NPUPlatform.pre_register_and_update()` dynamically injects Ascend quantization backends (such as `--quantization ascend` via ModelSlim) and Ascend KV-cache dtype handlers (`fp8`, `int8`, `mxfp8`, `mxfp4`, and `hif8`). Once parsed, `check_and_update_config()` validates structured `--additional-config` options into `AscendConfig` and binds the worker, KV cache config builder, scheduler (`--scheduler-cls` when needed), and static graph mode.
 - **Worker, Model Runner V2, and `HardwareProfile`:** `NPUWorker` manages NPU memory pools and uses Ascend's `NPUModelRunner` for the **Model Runner V2** execution path. Inside the plugin, a semantic **`HardwareProfile`** layer replaces scattered chip-name checks with capability queries (`HardwareCapability`), allowing a single codebase to span Triton-free `310P` cards, `A2` and `A3` clusters, and `A5` hardware.
 - **Scale-out parallelism and disaggregated serving:** An **HCCL**-backed device communicator supports TP, DP, PP, EP—including 64-NPU Wide-EP deployments such as [DeepSeek-V4.1-Flash on Atlas 950 SuperPoD](https://vllm.ai/blog/2026-12-14-atlas-950-superpod-deepseek-v41-flash)—as well as Prefill / Decode Context Parallelism (PCP / DCP) for long contexts, while `KVConnector` integrations with Mooncake and HIXL power cross-node Prefill-Decode (PD) disaggregation.
 
@@ -157,22 +158,32 @@ vLLM's **Triton Dispatcher** (`NPUPlatform.register_triton_kernel_overrides`) so
 | **`PluggableLayer`** | Multi-operator composite fusion preserving unsplit tensors across submodules | DeepSeek / Kimi MLA wrappers (`npu_kv_rmsnorm_rope_cache`), `MoERunner`, `GatedDeltaNetAttention` |
 | **`Triton Dispatcher`** | Identity-based override or launch tuning for `@triton.jit` kernels outside `nn.Module` | Sampling (`gumbel_sample`), structured-output bitmasking (`apply_grammar_bitmask`) |
 
-### 2.3 Compilation & Static Graph Layer: FX Graph Fusion and `ACLGraph`
+### 2.3 Customized KV Cache: Pluggable Dtypes, Specs, and Placement
 
-In May 2025, graph mode support for hardware plugins was still on the wish list, and early Ascend integrations relied on separate external graph toolchains (such as legacy TorchAir adapters) outside vLLM's graph pipeline. Today, `vllm-ascend` integrates across **compile-time FX optimization** and **compilation-free static graph replay**:
+Standard GPU KV cache defaults assume uniform per-layer K/V tensors—or raw `uint8` storage for Cutlass `fp8` kernels. On Ascend, CANN attention and sparse-attention kernels require hardware-specific payload dtypes, Cube-aligned `FRACTAL_NZ` (`PA_NZ`) block formats, co-located quantization scales, and multi-component page topologies across MLA, Sparse Flash Attention (SFA / DSA / QSA), hybrid linear-attention models, and speculative drafters. Rather than patching vLLM's core allocator, `vllm-ascend` customizes KV cache management through three upstream plugin seams:
 
-<iframe class="vllm-embed" src="/assets/interactive_pages/ascend-compile-aclgraph.html" title="vLLM Ascend FX graph fusion and ACLGraph" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 495px; border: 0; overflow: hidden;"></iframe>
+- **Pluggable KV-cache dtype handlers (`@register_kv_cache_dtype`):** During platform pre-registration, [`kv_cache_dtype_handlers.py`](https://github.com/vllm-project/vllm-ascend/blob/cf929ec9bcb1c03ea591e1459c8c8ad00d8cb26a/vllm_ascend/core/kv_cache_dtype_handlers.py#L21-L100) registers Ascend handlers for `fp8`, `int8`, `mxfp8`, `mxfp4` (two-value packed `uint8` E2M1 storage for QSA), and `hif8`. Re-registering `"fp8"` maps storage to native `torch.float8_e4m3fn` rather than `torch.uint8` and returns `KVQuantMode.CUSTOM`, letting Ascend backends manage quantized payload and scale kernels directly while `--kv-cache-dtype` CLI validation works natively.
+- **Heterogeneous `KVCacheSpec` descriptors and physical views:** In [`kv_cache_interface.py`](https://github.com/vllm-project/vllm-ascend/blob/cf929ec9bcb1c03ea591e1459c8c8ad00d8cb26a/vllm_ascend/core/kv_cache_interface.py#L226-L460), `vllm-ascend` extends `MLAAttentionSpec` and `FullAttentionSpec` to describe multi-component pages accurately. `AscendMLAAttentionSpec` tracks component-major (`[NoPE][RoPE]`) versus token-interleaved MLA pages, embedded scale dimensions, and block-stride addressing; `AscendSFAIndexerCacheSpec` models TP-replicated sparse indexer key and scale caches that share logical block IDs with MLA while owning a separate physical region; and `AscendPackedAttentionSpec` packs multi-tensor K, V, and `fp32` scale components into a single kernel page (such as `MiniMax-M3` INT8). At runtime, attention backends expose strided tensor views over unified backing allocations or opt into `PA_NZ` fractal cache layouts (`enable_kv_nz`) for Cube-engine reads.
+- **Platform-specific grouping and placement (`AscendKVCacheConfigBuilder`):** Cross-worker block budgeting stays in `vllm.v1.core.kv_cache_planning`, which delegates grouping and physical tensor placement to [`NPUPlatform.get_kv_cache_config_builder_cls()`](https://github.com/vllm-project/vllm-ascend/blob/cf929ec9bcb1c03ea591e1459c8c8ad00d8cb26a/vllm_ascend/platform.py#L148-L149) ([`KVCacheConfigBuilder`](https://github.com/vllm-project/vllm/blob/a29e776ce1705c3976f375441aec6cb2afed8f1f/vllm/v1/core/kv_cache_config_builder.py#L21-L102)). [`AscendKVCacheConfigBuilder`](https://github.com/vllm-project/vllm-ascend/blob/cf929ec9bcb1c03ea591e1459c8c8ad00d8cb26a/vllm_ascend/core/kv_cache_config_builder.py#L240-L354) partitions heterogeneous layers into coordinated `KVCacheGroup`s—pairing MLA and SFA indexer groups, co-locating DCP-sharded long-context pages with replicated sliding-window or Mamba/GDN recurrent state pools, aliasing `DSpark` draft windows onto target backing pages when page sizes match, and sizing host-resident memory pools for hierarchical sparse attention (`HiSparse`) and layerwise `AscendStore` offloading.
 
-*Figure 3. FX passes fuse adjacent operators at compile time. ACLGraph replay reduces CPU launches at runtime.*
+Because page geometry, TP/DCP replication (`max_tp_shards`, `cp_kv_cache_interleave_size`), and host/device residency live on the cache specs and groups, `KVConnector` integrations (Mooncake, HIXL, and `AscendStore`) can plan per-layer TP slicing, raw component-major page pulls, and sparse or layerwise offloading directly from `KVCacheConfig` metadata without hardcoding model shapes in the scheduler.
 
-- **Compile-time FX fusion passes (`GraphFusionPassManager` + `npugraph_ex`):** With `use_inductor=False`, `NPUPlatform.get_pass_manager_cls()` runs capability-gated FX pattern passes (`VllmInductorPass` subclasses such as `AddRMSNormQuantFusionPass` and `QKNormRopeFusionPass`) via Ascend's custom compiler interface to fuse adjacent residual, norm, RoPE, and quantization ops ahead of graph capture.
-- **Runtime `ACLGraph`, `BreakableACLGraphWrapper`, and `UpdatableGraph`:** Wiring `ACLGraphWrapper` into `NPUPlatform.get_static_graph_wrapper_cls()` captures and replays static execution via `torch.npu.NPUGraph`, using `UpdatableGraph` (`torch.npu.graph_task_update_begin/end` on a dedicated update stream) to refresh attention task parameters in place without recapturing full graphs. As `vllm-ascend` phases out the `torch.compile` model-compilation path, newer frontier models (such as `DeepSeek-V4`, `DeepSeek-V4.1-Flash`, and `GLM-5.3-Flash`) already run directly on compilation-free **`BreakableACLGraphWrapper`** by default.
+### 2.4 Static Graph Layer: Compilation-Free `ACLGraph` Replay
 
-All custom C++ / `aclnn` operators register PyTorch meta functions for zero-break tracing, while dynamic [asynchronous Expert Parallelism Load Balancer (EPLB)](https://vllm.ai/blog/2026-12-18-vllm-ascend-eplb) reuses upstream vLLM's `EPLBController` control plane and plugs in HIXL one-sided expert transfers plus in-place routing table updates with zero host synchronization stalls.
+In May 2025, graph mode support for hardware plugins was still on the wish list, and early Ascend integrations relied on separate external graph toolchains (such as legacy TorchAir adapters) outside vLLM's runner lifecycle. Today, `vllm-ascend` converges on **compilation-free static graph capture and in-place task updates**:
+
+<iframe class="vllm-embed" src="/assets/interactive_pages/ascend-aclgraph.html" title="vLLM Ascend BreakableACLGraphWrapper and UpdatableGraph replay" loading="lazy" scrolling="no" style="display: block; width: 100%; height: 495px; border: 0; overflow: hidden;"></iframe>
+
+*Figure 3. Compilation-free `BreakableACLGraphWrapper` captures NPU graph segments at runtime while `UpdatableGraph` refreshes attention parameters in place.*
+
+- **Compilation-free `BreakableACLGraphWrapper`:** Subclassing upstream vLLM's [`BreakableCUDAGraphWrapper`](https://github.com/vllm-project/vllm-ascend/blob/cf929ec9bcb1c03ea591e1459c8c8ad00d8cb26a/vllm_ascend/compilation/breakable_aclgraph.py#L35-L97) inside [`ModelAclGraphManager`](https://github.com/vllm-project/vllm-ascend/blob/cf929ec9bcb1c03ea591e1459c8c8ad00d8cb26a/vllm_ascend/worker/v2/aclgraph_utils.py#L71-L94), `BreakableACLGraphWrapper` splits and captures static NPU execution segments dynamically at runtime around eager callbacks—avoiding model-compilation startup latency and trace fragility, and optionally running CANN `super_kernel_optimize()` across captured segments. Recent frontier models (such as `DeepSeek-V4`, `DeepSeek-V4.1-Flash`, and `GLM-5.3-Flash`) run directly on `BreakableACLGraphWrapper` by default.
+- **`ACLGraphWrapper` and in-place `UpdatableGraph` refresh:** Wiring [`ACLGraphWrapper`](https://github.com/vllm-project/vllm-ascend/blob/cf929ec9bcb1c03ea591e1459c8c8ad00d8cb26a/vllm_ascend/compilation/acl_graph.py#L65-L90) into `NPUPlatform.get_static_graph_wrapper_cls()` captures and replays static execution via `torch.npu.NPUGraph`, using [`UpdatableGraph`](https://github.com/vllm-project/vllm-ascend/blob/cf929ec9bcb1c03ea591e1459c8c8ad00d8cb26a/vllm_ascend/compilation/updatable_graph.py#L72-L84) (`torch.npu.graph_task_update_begin/end` on a dedicated update stream) to refresh attention task parameters in place without recapturing full graphs.
+
+Alongside static graph replay, dynamic [asynchronous Expert Parallelism Load Balancer (EPLB)](https://vllm.ai/blog/2026-12-18-vllm-ascend-eplb) reuses upstream vLLM's `EPLBController` control plane and plugs in HIXL one-sided expert transfers plus in-place routing table updates with zero host synchronization stalls.
 
 ---
 
-## 3. How vLLM Ascend Stays Lockstep with Upstream—and What Comes Next
+## 3. How vLLM Ascend Stays Lockstep with Upstream and What Comes Next
 
 Building a fast-moving NPU plugin outside `vllm` core comes down to balancing **Day-0 delivery speed** with **long-term upstream convergence**. Three engineering practices define how `vllm-ascend` manages that balance today and where we are taking the architecture next.
 
@@ -185,7 +196,7 @@ Building a fast-moving NPU plugin outside `vllm` core comes down to balancing **
 When frontier models introduce novel sparse attention mechanisms, host-memory lookup tables (such as Engram), or specialized speculative drafters (`MTP`, `DSpark`, or `DFlash`) before generic upstream hooks exist, `vllm-ascend` does not wait to ship. Instead, we run a deliberate two-stage loop:
 
 - **Fast out-of-tree incubation:** `vllm-ascend` delivers Day-0 NPU optimizations immediately by registering lazy architecture overrides via `ModelRegistry.register_model` (`ascend_model`) and isolating any transitional runtime shims inside `vllm_ascend/patch/` with tracked upstream PR plans.
-- **Graduating shared hooks into upstream vLLM:** Once an execution pattern stabilizes, `vllm-ascend` maintainers work with `#sig-extensible-hardware` to upstream a clean contract and retire the local shim. Hooks such as `register_oot` and `PluggableLayer` let backends reuse the same extension points for different kernels and layers. The `Triton Dispatcher` supports both Ascend sampling kernels and CPU launch-parameter tuning for `apply_grammar_bitmask`. At the scheduler level, `--scheduler-cls` lets users choose a custom scheduler explicitly. Two of the three committers listed for [vLLM's Plugin Interface](https://github.com/vllm-project/vllm/blob/a29e776ce1705c3976f375441aec6cb2afed8f1f/docs/governance/committers.md#L198-L200) are also [vLLM Ascend committers](https://github.com/vllm-project/vllm-ascend/blob/cf929ec9bcb1c03ea591e1459c8c8ad00d8cb26a/docs/source/community/contributors.md#L3-L8).
+- **Graduating shared hooks into upstream vLLM:** Once an execution pattern stabilizes, `vllm-ascend` maintainers work with `#sig-extensible-hardware` to upstream a clean contract and retire the local shim. Hooks such as `register_oot`, `PluggableLayer`, `register_kv_cache_dtype`, and `KVCacheConfigBuilder` let backends reuse the same extension points for custom kernels, layers, and KV cache layouts. The `Triton Dispatcher` supports both Ascend sampling kernels and CPU launch-parameter tuning for `apply_grammar_bitmask`. At the scheduler level, `--scheduler-cls` lets users choose a custom scheduler explicitly. Two of the three committers listed for [vLLM's Plugin Interface](https://github.com/vllm-project/vllm/blob/a29e776ce1705c3976f375441aec6cb2afed8f1f/docs/governance/committers.md#L198-L200) are also [vLLM Ascend committers](https://github.com/vllm-project/vllm-ascend/blob/cf929ec9bcb1c03ea591e1459c8c8ad00d8cb26a/docs/source/community/contributors.md#L3-L8).
 
 ### 3.2 Cross-Repository CI Guardrails
 
@@ -206,7 +217,7 @@ On Ascend, we are pushing for **behavioral contracts defined around data readine
 
 ## 4. Getting Started and Joining the Community
 
-Looking back at the four challenges from May 2025, we can now load the plugin across V1 processes and reuse a single attention implementation across dozens of vision and audio model files. Operator and graph hooks let Ascend use fused CANN kernels and `ACLGraph` replay behind the familiar `vllm serve` command. Across releases, interface checks on upstream PRs and NPU tests against both a pinned vLLM release and a verified `main` commit help us catch regressions.
+Looking back at the four challenges from May 2025, we can now load the plugin across V1 processes, ship Day-0 frontier models out of tree via `ModelRegistry`, and reuse a single attention implementation across dozens of shared vision and audio model files. Operator, KV cache, and graph hooks let Ascend use fused CANN kernels, heterogeneous KV cache pools, and `ACLGraph` replay behind the familiar `vllm serve` command. Across releases, interface checks on upstream PRs and NPU tests against both a pinned vLLM release and a verified `main` commit help us catch regressions.
 
 In Model Runner V2, we’re still working out how to express when each piece of data is ready. If your backend faces similar synchronization choices, we’d like to hear about them.
 

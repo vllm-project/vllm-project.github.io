@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>vLLM Ascend FX graph fusion and ACLGraph</title>
+<title>vLLM Ascend BreakableACLGraphWrapper and UpdatableGraph replay</title>
 <style>
 /* figkit.css — shared look for vLLM blog figures.
    Every figure page links this file; build.py inlines it. Do not restyle these
@@ -523,18 +523,18 @@ body {
 <body>
 <div class="fig" id="fig">
   <div class="fig-head">
-    <p class="fig-kicker">Graph execution</p>
-    <h1 class="fig-title">From eager ops to graph replay</h1>
+    <p class="fig-kicker">Static graph execution</p>
+    <h1 class="fig-title">Compilation-free capture and ACLGraph replay</h1>
   </div>
   <div class="fig-frame"><span class="fig-corners"></span>
     <svg class="fig-stage" id="stage" viewBox="0 0 736 286" role="img"
-      aria-label="AS-IS vs TO-BE at compile time and runtime: FX passes fuse Add+RMSNorm+Quant and QKNorm+RoPE while PyTorch meta functions eliminate custom C++ op graph breaks; ACLGraph static replay eliminates eager per-op CPU launch gaps across a GQA MoE decode step."></svg>
+      aria-label="AS-IS vs TO-BE for graph capture and runtime execution: BreakableACLGraphWrapper splits and captures NPU graph segments at runtime without model compilation, UpdatableGraph updates attention parameters in place on an update stream, and ACLGraph static replay eliminates eager per-op CPU launch gaps across a decode step."></svg>
   </div>
   <div class="fig-legend">
-    <span><i class="m-computed"></i>Unfused op</span>
-    <span><i class="m-skipped"></i>Break or idle gap</span>
-    <span><i class="m-accent"></i>Fused kernel</span>
-    <span><i class="m-green"></i>Meta ops or replay</span>
+    <span><i class="m-computed"></i>Eager op or launch</span>
+    <span><i class="m-skipped"></i>Recapture or idle gap</span>
+    <span><i class="m-accent"></i>Captured NPUGraph</span>
+    <span><i class="m-green"></i>In-place update or replay</span>
   </div>
 </div>
 <script>
@@ -559,40 +559,37 @@ body {
   function drawWide() {
     S.setAttribute("viewBox", "0 0 736 286");
 
-    // Part 1: Compile-Time AS-IS -> TO-BE
-    FK.text(S, 0, 14, "1 · COMPILE TIME · FX LOWERING & GRAPH CAPTURE", "t-head");
+    // Part 1: Graph Capture & In-Place Update AS-IS -> TO-BE
+    FK.text(S, 0, 14, "1 · GRAPH CAPTURE · COMPILATION-FREE SPLIT & IN-PLACE TASK UPDATE", "t-head");
     FK.text(S, 0, 42, "AS-IS", "t-tag-mut");
     FK.text(S, 0, 90, "TO-BE", "t-tag-gold");
 
-    // Group 1: Add + RMSNorm + Quant -> AddRMSNormQuant
-    box(60,  24, 76, 28, "m-computed", "Add");
-    box(140, 24, 86, 28, "m-computed", "RMSNorm");
-    box(230, 24, 74, 28, "m-computed", "Quant");
-    arrow(182, 52, 182, 70, true);
-    box(60,  72, 244, 28, "m-accent", "AddRMSNormQuant Pass", "t-mono-s");
+    // Group 1: External / compiler tracing -> BreakableACLGraphWrapper
+    box(60,  24, 224, 28, "m-skipped", "External Graph / Trace Breaks");
+    arrow(172, 52, 172, 70, true);
+    box(60,  72, 224, 28, "m-accent",  "BreakableACLGraph (0 Compile)", "t-mono-s");
 
-    // Group 2: QK Norm + RoPE -> QKNormRope
-    box(320, 24, 96, 28, "m-computed", "QK Norm");
-    box(420, 24, 96, 28, "m-computed", "RoPE");
-    arrow(418, 52, 418, 70, true);
-    box(320, 72, 196, 28, "m-accent", "QKNormRope Pass", "t-mono-s");
+    // Group 2: Full graph recapture on attention metadata -> UpdatableGraph stream update
+    box(296, 24, 216, 28, "m-skipped", "Recapture on Attn Metadata");
+    arrow(404, 52, 404, 70, true);
+    box(296, 72, 216, 28, "m-green",   "UpdatableGraph Stream Update", "t-mono-s");
 
-    // Group 3: Opaque C++ graph break -> aclnn Meta Ops (0 breaks)
-    box(532, 24, 204, 28, "m-skipped", "No Meta (Graph Break)");
-    arrow(634, 52, 634, 70, true);
-    box(532, 72, 204, 28, "m-green",   "aclnn Meta Ops (0 Breaks)", "t-mono-s");
+    // Group 3: Host sync on expert rebalancing -> Async HIXL EPLB
+    box(524, 24, 212, 28, "m-skipped", "Host Sync on Expert Move");
+    arrow(630, 52, 630, 70, true);
+    box(524, 72, 212, 28, "m-green",   "Async HIXL EPLB (0 Sync)", "t-mono-s");
 
     FK.svg("line", { x1: 0, y1: 116, x2: 736, y2: 116, class: "m-rule" }, S);
 
-    // Part 2: Runtime AS-IS vs TO-BE (consistent GQA + MoE decode step, e.g. Qwen3.6-35B-A3B)
+    // Part 2: Runtime AS-IS vs TO-BE (consistent GQA / MoE decode step, e.g. Qwen3.6-35B-A3B)
     const X0 = 60, H = 24;
     FK.text(S, 0, 136, "2 · RUNTIME AS-IS · EAGER PER-OP DISPATCH", "t-head");
     FK.text(S, 0, 160, "CPU", "t-mut");
     FK.text(S, 0, 188, "NPU", "t-mut");
 
     const eagerSegs = [
-      { gap: 42, w: 88,  cls: "m-computed", lab: "Add·Norm·Q" },
-      { gap: 42, w: 82,  cls: "m-computed", lab: "QK·RoPE" },
+      { gap: 42, w: 88,  cls: "m-computed", lab: "Norm·QKV" },
+      { gap: 42, w: 82,  cls: "m-computed", lab: "RoPE·KV" },
       { gap: 42, w: 96,  cls: "m-window",   lab: "Paged Attn" },
       { gap: 42, w: 88,  cls: "m-computed", lab: "Gate·EPLB" },
       { gap: 42, w: 112, cls: "m-window",   lab: "NZ Experts" }
@@ -613,16 +610,16 @@ body {
     FK.text(S, 0, Y + 54, "NPU", "t-mut");
 
     box(X0, Y + 8, 72, H, "m-green-strong", "1 replay", "t-mono-s");
-    FK.text(S, X0 + 84, Y + 24, "UpdatableGraph · in-place EPLB (0 sync)", "t-sub-s");
+    FK.text(S, X0 + 84, Y + 24, "UpdatableGraph · async EPLB (0 host sync)", "t-sub-s");
 
     let gx = X0 + 14;
     const g0 = gx;
     const graphSegs = [
-      { w: 76,  cls: "m-accent", lab: "NormQuant" },
-      { w: 70,  cls: "m-accent", lab: "QKRoPE" },
-      { w: 96,  cls: "m-window", lab: "Paged Attn" },
-      { w: 76,  cls: "m-green",  lab: "GateEPLB" },
-      { w: 112, cls: "m-window", lab: "NZ Experts" }
+      { w: 88,  cls: "m-accent", lab: "Norm·QKV" },
+      { w: 82,  cls: "m-accent", lab: "RoPE·KV" },
+      { w: 96,  cls: "m-green",  lab: "Updated Attn" },
+      { w: 88,  cls: "m-green",  lab: "Gate·EPLB" },
+      { w: 112, cls: "m-accent", lab: "NZ Experts" }
     ];
     graphSegs.forEach((s) => {
       box(gx, Y + 38, s.w, H, s.cls, s.lab);
@@ -635,26 +632,26 @@ body {
       x1: gx + 10, y1: Y + 54, x2: endBefore - 2, y2: Y + 54,
       class: "m-line", "marker-start": "url(#fk-arrow)", "marker-end": "url(#fk-arrow)"
     }, S);
-    FK.text(S, (gx + endBefore) / 2 + 4, Y + 45, "Saved launch & fusion time", "t-sub-s", mid);
+    FK.text(S, (gx + endBefore) / 2 + 4, Y + 45, "Saved CPU launch overhead", "t-sub-s", mid);
     FK.svg("line", { x1: endBefore, y1: 198, x2: endBefore, y2: Y + 64, class: "m-ghost" }, S);
   }
 
   function drawNarrow() {
     S.setAttribute("viewBox", "0 0 360 356");
 
-    FK.text(S, 0, 14, "1 · COMPILE TIME (AS-IS → TO-BE)", "t-head");
+    FK.text(S, 0, 14, "1 · GRAPH CAPTURE (AS-IS → TO-BE)", "t-head");
     // Row 1
-    box(0,   24, 156, 28, "m-computed", "Add + Norm + Quant");
+    box(0,   24, 156, 28, "m-skipped",  "External / Trace Break");
     arrow(158, 38, 174, 38, true);
-    box(176, 24, 184, 28, "m-accent",   "AddRMSNormQuant", "t-mono-s");
+    box(176, 24, 184, 28, "m-accent",   "BreakableACLGraph", "t-mono-s");
     // Row 2
-    box(0,   60, 156, 28, "m-computed", "QK Norm + RoPE");
+    box(0,   60, 156, 28, "m-skipped",  "Recapture Attn Meta");
     arrow(158, 74, 174, 74, true);
-    box(176, 60, 184, 28, "m-accent",   "QKNormRope Pass", "t-mono-s");
+    box(176, 60, 184, 28, "m-green",    "UpdatableGraph", "t-mono-s");
     // Row 3
-    box(0,   96, 156, 28, "m-skipped",  "No Meta (Graph Break)");
+    box(0,   96, 156, 28, "m-skipped",  "Sync Expert Move");
     arrow(158, 110, 174, 110, true);
-    box(176, 96, 184, 28, "m-green",    "aclnn Meta (0 Breaks)", "t-mono-s");
+    box(176, 96, 184, 28, "m-green",    "Async EPLB (0 Sync)", "t-mono-s");
 
     FK.svg("line", { x1: 0, y1: 140, x2: 360, y2: 140, class: "m-rule" }, S);
 
@@ -686,16 +683,16 @@ body {
 
     let gx = 52;
     [
-      { w: 54, c: "m-accent", l: "NormQ" },
-      { w: 50, c: "m-accent", l: "RoPE" },
-      { w: 56, c: "m-window", l: "Attn" },
-      { w: 72, c: "m-window", l: "MoE" }
+      { w: 56, c: "m-accent", l: "NormQ" },
+      { w: 52, c: "m-accent", l: "RoPE" },
+      { w: 56, c: "m-green",  l: "Attn" },
+      { w: 72, c: "m-accent", l: "MoE" }
     ].forEach((s) => {
       box(gx, Y + 36, s.w, 22, s.c, s.l);
       gx += s.w;
     });
     FK.svg("rect", { x: 49, y: Y + 33, width: gx - 46, height: 28, class: "m-focus" }, S);
-    FK.text(S, 42, Y + 82, "Continuous NPU execution (launch gaps eliminated)", "t-sub-s");
+    FK.text(S, 42, Y + 82, "Continuous NPU execution (CPU launch gaps removed)", "t-sub-s");
   }
 
   function fit() {
