@@ -195,7 +195,7 @@ To match an incoming request, the scheduler queries the index using the engine's
 
 **Model and engine.** We ran DeepSeek-V4.1-Flash-1017 with DSpark speculative decoding on both platforms. Our vLLM 0.32.0 configuration enabled prefix caching and limited each data-parallel (DP) rank to 32 concurrent sequences and 8,192 tokens per batch. On Ascend 910C, we used W4A8 quantization.
 
-**Worker dependencies.** For disaggregated serving, vLLM-Router used vLLM 0.32.0 workers with experimental patches for prefill progress reporting on P and short-suffix bypass on D. The colocated tests did not use this configuration. We submitted the changes for upstream review, covering [prefill progress reporting](https://github.com/vllm-project/vllm/pull/68044) in vLLM and [progress feedback](https://github.com/vllm-project/router/pull/469) and [prefill bypass](https://github.com/vllm-project/router/pull/579) in vLLM-Router.
+**Worker configuration.** For the disaggregated vLLM-Router runs, we used patched vLLM 0.32.0 workers. P workers reported how many tokens remained to prefill for each request. D workers checked their local KV cache to verify that the uncached suffix fit their prefill budget.
 
 **Hardware.** Both clusters had two servers. Each NVIDIA H20-3e server had 8 GPUs with 140 GB per GPU. Each Ascend 910C server had 16 dies with 64 GB per die.
 
@@ -207,8 +207,8 @@ We compared vLLM-Router, vLLM-Router 0.1.15, Dynamo, and SMG on both platforms. 
 
 | System | Router-to-worker protocol | Features enabled |
 | --- | --- | --- |
-| [vLLM-Router](https://github.com/vllm-project/router/tree/feat/agent-multi-turn-blog) | gRPC | Tokenizer cache, Agent-Aware admission control, KV-aware load balancing, session affinity |
-| [vLLM-Router 0.1.15](https://github.com/vllm-project/router/tree/v0.1.15) | HTTP | Consistent hashing |
+| vLLM-Router | gRPC | Tokenizer cache, Agent-Aware admission control, KV-aware load balancing, session affinity |
+| vLLM-Router 0.1.15 | HTTP | Consistent hashing |
 | Dynamo v1.7.0 | gRPC | Tokenizer cache, KV-aware routing, session affinity, ThunderAgent admission |
 | SMG v1.15.0 | gRPC | Tokenizer cache, KV-aware routing, session affinity, global priority admission with one request class |
 
@@ -358,7 +358,12 @@ vLLM-Router extends scheduling from individual requests to multi-turn programs. 
 
 ## Quick start
 
-Follow the [vLLM-Router quick start](https://github.com/vllm-project/router#quick-start) to deploy the service. Add `--enable-program-scheduling` at startup and send the same Program ID on every turn of a given agent.
+[KV-aware program scheduling](https://github.com/vllm-project/router/pull/797) is available on the vLLM-Router `main` branch. Both deployment modes use `--enable-program-scheduling --policy kv_aware` at startup.
+
+- **[Colocated serving](https://github.com/vllm-project/router/blob/main/docs/program_scheduling/program-scheduling.md#launch-the-router).** With gRPC workers, set `capacity_first_binding` to `true` and `binding_strategy` to `"kv_aware"` in the JSON passed to `--program-scheduling-config-json`.
+- **[Disaggregated serving](https://github.com/vllm-project/router/blob/main/docs/program_scheduling/pd-program-scheduling.md#static-grpc-pd).** Use the same placement settings with static gRPC workers and NIXL pull. Configure KV capacity per D rank and disable batch-gain admission. Upstream vLLM supports `--enable-prefill-progress` on P through its Rust gRPC frontend. To bypass P for short suffixes, D must advertise local prefill support and enforce the token budget using its own KV cache.
+
+In either deployment, send the same Program ID on every turn of a given agent.
 
 ```json
 {
@@ -369,8 +374,6 @@ Follow the [vLLM-Router quick start](https://github.com/vllm-project/router#quic
   }
 }
 ```
-
-See the [program scheduling guide](https://github.com/vllm-project/router/blob/main/docs/program_scheduling/program-scheduling.md#launch-the-router) for the full launch command. The prefill progress reporting and short-suffix bypass used in our disaggregated tests also require experimental patches.
 
 ## Acknowledgments
 
