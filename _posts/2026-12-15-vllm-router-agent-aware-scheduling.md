@@ -358,10 +358,17 @@ vLLM-Router extends scheduling from individual requests to multi-turn programs. 
 
 ## Quick start
 
-[KV-aware program scheduling](https://github.com/vllm-project/router/pull/797) is available on the vLLM-Router `main` branch. Both deployment modes use `--enable-program-scheduling --policy kv_aware` at startup.
+[KV-aware program scheduling](https://github.com/vllm-project/router/pull/797) is available on the vLLM-Router `main` branch. Start by enabling [prefix caching and KV events](https://github.com/vllm-project/router/blob/main/docs/load_balancing/kv_aware.md#configure-the-workers) on your gRPC workers.
 
-- **[Colocated serving](https://github.com/vllm-project/router/blob/main/docs/program_scheduling/program-scheduling.md#launch-the-router).** With gRPC workers, set `capacity_first_binding` to `true` and `binding_strategy` to `"kv_aware"` in the JSON passed to `--program-scheduling-config-json`.
-- **[Disaggregated serving](https://github.com/vllm-project/router/blob/main/docs/program_scheduling/pd-program-scheduling.md#static-grpc-pd).** Use the same placement settings with static gRPC workers and NIXL pull. Configure KV capacity per D rank and disable batch-gain admission. Upstream vLLM supports `--enable-prefill-progress` on P through its Rust gRPC frontend. To bypass P for short suffixes, D must advertise local prefill support and enforce the token budget using its own KV cache.
+For **colocated serving**, this example enables KV-aware routing and checks capacity before binding a new program to a replica. It assumes two workers serving a full-attention model.
+
+```bash
+vllm-router --worker-urls grpc://worker-0:50051 grpc://worker-1:50051 \
+  --enable-program-scheduling --policy kv_aware \
+  --program-scheduling-config-json '{"capacity_first_binding":true,"binding_strategy":"kv_aware"}'
+```
+
+For **[disaggregated serving](https://github.com/vllm-project/router/blob/main/docs/program_scheduling/pd-program-scheduling.md#static-grpc-pd)**, use the same placement settings with static gRPC workers and NIXL pull. Configure KV capacity per D rank and disable batch-gain admission. Upstream vLLM supports `--enable-prefill-progress` on P through its Rust gRPC frontend. To bypass P for short suffixes, D must advertise local prefill support and enforce the token budget using its own KV cache.
 
 In either deployment, send the same Program ID on every turn of a given agent.
 
@@ -379,7 +386,7 @@ In either deployment, send the same Program ID on every turn of a given agent.
 
 The vLLM-Router community worked together to improve scheduling for multi-turn agents. We especially thank the following teams and individuals.
 
-- Bugen Zhao, Roger Wang, Tianyu Guo, Kevin Luu, and others on the **Inferact team** supported the development and continued evolution of vLLM-Router.
+- Bugen Zhao, Nick Hill, Roger Wang, Tianyu Guo, Kevin Luu, and others on the **Inferact team** supported the development and continued evolution of vLLM-Router.
 - At **InferMatrix**, Hongsheng Liu, Hang Wu, Haichuan Hu, Tengwen Liang, TAI Ho Chiu Hero, Mingjue Zhu, Yu Wang, Weiqing Chen, Bingyu Liu, and Jianjuan Yang worked together to design and implement scheduling policies for multi-turn agents.
 - **Yanchang Niu** contributed an early implementation of program scheduling.
 - Xuxiong Chen, Yongchun Li, and their colleagues on the **China Merchants Bank development team** provided technical support to improve the reliability of KV events.
