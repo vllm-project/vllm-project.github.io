@@ -195,9 +195,9 @@ To match an incoming request, the scheduler queries the index using the engine's
 
 ### 1. Experimental setup
 
-**Model and engine.** We ran DeepSeek-V4.1-Flash-1017 with DSpark speculative decoding on both platforms. On H20-3e, we used vLLM 0.32.0 with prefix caching, up to 32 concurrent sequences per data-parallel (DP) rank, and an 8,192-token batch limit. On Ascend 910C, we used W4A8 quantization.
+**Model and engine.** Both platforms ran DeepSeek-V4.1-Flash-1017 on vLLM 0.32.0 with DSpark speculative decoding. On H20-3e, we enabled prefix caching and allowed up to 32 concurrent sequences per data-parallel (DP) rank and 8,192 tokens per batch. On Ascend 910C, we used vLLM-Ascend 0.32.0 with W4A8 quantization.
 
-**Disaggregated workers.** All four H20-3e configurations used the same backported NIXL fix. Only the experimental vLLM-Router build used additional worker patches for per-request prefill progress on P and a local KV budget check for short-suffix bypass on D. The 0.1.15 baseline used the Python HTTP server, Dynamo used the packaged `vllm-rs` frontend, and SMG used its Rust gRPC servicer.
+**Disaggregated workers.** All four H20-3e configurations used the same [backported NIXL fix](https://github.com/vllm-project/vllm/commit/31f173d26d93d3e268c541b624969ffc35829c49). Only the experimental vLLM-Router configuration used additional worker patches for per-request prefill progress on P and a local KV budget check for short-suffix bypass on D. The 0.1.15 baseline used the Python HTTP server, Dynamo used the packaged `vllm-rs` frontend, and SMG used its Rust gRPC servicer.
 
 **Hardware.** Both clusters had two servers. Each NVIDIA H20-3e server had 8 GPUs with 140 GB per GPU. Each Ascend 910C server had 16 dies with 64 GB per die.
 
@@ -205,7 +205,11 @@ To match an incoming request, the scheduler queries the index using the engine's
 
 **Workload.** We replayed AgentX Full (`semianalysis_cc_traces_weka_062126`) on both clusters. The dataset contains 393 source sessions and 98,827 model requests. The [InferenceX AgentX Harness 1.0.14](https://github.com/SemiAnalysisAI/agentx-harness/tree/agentx-v1.0.14) sent streaming HTTP requests in the original turn order, preserving subagent dependencies. When a trace and all its subtasks were idle, the harness capped the gap at 300 seconds. When the entire replay was idle, it capped the gap at 10 seconds. On both platforms, each data point came from a single replay with a one-hour measurement window and random seed 42.
 
-**Systems under test.** Our baseline is vLLM-Router 0.1.15 with session-based consistent hashing. On H20-3e, the *vLLM-Router* series uses separate builds for [colocated serving](https://github.com/vllm-project/router/commit/d6d2811e386acc51dca5d5999b32aee568f6282f) and [disaggregated serving](https://github.com/vllm-project/router/commit/afd9ba37c240f6cae703c4c8d4b11b23790c2d08), with additional patches for the latter. We kept each system's settings fixed within each deployment and varied only the number of concurrent sessions (C). We tested C8, C32, C64, and C128 on H20-3e and C16, C32, C64, and C96 on Ascend 910C.
+**Systems under test.** We used session-based consistent hashing in vLLM-Router 0.1.15, the last release before [program scheduling was introduced](https://github.com/vllm-project/router/releases/tag/v0.1.16). For colocated serving, both H20-3e and Ascend 910C used the [same vLLM-Router commit](https://github.com/vllm-project/router/commit/d6d2811e386acc51dca5d5999b32aee568f6282f). For disaggregated serving on H20-3e, we used a [separate revision](https://github.com/vllm-project/router/commit/afd9ba37c240f6cae703c4c8d4b11b23790c2d08) with [router and worker patches](/assets/repro/2026-12-28-vllm-router-agent-aware-scheduling/pd-patches.zip).
+
+**The results labeled *vLLM-Router* come from experimental builds that predate [#797](https://github.com/vllm-project/router/pull/797).** We have not rerun the benchmarks on `main`, so results with the [Quick Start](#quick-start) configuration may differ.
+
+We kept each system's settings fixed within each deployment and varied only the number of concurrent sessions (C). We tested C8, C32, C64, and C128 on H20-3e and C16, C32, C64, and C96 on Ascend 910C.
 
 | System | Router-to-worker protocol | Features enabled |
 | --- | --- | --- |
@@ -265,6 +269,7 @@ On H20-3e, **SMG had the lowest mean TTFT at C8, C32, and C64**. At C32, it aver
   <br>
   <em>Figure 11a. Colocated TTFT on H20-3e.</em>
 </p>
+
 On Ascend 910C, vLLM-Router's mean TTFT was 12.00%–33.35% lower than 0.1.15 across the four concurrency levels. At C64, mean TTFT fell from 3.21 to 2.14 seconds, 16.23% lower than Dynamo's and 26.04% lower than SMG's. At C16, SMG had the lowest mean TTFT (914 ms), with vLLM-Router at 938 ms.
 
 <p align="center">
@@ -280,6 +285,7 @@ At C64, vLLM-Router recorded the lowest mean TPOT on both platforms. At C128 on 
   <br>
   <em>Figure 12a. Colocated TPOT on H20-3e.</em>
 </p>
+
 At C64 on Ascend 910C, vLLM-Router's mean TPOT was **63.72 ms**, 30.46% below 0.1.15, 14.89% below Dynamo, and 20.64% below SMG.
 
 <p align="center">
@@ -346,7 +352,11 @@ At C8, C32, and C64, **mean TPOT was 7.8%–9.6% higher with vLLM-Router than wi
 
 **At C128, the two prefill queues were more evenly balanced with vLLM-Router than with 0.1.15.** Version 0.1.15 hashes each session to a fixed P and D. vLLM-Router keeps the D binding but chooses P on each turn. Both configurations had P-side prefix hit rates near 95%, yet the mean absolute gap between the two P queue lengths was 9.33 requests with vLLM-Router versus 29.22 with 0.1.15, **a 68.1% difference**.
 
-Mean engine queue time fell from 29.27 to 14.88 seconds on P and from 6.98 to 1.58 seconds on D. These counters exclude gateway waits. To compare the full request path, we matched 7,252 requests using the same criteria as in Figure 13. Including gateway waits, mean E2E was **6.88 seconds shorter** with vLLM-Router (56.095 vs. 62.978 seconds).
+Mean engine queue time fell from 29.27 to 14.88 seconds on P and from 6.98 to 1.58 seconds on D. But the experimental build also queued requests at the gateway before dispatching them to P. **Gateway wait averaged an estimated 16.87 seconds**, including 1.97 seconds for program admission and 14.90 seconds waiting for the target D to accept another in-flight request.
+
+Adding the stage means puts total queueing at about **33.33 seconds with vLLM-Router versus 36.25 seconds with 0.1.15**. These are estimates because the stage counters cover slightly different request populations. At the client, mean TTFT fell by 3.66 seconds, from 41.30 to 37.64 seconds.
+
+Across 7,252 requests matched as in Figure 13, mean E2E including gateway waits was **6.88 seconds shorter** with vLLM-Router (56.095 vs. 62.978 seconds).
 
 <p align="center">
   <a href="/assets/figures/2026-12-28-vllm-router-agent-aware-scheduling/disaggregated-load.png"><img src="/assets/figures/2026-12-28-vllm-router-agent-aware-scheduling/disaggregated-load.png" alt="Average absolute gap between prefill queue lengths and average total running decode sequences at C128." width="100%" loading="lazy"></a>
