@@ -12,7 +12,7 @@ tags:
   - vllm-ascend
 ---
 
-Two years ago, when we co-authored [vLLM's original hardware plugin RFC](https://github.com/vllm-project/vllm/issues/11162) and launched [**vLLM Ascend**](https://github.com/vllm-project/vllm-ascend) (`vllm-ascend`), our goal was straightforward: run Ascend NPUs natively on vLLM without maintaining a lagging fork or scattering `if/else` device branches across `vllm` core. By the time we published [our May 2025 progress report](https://vllm.ai/blog/2025-05-12-hardware-plugin), `vllm-ascend` had proven that an out-of-tree Python package could boot cleanly by implementing `Platform`, `Worker`, `ModelRunner`, `AttentionBackend`, and `Communicator`—the same out-of-tree plugin model that now underpins TPU, Gaudi, Spyre, and Tenstorrent backends across the community.
+Two years ago, when we co-authored [vLLM's original hardware plugin RFC](https://github.com/vllm-project/vllm/issues/11162) and launched [**vLLM Ascend**](https://github.com/vllm-project/vllm-ascend) (`vllm-ascend`), our goal was straightforward: run Ascend NPUs natively on vLLM without maintaining a lagging fork or scattering `if/else` device branches across `vllm` core. By the time we published [our May 2025 progress report](https://vllm.ai/blog/2025-05-12-hardware-plugin), `vllm-ascend` had proven that an out-of-tree Python package could boot cleanly by implementing `Platform`, `Worker`, `ModelRunner`, `AttentionBackend`, and `Communicator`. That same out-of-tree plugin model now underpins TPU, Gaudi, Spyre, and Tenstorrent backends across the community.
 
 At the end of that May 2025 post, we listed four open challenges for `vllm-ascend`'s next phase:
 
