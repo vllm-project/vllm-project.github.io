@@ -156,7 +156,7 @@ The middle panel of Figure 2 shows the LoRA run from the opening example. Each s
 
 ## Cost
 
-Generation took longer in all four workloads in Figure 3. In the first workload, total step time fell.
+Generation took longer in all four workloads in Figure 3. In the first workload, total step time fell. Peak GPU memory was lower in all four.
 
 The rollout engine runs a decoding step for each token it generates. The actor merges LoRA weights once per weight sync. As responses get longer, decoding accounts for a larger share of step time.
 
@@ -175,6 +175,8 @@ Once sampling and recomputation agree bit for bit, the trainer can use `rollout_
 **Training the experts.** The third group keeps the expert weights fixed and updates the rest of the model. The fourth updates the experts too. To fit the model and optimizer state on four H20s, the trainer offloads parameters and optimizer state to host memory between phases. With `true_on_policy` enabled, recomputation, the actor update and weight sync together take 62.3 seconds in this group, up from 13.0 seconds with frozen experts.
 
 **Why did the actor get faster?** In the long-response LoRA run, recomputation fell from 2.52 to 1.84 seconds and the update from 8.56 to 6.62 seconds. The extra expert pass adds work, but both phases also compute log-probs. A separate actor profile showed 4,198 calls to `log_softmax` in one baseline update. The V1-compatible path applies `log_softmax` to a block of rows at a time, cutting that per-row overhead in both phases.
+
+**GPU memory.** Each card holds one rollout rank and one actor rank. Memory use was read from `nvidia-smi` every five seconds, and the peak is the highest reading on any card during a run. An H20 has 95.6 GiB. With `true_on_policy` enabled, the peak for short LoRA responses was 62.2 GiB, against 63.1 for the baseline. For long responses it was 72.6 against 78.0 GiB, and with frozen experts 73.5 against 79.7 GiB. With trainable experts on four H20s, it was 78.6 against 85.4 GiB. With `bypass_mode`, the long-response peak stayed at 72.6 GiB.
 
 ## Rollout kernels that keep the bits
 
@@ -203,6 +205,8 @@ The batch-size check sits inside a custom op. With the check in the module's `fo
 **Short responses.** At natural length, generation fell from 3.26 to 2.83 seconds and step time from 10.92 to 10.49 seconds.
 
 Generation is still slower than the baseline. RMSNorm, RoPE and routing follow Transformers' order of operations as separate custom ops. In a rollout profile at TP=1, these small kernels took 616 milliseconds over 323,011 launches, against 162 milliseconds over 66,790 for the baseline.
+
+**GPU memory.** The subclass did not raise peak memory. For long LoRA responses, B and C both reached 70.6 GiB per card, against 77.0 for the baseline. With frozen experts, both reached 71.4 GiB, against 78.6. At natural length, B reached 60.2 GiB and C 60.1, against 62.7 for the baseline.
 
 ## Enabling bitwise agreement in verl-omni
 
