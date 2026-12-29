@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 508" class="zd-fig" width="720" height="508" font-family="system-ui,-apple-system,'Segoe UI',sans-serif" role="img" aria-label="Both engines adapt RoPE frequencies and batch invariance. Arrows point to the reference implementation for each remaining operation.">
+<style>
+.zd-fig{--zd-surface:#ffffff;--zd-ink:#191919;--zd-ink2:#666666;--zd-grid:#e7e7e7;--zd-axis:#c2c2c2;--zd-border:rgba(11,11,11,.10);
+--zd-s1:#1867bd;--zd-s2:#f47230;--zd-s3:#00b894;--zd-s4:#f2a600;--zd-other:#c2c2c2;--zd-tint:#e6f0fc;}
+@media (prefers-color-scheme: dark){
+.zd-fig{--zd-surface:#191919;--zd-ink:#efefef;--zd-ink2:#9c9c9c;--zd-grid:#303030;--zd-axis:#474747;
+--zd-border:rgba(255,255,255,.10);--zd-s1:#286dc1;--zd-s2:#e76624;--zd-s3:#00a888;--zd-s4:#d28e05;--zd-other:#474747;--zd-tint:#14304f}
+}
+.zd-fig .zd-card{fill:var(--zd-surface);stroke:var(--zd-border)}
+.zd-fig text{fill:var(--zd-ink2);font-size:12px}
+.zd-fig .zd-ink{fill:var(--zd-ink)}
+.zd-fig .zd-b{font-weight:600}
+.zd-fig .zd-halo{paint-order:stroke;stroke:var(--zd-surface);stroke-width:4px;stroke-linejoin:round}
+.zd-fig .zd-in{fill:#ffffff;font-size:11px;font-weight:600}
+.zd-fig .zd-dark-text{fill:#111111;font-size:11px;font-weight:600}
+.zd-fig .zd-head-text{fill:var(--zd-ink)}
+.zd-fig .zd-num{font-variant-numeric:tabular-nums}
+.zd-fig .zd-grid{stroke:var(--zd-grid);stroke-width:1}
+.zd-fig .zd-axis{stroke:var(--zd-axis);stroke-width:1}
+.zd-fig .zd-gap{stroke:var(--zd-surface);stroke-width:2}
+.zd-fig .zd-f1{fill:var(--zd-s1)}.zd-fig .zd-f2{fill:var(--zd-s2)}.zd-fig .zd-f3{fill:var(--zd-s3)}.zd-fig .zd-f4{fill:var(--zd-s4)}
+.zd-fig .zd-f5{fill:var(--zd-other)}
+.zd-fig .zd-l1{stroke:var(--zd-s1)}.zd-fig .zd-l2{stroke:var(--zd-s2)}
+.zd-fig .zd-line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.zd-fig .zd-moved{fill:var(--zd-tint);stroke:var(--zd-s1);stroke-width:1.5}
+.zd-fig .zd-kept{fill:none;stroke:var(--zd-axis);stroke-width:1}
+.zd-fig .zd-arrow{stroke:var(--zd-s1);stroke-width:2;fill:none}
+.zd-fig .zd-head{fill:var(--zd-s1)}
+</style>
+<rect class="zd-card" x="0.5" y="0.5" width="719" height="507" rx="8"/>
+<rect class="zd-moved" x="20" y="16" width="14" height="12" rx="3"/>
+<text x="40.0" y="26.5">modified</text>
+<rect class="zd-kept" x="150" y="16" width="14" height="12" rx="3"/>
+<text x="170.0" y="26.5">unchanged</text>
+<line class="zd-arrow" x1="280" y1="22" x2="300" y2="22"/><path class="zd-head" d="M306,22 l-8,-4.5 v9 z"/>
+<text x="312.0" y="26.5">follows</text>
+<text x="299.0" y="58.0" class="zd-ink zd-b" text-anchor="middle">HF actor (Transformers + FSDP2)</text>
+<text x="577.0" y="58.0" class="zd-ink zd-b" text-anchor="middle">vLLM-Omni rollout</text>
+<text x="20.0" y="96.0" class="zd-ink zd-b">Attention</text>
+<rect class="zd-moved" x="176" y="70" width="246" height="44" rx="6"/>
+<text x="299.0" y="89.0" class="zd-ink" text-anchor="middle">registered attention function</text>
+<text x="299.0" y="105.0" text-anchor="middle">FlashAttention-3 varlen kernel</text>
+<rect class="zd-kept" x="454" y="70" width="246" height="44" rx="6"/>
+<text x="577.0" y="89.0" class="zd-ink" text-anchor="middle">FlashAttention-3 on Hopper</text>
+<text x="577.0" y="105.0" text-anchor="middle">as vLLM ships it</text>
+<line class="zd-arrow" x1="427" y1="92" x2="442" y2="92"/><path class="zd-head" d="M449,92 l-8,-4.5 v9 z"/>
+<text x="20.0" y="150.0" class="zd-ink zd-b">MoE experts</text>
+<rect class="zd-moved" x="176" y="124" width="246" height="44" rx="6"/>
+<text x="299.0" y="143.0" class="zd-ink" text-anchor="middle">registered experts implementation</text>
+<text x="299.0" y="159.0" text-anchor="middle">returns the fused_experts output</text>
+<rect class="zd-kept" x="454" y="124" width="246" height="44" rx="6"/>
+<text x="577.0" y="143.0" class="zd-ink" text-anchor="middle">fused_experts kernel</text>
+<text x="577.0" y="159.0" text-anchor="middle">as vLLM ships it</text>
+<line class="zd-arrow" x1="427" y1="146" x2="442" y2="146"/><path class="zd-head" d="M449,146 l-8,-4.5 v9 z"/>
+<text x="20.0" y="204.0" class="zd-ink zd-b">RoPE frequencies</text>
+<rect class="zd-moved" x="176" y="178" width="246" height="44" rx="6"/>
+<text x="299.0" y="197.0" class="zd-ink" text-anchor="middle">ExactMRotaryEmbedding</text>
+<text x="299.0" y="213.0" text-anchor="middle">fp32 frequencies stored as int32 bits</text>
+<rect class="zd-moved" x="454" y="178" width="246" height="44" rx="6"/>
+<text x="577.0" y="197.0" class="zd-ink" text-anchor="middle">HFNumericsRotaryEmbedding</text>
+<text x="577.0" y="213.0" text-anchor="middle">hf_mrope uses fp32 products</text>
+<text x="20.0" y="258.0" class="zd-ink zd-b">Log-prob formula</text>
+<rect class="zd-moved" x="176" y="232" width="246" height="44" rx="6"/>
+<text x="299.0" y="251.0" class="zd-ink" text-anchor="middle">fp32 log_softmax, then gather</text>
+<text x="299.0" y="267.0" text-anchor="middle">matches the V1 sampler</text>
+<rect class="zd-kept" x="454" y="232" width="246" height="44" rx="6"/>
+<text x="577.0" y="251.0" class="zd-ink" text-anchor="middle">fp32 log_softmax, then gather</text>
+<text x="577.0" y="267.0" text-anchor="middle">the sampler&#x27;s own formula</text>
+<line class="zd-arrow" x1="427" y1="254" x2="442" y2="254"/><path class="zd-head" d="M449,254 l-8,-4.5 v9 z"/>
+<text x="20.0" y="312.0" class="zd-ink zd-b">TP &gt; 1 partial sums</text>
+<rect class="zd-moved" x="176" y="286" width="246" height="44" rx="6"/>
+<text x="299.0" y="305.0" class="zd-ink" text-anchor="middle">splits o_proj and experts by rank</text>
+<text x="299.0" y="321.0" text-anchor="middle">adds partials in fp32, rounds once</text>
+<rect class="zd-kept" x="454" y="286" width="246" height="44" rx="6"/>
+<text x="577.0" y="305.0" class="zd-ink" text-anchor="middle">fixed-order fp32 all-reduce</text>
+<text x="577.0" y="321.0" text-anchor="middle">under batch invariance</text>
+<line class="zd-arrow" x1="427" y1="308" x2="442" y2="308"/><path class="zd-head" d="M449,308 l-8,-4.5 v9 z"/>
+<text x="20.0" y="366.0" class="zd-ink zd-b">LoRA</text>
+<rect class="zd-moved" x="176" y="340" width="246" height="44" rx="6"/>
+<text x="299.0" y="359.0" class="zd-ink" text-anchor="middle">linears forward with W + B·A·scaling</text>
+<text x="299.0" y="375.0" text-anchor="middle">one merge shared with the export</text>
+<rect class="zd-kept" x="454" y="340" width="246" height="44" rx="6"/>
+<text x="577.0" y="359.0" class="zd-ink" text-anchor="middle">plain merged weights</text>
+<text x="577.0" y="375.0" text-anchor="middle">no LoRA operators</text>
+<line class="zd-arrow" x1="427" y1="362" x2="442" y2="362"/><path class="zd-head" d="M449,362 l-8,-4.5 v9 z"/>
+<text x="20.0" y="406.0" class="zd-ink zd-b">RMSNorm, residual,</text>
+<text x="20.0" y="421.0" class="zd-ink zd-b">RoPE rotation,</text>
+<text x="20.0" y="436.0" class="zd-ink zd-b">MoE routing</text>
+<rect class="zd-kept" x="176" y="394" width="246" height="44" rx="6"/>
+<text x="299.0" y="413.0" class="zd-ink" text-anchor="middle">native Transformers modules</text>
+<text x="299.0" y="429.0" text-anchor="middle">unchanged</text>
+<rect class="zd-moved" x="454" y="394" width="246" height="44" rx="6"/>
+<text x="577.0" y="413.0" class="zd-ink" text-anchor="middle">hf_numerics custom ops</text>
+<text x="577.0" y="429.0" text-anchor="middle">Hugging Face order and rounding</text>
+<line class="zd-arrow" x1="434" y1="416" x2="449" y2="416"/><path class="zd-head" d="M427,416 l8,-4.5 v9 z"/>
+<text x="20.0" y="474.0" class="zd-ink zd-b">Batch invariance</text>
+<rect class="zd-moved" x="176" y="448" width="246" height="44" rx="6"/>
+<text x="299.0" y="467.0" class="zd-ink" text-anchor="middle">fsdp_config.batch_invariant</text>
+<text x="299.0" y="483.0" text-anchor="middle">switched on</text>
+<rect class="zd-moved" x="454" y="448" width="246" height="44" rx="6"/>
+<text x="577.0" y="467.0" class="zd-ink" text-anchor="middle">VLLM_BATCH_INVARIANT=1</text>
+<text x="577.0" y="483.0" text-anchor="middle">switched on</text>
+</svg>
