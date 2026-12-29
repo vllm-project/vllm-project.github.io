@@ -207,7 +207,7 @@ To match an incoming request, the scheduler queries the index using the engine's
 
 **Systems under test.** We used session-based consistent hashing in vLLM-Router 0.1.15, the last release before [program scheduling was introduced](https://github.com/vllm-project/router/releases/tag/v0.1.16). For colocated serving, both H20-3e and Ascend 910C used the [same vLLM-Router commit](https://github.com/vllm-project/router/commit/d6d2811e386acc51dca5d5999b32aee568f6282f). For disaggregated serving on H20-3e, we used a [separate revision](https://github.com/vllm-project/router/commit/afd9ba37c240f6cae703c4c8d4b11b23790c2d08) with [router and worker patches](https://raw.githubusercontent.com/vllm-project/vllm-project.github.io/3a12919d463ff7f351a93911d3583c17c2513d93/assets/repro/2026-12-28-vllm-router-agent-aware-scheduling/pd-patches.zip).
 
-The results labeled *vLLM-Router* come from experimental builds that predate [#797](https://github.com/vllm-project/router/pull/797). We have not rerun the benchmarks on `main`, so results with the [Quick Start](#quick-start) configuration may differ.
+The results labeled *vLLM-Router* come from the experimental builds described above. KV-aware program scheduling was later merged into `main` in [PR #797](https://github.com/vllm-project/router/pull/797).
 
 We kept each system's settings fixed within each deployment and varied only the number of concurrent sessions (C). We tested C8, C32, C64, and C128 on H20-3e and C16, C32, C64, and C96 on Ascend 910C.
 
