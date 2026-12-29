@@ -197,7 +197,7 @@ To match an incoming request, the scheduler queries the index using the engine's
 
 **Model and engine.** Both platforms ran DeepSeek-V4.1-Flash-1017 on vLLM 0.32.0 with DSpark speculative decoding. On H20-3e, we enabled prefix caching and allowed up to 32 concurrent sequences per data-parallel (DP) rank and 8,192 tokens per batch. On Ascend 910C, we used vLLM-Ascend 0.32.0 with W4A8 quantization.
 
-**Disaggregated workers.** All four H20-3e configurations used the same [backported NIXL fix](https://github.com/vllm-project/vllm/commit/31f173d26d93d3e268c541b624969ffc35829c49). Only the experimental vLLM-Router configuration used additional worker patches for per-request prefill progress on P and a local KV budget check for short-suffix bypass on D. The 0.1.15 baseline used the Python HTTP server, Dynamo used the packaged `vllm-rs` frontend, and SMG used its Rust gRPC servicer.
+**Disaggregated workers.** All four H20-3e configurations used the same [backported NIXL fix](https://github.com/vllm-project/vllm/commit/31f173d26d93d3e268c541b624969ffc35829c49). The 0.1.15 baseline used the Python HTTP server, Dynamo used the packaged `vllm-rs` frontend, and SMG used its Rust gRPC servicer. Only the experimental vLLM-Router configuration used additional worker patches for per-request prefill progress on P and a local KV budget check for short-suffix bypass on D. vLLM has merged [prefill progress reporting](https://github.com/vllm-project/vllm/pull/68044) into `main`, and vLLM-Router has merged [progress-aware routing](https://github.com/vllm-project/router/pull/469) and [prefill bypass](https://github.com/vllm-project/router/pull/579).
 
 **Hardware.** Both clusters had two servers. Each NVIDIA H20-3e server had 8 GPUs with 140 GB per GPU. Each Ascend 910C server had 16 dies with 64 GB per die.
 
@@ -380,7 +380,7 @@ vLLM-Router extends scheduling from individual requests to multi-turn programs. 
 
 ## Quick start
 
-[KV-aware program scheduling](https://github.com/vllm-project/router/pull/797) is available on the vLLM-Router `main` branch. Start by enabling [prefix caching and KV events](https://github.com/vllm-project/router/blob/main/docs/load_balancing/kv_aware.md#configure-the-workers) on your gRPC workers.
+[KV-aware program scheduling](https://github.com/vllm-project/router/pull/797) is available on the vLLM-Router `main` branch. Follow the [vLLM-Router quick start](https://github.com/vllm-project/router#quick-start) to set up the service and enable [prefix caching and KV events](https://github.com/vllm-project/router/blob/main/docs/load_balancing/kv_aware.md#configure-the-workers) on your gRPC workers.
 
 For **colocated serving**, this example assumes plain-text chat responses and two full-attention gRPC workers, each with one DP rank. Replace `131072` with the KV cache capacity in tokens per rank reported by your engine. Map each worker to its HTTP metrics base URL so vLLM-Router can check live load and KV usage.
 
@@ -401,7 +401,9 @@ vllm-router --worker-urls grpc://worker-0:50051 grpc://worker-1:50051 \
 
 New and resuming programs share a queue. The scheduler checks KV capacity for the current turn and reserves room for context growth before selecting a replica. See the [program scheduling guide](https://github.com/vllm-project/router/blob/main/docs/program_scheduling/program-scheduling.md#launch-the-router) for calibration and deployment settings.
 
-For **[disaggregated serving](https://github.com/vllm-project/router/blob/main/docs/program_scheduling/pd-program-scheduling.md#static-grpc-pd)**, use static gRPC workers with NIXL pull. Configure the KV capacity per D rank, map the P and D metrics endpoints, and disable batch-gain admission. Prefill progress reporting requires a vLLM build that includes [#68044](https://github.com/vllm-project/vllm/pull/68044). Enable it on P with `--enable-prefill-progress` using the Rust gRPC frontend. To bypass P for short suffixes, D must advertise local prefill support and enforce the token budget using its own KV cache.
+For **[disaggregated serving](https://github.com/vllm-project/router/blob/main/docs/program_scheduling/pd-program-scheduling.md#static-grpc-pd)**, use static gRPC workers with NIXL pull and set `--policy kv_aware` for both P and D. Configure the KV capacity per D rank, map the P and D metrics endpoints, and disable batch-gain admission. You can also account for queued prefill work, cap in-flight requests per D rank, and enable local prefill on D.
+
+Prefill progress reporting requires a vLLM build that includes [#68044](https://github.com/vllm-project/vllm/pull/68044). Enable it on P with `--enable-prefill-progress` using the Rust gRPC frontend. To bypass P for short suffixes, D must advertise local prefill support and enforce the token budget using its own KV cache.
 
 In either deployment, send the same Program ID on every turn of a given agent.
 
