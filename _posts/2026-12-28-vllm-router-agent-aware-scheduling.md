@@ -238,7 +238,7 @@ On H20-3e at C64, vLLM-Router delivered **1,788.05 output tokens/s**, up 5.51% o
 
 On Ascend 910C, all four systems peaked at C64. vLLM-Router reached **994.85 output tokens/s**, 25.47% above 0.1.15 (792.93), 5.87% above Dynamo (939.67), and 19.91% above SMG (829.68). At C32, the gap to SMG was only 0.58%.
 
-**All four systems slowed down at C96.** Mean time per output token rose to 2.5–3.4 times its C64 value (Figure 12b). Across the four systems, 93%–94% of the increase in mean E2E came after the first token. For vLLM-Router, mean TPOT rose from 63.72 to 216.49 ms. Fewer requests finished in the hour (3,442 vs. 5,300), and the average response was shorter (599 vs. 676 tokens). Together these changes account for the drop to 572.67 tokens/s. The measurements do not identify which resource limited generation.
+**All four systems slowed down at C96.** Mean time per output token rose to 2.5–3.4 times its C64 value (Figure 12b). Across the four systems, 93%–94% of the increase in mean E2E came after the first token. For vLLM-Router, mean TPOT rose from 63.72 to 216.49 ms. Fewer requests finished in the hour (3,442 vs. 5,300), and the average response was shorter (599 vs. 676 tokens). Together these changes account for the drop to 572.67 tokens/s.
 
 <p align="center">
   <a href="/assets/figures/2026-12-28-vllm-router-agent-aware-scheduling/colocated-910c-throughput.png"><img src="/assets/figures/2026-12-28-vllm-router-agent-aware-scheduling/colocated-910c-throughput.png" alt="Colocated output throughput on Ascend 910C peaks at C64 for all four systems. vLLM-Router leads with 994.85 tokens/s, followed by Dynamo at 939.67 tokens/s." width="100%" loading="lazy"></a>
