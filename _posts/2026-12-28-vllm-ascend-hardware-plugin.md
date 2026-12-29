@@ -3,14 +3,16 @@ layout: post
 title: "From Vendor Forks to Native Plugins: Inside vLLM Ascend's Plugin Architecture and Evolution"
 author: "The Ascend Team on vLLM"
 summary: "Two years after vLLM's hardware plugin RFC, here is how vLLM Ascend evolved across multi-process hooks, CustomOp and PluggableLayer dispatch, customized KV cache, ACLGraph, and cross-repo CI."
-image: /assets/figures/ascend-hardware-plugin/hero.png
-social_image: /assets/figures/ascend-hardware-plugin/hero.png
+image: /assets/figures/ascend-hardware-plugin/cover.jpg
+social_image: /assets/figures/ascend-hardware-plugin/cover.jpg
 tags:
   - hardware
   - ecosystem
   - kv-cache
   - vllm-ascend
 ---
+
+<img src="/assets/figures/ascend-hardware-plugin/cover.jpg" alt="vLLM Ascend: From Vendor Forks to Native Plugins. A puzzle-shaped chip fits into a matching socket on a circuit board." width="100%">
 
 Two years ago, when we co-authored [vLLM's original hardware plugin RFC](https://github.com/vllm-project/vllm/issues/11162) and launched [**vLLM Ascend**](https://github.com/vllm-project/vllm-ascend) (`vllm-ascend`), our goal was straightforward: run Ascend NPUs natively on vLLM without maintaining a lagging fork or scattering `if/else` device branches across `vllm` core. By the time we published [our May 2025 progress report](https://vllm.ai/blog/2025-05-12-hardware-plugin), `vllm-ascend` had proven that an out-of-tree Python package could boot cleanly by implementing `Platform`, `Worker`, `ModelRunner`, `AttentionBackend`, and `Communicator`. That same out-of-tree plugin model now underpins TPU, Gaudi, Spyre, and Tenstorrent backends across the community.
 
