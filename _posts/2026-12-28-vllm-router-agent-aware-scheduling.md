@@ -97,7 +97,7 @@ vLLM-Router brings the program's lifecycle, cache state, and live load into the 
 
 ### 1. Worker integration and request preparation
 
-**Worker integration.** With a Python HTTP worker, vLLM-Router can request token IDs from the backend as needed. With a Rust gRPC worker, vLLM-Router renders the chat template and tokenizes locally. Prefix matching, inference, and retries share the same token IDs, avoiding a network round trip for tokenization and repeated work on the backend.
+**Worker integration.** With HTTP workers, vLLM-Router can request token IDs from the backend as needed. With gRPC workers served by vLLM's Rust frontend, vLLM-Router uses the `vllm-chat` and `vllm-tokenizer` Rust crates to render the chat template and tokenize locally. It sends the resulting token IDs to the worker for inference and reuses them for prefix matching and retries, avoiding an extra network round trip and redundant tokenization.
 
 **L0/L1 tokenizer cache.** L0 returns the token IDs for an exact input match. After an agent appends tool output, L1 reuses the longest matching prefix up to a verified tokenizer boundary and encodes only the remaining text.
 
@@ -382,7 +382,7 @@ vLLM-Router extends scheduling from individual requests to multi-turn programs. 
 
 [KV-aware program scheduling](https://github.com/vllm-project/router/pull/797) is available on the vLLM-Router `main` branch. Start by enabling [prefix caching and KV events](https://github.com/vllm-project/router/blob/main/docs/load_balancing/kv_aware.md#configure-the-workers) on your gRPC workers.
 
-For **colocated serving**, the following example assumes two full-attention gRPC workers, each with one DP rank. Replace `131072` with the KV cache capacity in tokens per rank reported by your engine. Map each worker to its HTTP metrics base URL so vLLM-Router can check live load and KV usage.
+For **colocated serving**, this example assumes plain-text chat responses and two full-attention gRPC workers, each with one DP rank. Replace `131072` with the KV cache capacity in tokens per rank reported by your engine. Map each worker to its HTTP metrics base URL so vLLM-Router can check live load and KV usage.
 
 ```bash
 vllm-router --worker-urls grpc://worker-0:50051 grpc://worker-1:50051 \
@@ -401,7 +401,7 @@ vllm-router --worker-urls grpc://worker-0:50051 grpc://worker-1:50051 \
 
 New and resuming programs share a queue. The scheduler checks KV capacity for the current turn and reserves room for context growth before selecting a replica. See the [program scheduling guide](https://github.com/vllm-project/router/blob/main/docs/program_scheduling/program-scheduling.md#launch-the-router) for calibration and deployment settings.
 
-For **[disaggregated serving](https://github.com/vllm-project/router/blob/main/docs/program_scheduling/pd-program-scheduling.md#static-grpc-pd)**, use static gRPC workers with NIXL pull. Configure the KV capacity per D rank, map the P and D metrics endpoints, and disable batch-gain admission. Upstream vLLM supports `--enable-prefill-progress` on P through its Rust gRPC frontend. To bypass P for short suffixes, D must advertise local prefill support and enforce the token budget using its own KV cache.
+For **[disaggregated serving](https://github.com/vllm-project/router/blob/main/docs/program_scheduling/pd-program-scheduling.md#static-grpc-pd)**, use static gRPC workers with NIXL pull. Configure the KV capacity per D rank, map the P and D metrics endpoints, and disable batch-gain admission. Prefill progress reporting requires a vLLM build that includes [#68044](https://github.com/vllm-project/vllm/pull/68044). Enable it on P with `--enable-prefill-progress` using the Rust gRPC frontend. To bypass P for short suffixes, D must advertise local prefill support and enforce the token budget using its own KV cache.
 
 In either deployment, send the same Program ID on every turn of a given agent.
 
