@@ -27,7 +27,7 @@ math: true
 
 Modern LLM inference engines rely on multi-tier KV-cache offloading (`GPU HBM <-> host DRAM <-> NVMe / L2 / object store <-> remote P2P / NIXL peers`) to sustain long contexts, multi-turn agent histories, and disaggregated prefill/decode (PD) pools.
 
-Once those tiers become asynchronous, every block and transfer handle participates in a concurrent state machine spanning the scheduler, prefix cache pool, offloading connector, and transport worker:
+Once those tiers become asynchronous, every block and transfer handle participates in a concurrent state machine spanning the scheduler, prefix cache pool, offloading connector, and transport worker. The diagram includes optional hold transitions from the standalone reference model; these are not APIs available in current vLLM `main`.
 
 ```text
   [Free] ──allocate_and_hash──> [Allocated / Uncomputed]
@@ -135,6 +135,8 @@ Most memory bugs fail loudly with an `AssertionError` or CUDA illegal memory acc
 
 When a client aborts or an evaluation harness calls `reset_prefix_cache(reset_connector=True)`, the scheduler cannot assume asynchronous workers have stopped emitting completions for pre-reset jobs:
 
+The following illustrative reference-model sequence includes the historical delayed-free hold design, not a claim that current vLLM implements `unpin_with_hold`:
+
 ```text
   Scheduler / BlockPool                Async Offload Worker
   ─────────────────────                ────────────────────
@@ -147,10 +149,10 @@ When a client aborts or an evaluation harness calls `reset_prefix_cache(reset_co
      └─> [BUG 3] P2P server close drops pending store results without flushing!
 ```
 
-We observed multiple concrete instances of this class:
+Production cases and a historical reference-model regression illustrate this class:
 - **Reset & shared reader pin races ([vLLM #73380](https://github.com/vllm-project/vllm/pull/73380) & [PR #74239](https://github.com/vllm-project/vllm/pull/74239), open):** Late or duplicate worker completion reports arriving after `reset()` can double-free blocks or corrupt shared reader pins unless completion generations are fenced and unpin/release transitions are idempotent.
-- **Capacity double-subtraction on `held` blocks ([vLLM #73380 review](https://github.com/vllm-project/vllm/pull/73380#issuecomment-7624155399)):** If a block is unpinned while held for an in-flight copy (`held`), and then re-touched (`ref_cnt > 0`, moving back to `in_use`) before the hold finishes, subtracting both sets carelessly makes `free` drift negative or exceed `total_blocks`.
-- **Teardown flush on P2P offload ([vLLM PR #73298](https://github.com/vllm-project/vllm/pull/73298), open):** Closing or abort-draining a P2P server role must flush pending store completions (preserving `StoreResult.success`) rather than stranding peer block state.
+- **Historical capacity double-subtraction model ([vLLM #73380 review](https://github.com/vllm-project/vllm/pull/73380#issuecomment-7624155399)):** If a model allows a block held for an in-flight copy (`held`) to be re-touched (`ref_cnt > 0`, moving back to `in_use`) before the hold finishes, accounting must not subtract it from both sets. This remains a useful reference-model regression, not a reproduced production bug on current `main`.
+- **Teardown flush on P2P offload ([vLLM PR #73298](https://github.com/vllm-project/vllm/pull/73298), merged December 29, 2026):** Closing or abort-draining a P2P server role must flush pending store completions (preserving `StoreResult.success`) rather than stranding peer block state.
 
 ---
 
@@ -170,7 +172,7 @@ A quick note on **I2** that came directly out of open community review: in `vLLM
 
 $$1 + \text{in\_use} + \text{held} + \text{free} = \text{total\_blocks}$$
 
-Aligning the `I2` identity across RFC `#74139`, PR `#74929` (with `held=0` on `main` until `#73356`'s `hold=`/`release_hold` API lands), and `kv-lifecycle-conformance` ensures that tests written today plug directly into delayed-free holds without rewriting the contract.
+The `I2` identity is shared across RFC `#74139`, PR `#74929`, and `kv-lifecycle-conformance`: `held` counts only copy-held blocks not already counted in `in_use`. Phase 1 exercises the existing `unpin_blocks(..., on_reuse=...)` path with `held=0`; the standalone model retains the generalized hold accounting. [PR #73356 was closed without merging on December 24](https://github.com/vllm-project/vllm/pull/73356#issuecomment-8038314018), after the proposed hold freed no additional capacity, cost a prefix hit, and a reuse-mid-copy path could not be reproduced on `main`. Phase 2 does not depend on that withdrawn API. [PR #73380](https://github.com/vllm-project/vllm/pull/73380) separately tracks copy-path fixes while retaining the existing pin-until-copy-completion lifecycle.
 
 ---
 
@@ -180,7 +182,7 @@ Aligning the `I2` identity across RFC `#74139`, PR `#74929` (with `held=0` on `m
 
 Most unit tests mock away the scheduler and test connector methods in isolation. That hides the exact bugs we care about—because `I1`–`I4` live at the **boundary** between `Scheduler`, `BlockPool`, and the connector.
 
-In [`vLLM PR #74929`](https://github.com/vllm-project/vllm/pull/74929) (Phase 1 pure-CPU conformance harness under `tests/v1/kv_connector/unit/`), we run **real `Scheduler` + `BlockPool` instances** on CPU against thin backend adapters (`OffloadingConnector` with `MockOffloadingSpec`, plus `MultiConnector` with two async stub children) in under 2 seconds.
+In [`vLLM PR #74929`](https://github.com/vllm-project/vllm/pull/74929) (Phase 1 pure-CPU conformance harness under `tests/v1/kv_connector/unit/`), we run **real `Scheduler` + `BlockPool` instances** on CPU against thin backend adapters (`OffloadingConnector` with `MockOffloadingSpec`, plus `MultiConnector` with two async stub children) in under 2 seconds. Phase 1 covers `I1`, `I2`, `I3`, and `I5`; `I4` is covered by the standalone reference model.
 
 To make the contract portable across repositories (`LMCache`, `Mooncake`, `NIXL`, `SGLang`, or custom research prototypes) with **zero dependencies**, [`TongLiu678/kv-lifecycle-conformance`](https://github.com/TongLiu678/kv-lifecycle-conformance) factors out the exact same protocol (`KVLifecycleAdapter`) and state snapshot (`PoolSnapshot`):
 
@@ -248,7 +250,7 @@ Beyond the baseline fault models, `kv_lifecycle.adapters` now includes three Pha
 
   Phase 2 (vLLM RFC #74139)
   ├── Standalone adapters live in kv-lifecycle-conformance (Mooncake, LMCache L2, Hybrid Mamba)
-  ├── Plug in #73356 hold= / release_hold delayed-free accounting inside vLLM
+  ├── Expand multi-group hybrid and disk failure coverage using the existing pin lifecycle
   ├── NixlConnector (pull-mode): per-sender DONE tracking & lease-expiry housekeeping races
   └── Hybrid Mamba preemption offload scenarios in vLLM CI (with @guan404ming / vLLM #75456)
 ```
@@ -268,4 +270,4 @@ For a broader cross-engine taxonomy spanning SGLang HiCache restorable-prefix in
 
 ---
 
-*Note on methodology & verification: All merged/open PR citations correspond to public upstream commits and discussions as of December 18, 2026; timing figures (`57.6 ms` for 100 seeds × 120 ops in `kv-lifecycle.cli`; `0.34 s` for the 13-test Phase 2 `pytest` suite) were measured locally on CPU. AI coding assistants assisted with drafting and refactoring parts of the conformance tests and prose; all invariants, failure analyses, and code were reviewed and verified by the author.*
+*Note on methodology & verification: PR citations reflect public upstream commits and discussions from the December 18, 2026 draft, with #73298 and the #73356/Phase 2 roadmap updated on January 2, 2027; timing figures (`57.6 ms` for 100 seeds × 120 ops in `kv-lifecycle.cli`; `0.34 s` for the 13-test Phase 2 `pytest` suite) were measured locally on CPU. AI coding assistants assisted with drafting and refactoring parts of the conformance tests and prose; all invariants, failure analyses, and code were reviewed and verified by the author.*
